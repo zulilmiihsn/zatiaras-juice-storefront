@@ -19,7 +19,7 @@ import {
 	getMenuItem,
 	priceFor
 } from '$lib/data/menu';
-import { menuKey, type LiveMenu } from './live-menu';
+import { matchPosItem, type LiveMenu, type PosMenuItem } from './live-menu';
 
 export interface OrderRequestItem {
 	slug: string;
@@ -59,7 +59,13 @@ const fail = (error: PriceError): PriceResult => ({ ok: false, error });
 // `live` = menu hidup dari POS untuk outlet ini. Bila ada, harga dan ketersediaan mengikuti POS
 // (menu yang tidak ada di POS, nonaktif, atau habis ditolak) dan pemesanan boleh dibuka tanpa
 // verifikasi manual. Tanpa `live`, perilaku lama berlaku.
-export function priceOrder(req: OrderRequest, now: Date, live?: LiveMenu | null): PriceResult {
+// `resolved` (slug -> produk POS, dari ikatan tersimpan) menggantikan pencocokan nama bila ada.
+export function priceOrder(
+	req: OrderRequest,
+	now: Date,
+	live?: LiveMenu | null,
+	resolved?: ReadonlyMap<string, PosMenuItem | null | undefined>
+): PriceResult {
 	if (!MENU_VERIFIED || (!AVAILABILITY_VERIFIED && !live)) return fail('ordering_closed');
 	if (!req || typeof req !== 'object' || !Array.isArray(req.items)) return fail('bad_request');
 	const outlet = getOutlet(String(req.outletId));
@@ -91,7 +97,9 @@ export function priceOrder(req: OrderRequest, now: Date, live?: LiveMenu | null)
 			return fail('bad_request');
 		const pos =
 			it.posProductId === undefined
-				? live?.items.get(menuKey(menu.name))
+				? resolved?.has(menu.slug)
+					? resolved.get(menu.slug)
+					: live && matchPosItem(live, menu, menu.posProductIds?.[outlet.id])
 				: live?.byId?.get(it.posProductId);
 		if (it.posProductId !== undefined && !pos) return fail('item_sold_out');
 		if (live) {

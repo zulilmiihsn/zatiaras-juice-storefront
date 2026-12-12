@@ -13,7 +13,8 @@
 	} from '$lib/stores/cart-logic';
 	import { optionSummary } from '$lib/core/options';
 	import { rupiah } from '$lib/core/whatsapp-order';
-	import { checkoutGate } from '$lib/core/checkout-gate';
+	import { checkoutGate, hasQrisOrSim } from '$lib/core/checkout-gate';
+	import { page } from '$app/state';
 	import type { OutletId } from '$lib/core/contracts';
 	import { track } from '$lib/analytics/events';
 	import { canonical, breadcrumbJsonLd, jsonLdTag } from '$lib/seo';
@@ -57,7 +58,7 @@
 		checkoutGate({
 			menuVerified: MENU_VERIFIED,
 			availabilityVerified: liveMenu.verified(cart.outletId),
-			hasQris: Boolean(getOutlet(cart.outletId)?.qrisImage)
+			hasQris: hasQrisOrSim(getOutlet(cart.outletId)?.qrisImage, Boolean(page.data.qrisSim))
 		})
 	);
 

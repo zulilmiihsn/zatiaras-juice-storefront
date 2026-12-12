@@ -7,7 +7,8 @@
 	import { getOutlet } from '$lib/core/outlets';
 	import { outlet } from '$lib/stores/outlet.svelte';
 	import { validateCheckout } from '$lib/core/checkout';
-	import { checkoutGate } from '$lib/core/checkout-gate';
+	import { checkoutGate, hasQrisOrSim } from '$lib/core/checkout-gate';
+	import { page } from '$app/state';
 	import type { OrderItem } from '$lib/core/contracts';
 	import { optionSummary } from '$lib/core/options';
 	import { lineKey } from '$lib/stores/cart-logic';
@@ -34,7 +35,7 @@
 		checkoutGate({
 			menuVerified: MENU_VERIFIED,
 			availabilityVerified: liveMenu.verified(cart.outletId),
-			hasQris: Boolean(currentOutlet?.qrisImage)
+			hasQris: hasQrisOrSim(currentOutlet?.qrisImage, Boolean(page.data.qrisSim))
 		})
 	);
 	const checkoutAvailable = $derived(gate.open);

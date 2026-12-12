@@ -135,7 +135,7 @@ it('mengalirkan harga menu Juanda ke checkout, antrean POS, dan status pickup', 
 		expect(await menu.json()).toMatchObject({
 			live: true,
 			items: expect.arrayContaining([
-				{ slug: 'jus-alpukat', price: 24700, jumboPrice: 31000, available: true }
+				{ slug: 'jus-alpukat', name: 'Jus Alpukat', price: 24700, jumboPrice: 31000, available: true }
 			])
 		});
 		expect(posFetch).toHaveBeenCalledWith(

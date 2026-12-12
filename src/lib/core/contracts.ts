@@ -193,6 +193,7 @@ export interface Order {
 	uniqueCode?: number; // kode unik QRIS 1-99 dari server
 	payTotal?: number; // total + kode unik: nominal yang dibayar lewat QRIS
 	expiresAt?: number; // batas waktu pembayaran (ms epoch)
+	queueNumber?: number; // nomor antrean harian POS setelah kasir menerima
 	contact: CustomerContact;
 	items: OrderItem[];
 	pickupSlotId: string;

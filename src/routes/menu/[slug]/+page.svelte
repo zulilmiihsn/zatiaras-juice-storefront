@@ -88,7 +88,7 @@
 		cart.add({
 			menuItemId: item.slug,
 			posProductId: liveMenu.productIdFor(item, outlet),
-			name: item.name,
+			name: liveMenu.nameFor(item, outlet),
 			price: unitPrice,
 			qty,
 			outletId: outlet,
@@ -173,7 +173,7 @@
 			<span class="text-neutral-300">/</span>
 			<a href="/menu" class="transition-colors hover:text-brand">Menu</a>
 			<span class="text-neutral-300">/</span>
-			<span class="font-bold text-ink">{item.name}</span>
+			<span class="font-bold text-ink">{liveMenu.nameFor(item, outlet)}</span>
 		</nav>
 
 		<!-- 50/50 DETAIL GRID -->
@@ -247,9 +247,9 @@
 
 					<h1
 						class="mt-3 font-display text-4xl leading-tight font-extrabold text-ink sm:text-5xl"
-						aria-label={item.name}
+						aria-label={liveMenu.nameFor(item, outlet)}
 					>
-						{@render kerned(item.name)}
+						{@render kerned(liveMenu.nameFor(item, outlet))}
 					</h1>
 
 					<div class="cup-lip-bar mt-3.5 w-14"></div>

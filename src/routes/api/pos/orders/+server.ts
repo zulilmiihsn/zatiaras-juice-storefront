@@ -11,7 +11,8 @@ export const GET: RequestHandler = async ({ request, url, platform }) => {
 	if (!posAuthorized(request, env)) return json({ error: 'unauthorized' }, { status: 401 });
 	if (!env?.DB) return json({ error: 'orders_unavailable' }, { status: 503 });
 	const outlet = url.searchParams.get('outlet') ?? '';
-	if (!OUTLETS.some((o) => o.id === outlet)) return json({ error: 'unknown_outlet' }, { status: 400 });
+	if (!OUTLETS.some((o) => o.id === outlet))
+		return json({ error: 'unknown_outlet' }, { status: 400 });
 	const orders = await listAwaiting(env.DB, outlet, Date.now());
 	return json({ outletId: outlet, orders }, { headers: { 'cache-control': 'no-store' } });
 };

@@ -12,6 +12,7 @@ import {
 
 interface LiveItem {
 	posProductId?: string;
+	name?: string;
 	available: boolean;
 	price: number | null;
 	jumboPrice: number | null;
@@ -63,6 +64,10 @@ export const liveMenu = {
 	},
 	priceFor(item: PublicMenuItem, outletId: OutletId): number {
 		return byOutlet[outletId]?.[item.slug]?.price ?? staticPrice(item, outletId);
+	},
+	/** Nama tampilan: nama POS bila cocok (ikut ganti nama di POS), selain itu nama web. */
+	nameFor(item: PublicMenuItem, outletId: OutletId): string {
+		return byOutlet[outletId]?.[item.slug]?.name ?? item.name;
 	},
 	productIdFor(item: PublicMenuItem, outletId: OutletId): string | undefined {
 		return byOutlet[outletId]?.[item.slug]?.posProductId;
