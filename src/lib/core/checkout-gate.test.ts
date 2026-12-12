@@ -14,3 +14,21 @@ describe('checkoutGate', () => {
 		);
 	});
 });
+
+import { hasQrisOrSim, qrisSimEnabled } from './checkout-gate';
+
+describe('simulasi QRIS staging', () => {
+	const base = { menuVerified: true, availabilityVerified: true };
+	it('flag absen => gerbang tetap no_qris', () => {
+		for (const f of [undefined, '', '0', 'true', 'yes']) {
+			const hasQris = hasQrisOrSim(undefined, qrisSimEnabled(f));
+			expect(checkoutGate({ ...base, hasQris })).toEqual({ open: false, reason: 'no_qris' });
+		}
+	});
+	it('flag "1" => gerbang terbuka', () => {
+		expect(checkoutGate({ ...base, hasQris: hasQrisOrSim(undefined, qrisSimEnabled('1')) }).open).toBe(true);
+	});
+	it('flag tidak melewati verifikasi menu', () => {
+		expect(checkoutGate({ menuVerified: false, availabilityVerified: true, hasQris: true }).reason).toBe('menu_unverified');
+	});
+});

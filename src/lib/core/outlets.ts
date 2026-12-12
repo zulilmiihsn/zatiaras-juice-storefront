@@ -70,7 +70,7 @@ export const OUTLETS: Outlet[] = [
 		verified: true
 	},
 	{
-		id: 'mt-haryono',
+		id: 'kutilang',
 		name: 'MT Haryono',
 		city: 'Balikpapan',
 		cityId: 'balikpapan',
@@ -96,7 +96,7 @@ export function getCity(cityId: string): CityInfo | undefined {
 }
 
 export function outletPath(o: Outlet): string {
-	return `/${o.cityId}/${o.id}`;
+	return `/${o.cityId}/${o.id === 'kutilang' ? 'mt-haryono' : o.id}`;
 }
 
 export function formatOutletHours(hours: string): string {

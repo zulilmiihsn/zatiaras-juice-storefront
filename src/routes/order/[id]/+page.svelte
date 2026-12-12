@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { page } from '$app/state';
 	import { dev } from '$app/environment';
 	import { getOrder, failReason, moveOrder, syncOrderState } from '$lib/stores/orders';
 	import type { OrderState } from '$lib/core/contracts';
@@ -41,8 +42,8 @@
 			try {
 				const res = await fetch(`/api/orders/${order.id}`, { cache: 'no-store' });
 				if (!res.ok) return;
-				const s = (await res.json()) as { state: OrderState };
-				const next = syncOrderState(order.id, s.state);
+				const s = (await res.json()) as { state: OrderState; queueNumber?: number | null };
+				const next = syncOrderState(order.id, s.state, s.queueNumber);
 				if (next) order = next;
 			} catch {
 				/* offline: tampilkan status terakhir yang tersimpan */
@@ -297,6 +298,11 @@
 						<p class="text-sm font-bold">
 							Status: {statusLabel(order.state)}
 						</p>
+						{#if order.queueNumber != null}
+							<p class="text-sm font-bold" data-testid="queue-number">
+								Nomor antrean: {order.queueNumber}
+							</p>
+						{/if}
 					</div>
 
 					{#if isReady}
@@ -344,6 +350,16 @@
 								alt="QRIS outlet {getOutlet(order.outletId)?.name ?? order.outletId}"
 								class="mx-auto mt-4 w-56 rounded-xl border border-black/10"
 							/>
+						{:else if page.data.qrisSim}
+							<div
+								role="img"
+								aria-label="QRIS simulasi staging, bukan QRIS asli. Jangan bayar."
+								class="mx-auto mt-4 flex w-56 flex-col items-center gap-1 rounded-xl border-2 border-dashed border-red-600 bg-red-50 p-6 text-center"
+							>
+								<span class="font-display text-lg font-extrabold text-red-700">SIMULASI STAGING</span>
+								<span class="text-sm font-bold text-red-700">jangan bayar</span>
+								<span class="text-xs text-neutral-600">Bukan QRIS asli. Kasir POS staging mengonfirmasi pesanan.</span>
+							</div>
 						{/if}
 						{#if minutesLeft !== null}
 							<p class="mt-3 text-xs font-bold text-amber-800">

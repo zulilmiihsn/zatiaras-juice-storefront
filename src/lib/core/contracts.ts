@@ -87,12 +87,7 @@ export type SupportCategory = (typeof SUPPORT_CATEGORIES)[number];
 export const CITY_NAMES = ['Samarinda', 'Berau', 'Balikpapan'] as const;
 export type City = (typeof CITY_NAMES)[number];
 
-export const OUTLET_IDS = [
-	'juanda',
-	'slamet-riyadi',
-	'merah-delima',
-	'mt-haryono'
-] as const;
+export const OUTLET_IDS = ['juanda', 'slamet-riyadi', 'merah-delima', 'kutilang'] as const;
 export type OutletId = (typeof OUTLET_IDS)[number];
 
 export const FULFILLMENT_METHODS = ['PICKUP'] as const; // future: 'DELIVERY'
@@ -176,6 +171,7 @@ export interface CustomerContact {
 
 export interface OrderItem {
 	menuItemId: string;
+	posProductId?: string;
 	name?: string;
 	variantId?: string;
 	qty: number;
@@ -197,6 +193,7 @@ export interface Order {
 	uniqueCode?: number; // kode unik QRIS 1-99 dari server
 	payTotal?: number; // total + kode unik: nominal yang dibayar lewat QRIS
 	expiresAt?: number; // batas waktu pembayaran (ms epoch)
+	queueNumber?: number; // nomor antrean harian POS setelah kasir menerima
 	contact: CustomerContact;
 	items: OrderItem[];
 	pickupSlotId: string;

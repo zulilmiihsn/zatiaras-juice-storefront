@@ -107,13 +107,18 @@ export function moveOrder(id: string, to: OrderState): Order {
 
 // Server adalah otoritas status untuk pesanan jalur kasir. Sinkron tanpa assertTransition
 // karena polling bisa melewati langkah antara (mis. CONFIRMED langsung READY).
-export function syncOrderState(id: string, state: OrderState): Order | undefined {
+export function syncOrderState(
+	id: string,
+	state: OrderState,
+	queueNumber?: number | null
+): Order | undefined {
 	if (!browser) return undefined;
 	const all = listOrders();
 	const i = all.findIndex((o) => o.id === id);
 	if (i < 0) return undefined;
-	if (all[i].state === state) return all[i];
-	all[i] = { ...all[i], state };
+	const queue = queueNumber ?? all[i].queueNumber;
+	if (all[i].state === state && all[i].queueNumber === queue) return all[i];
+	all[i] = { ...all[i], state, ...(queue != null ? { queueNumber: queue } : {}) };
 	localStorage.setItem(KEY, JSON.stringify(all));
 	return all[i];
 }

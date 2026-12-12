@@ -1,7 +1,14 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { isValidOutletId } from '$lib/core/outlets';
-import { COOKIE, SESSION_MS, pinFor, safeEqual, signSession, type ServerEnv } from '$lib/server/staff-session';
+import {
+	COOKIE,
+	SESSION_MS,
+	pinFor,
+	safeEqual,
+	signSession,
+	type ServerEnv
+} from '$lib/server/staff-session';
 
 export const POST: RequestHandler = async ({ request, platform, cookies, url }) => {
 	const env = platform?.env as unknown as ServerEnv | undefined;

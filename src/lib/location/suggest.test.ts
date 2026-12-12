@@ -16,7 +16,7 @@ import {
 describe('multi-city outlets', () => {
 	it('4 outlet aktif di 3 kota', () => {
 		expect(OUTLETS.map((o) => o.id).sort()).toEqual(
-			['juanda', 'merah-delima', 'mt-haryono', 'slamet-riyadi'].sort()
+			['juanda', 'merah-delima', 'kutilang', 'slamet-riyadi'].sort()
 		);
 		expect(CITIES.map((c) => c.id).sort()).toEqual(['balikpapan', 'berau', 'samarinda'].sort());
 	});
@@ -32,11 +32,11 @@ describe('multi-city outlets', () => {
 			getOutletsByCity('balikpapan')
 				.map((o) => o.id)
 				.sort()
-		).toEqual(['mt-haryono']);
+		).toEqual(['kutilang']);
 	});
 
 	it('outlet tanpa verifikasi tidak fabricate alamat', () => {
-		expect(getOutlet('mt-haryono')?.hours).toBe('VERIFY_VIA_OPS');
+		expect(getOutlet('kutilang')?.hours).toBe('VERIFY_VIA_OPS');
 		expect(getOutlet('slamet-riyadi')?.address).toBe('VERIFY_VIA_GBP');
 	});
 
@@ -53,7 +53,7 @@ describe('multi-city outlets', () => {
 	it('saran IP tidak lock outlet, hanya kota', () => {
 		const s = suggestFromCf({ city: 'Balikpapan' });
 		expect(s?.city?.id).toBe('balikpapan');
-		expect(s?.outlets.map((o) => o.id).sort()).toEqual(['mt-haryono']);
+		expect(s?.outlets.map((o) => o.id).sort()).toEqual(['kutilang']);
 		expect(suggestCityFromLabel('Tanjung Redeb')).toBeDefined();
 		expect(suggestFromCf({ city: 'Jakarta' })?.outlets).toEqual([]);
 	});

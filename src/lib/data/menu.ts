@@ -35,6 +35,8 @@ export interface PublicMenuItem {
 	price: number; // harga referensi; konteks outlet yang menentukan harga final
 	hero?: boolean;
 	availability: OutletAvailabilityMap;
+	/** ID produk POS tetap per outlet. Bila ada, dipakai menggantikan pencocokan nama. */
+	posProductIds?: Partial<Record<OutletId, string>>;
 }
 
 // Harga reguler dari daftar menu resmi 2026-06-18 (seed POS), sama di semua outlet.
@@ -47,7 +49,7 @@ const OPEN: OutletAvailabilityMap = {
 	juanda: 'AVAILABLE',
 	'slamet-riyadi': 'AVAILABLE',
 	'merah-delima': 'AVAILABLE',
-	'mt-haryono': 'AVAILABLE'
+	kutilang: 'AVAILABLE'
 };
 
 export const MENU: PublicMenuItem[] = [

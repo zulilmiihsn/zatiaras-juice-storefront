@@ -137,7 +137,8 @@
 		cart.setOutlet(activeOutlet);
 		cart.add({
 			menuItemId: item.slug,
-			name: item.name,
+			posProductId: liveMenu.productIdFor(item, activeOutlet),
+			name: liveMenu.nameFor(item, activeOutlet),
 			price: unit,
 			basePrice: liveMenu.priceFor(item, activeOutlet),
 			category: item.category,
@@ -155,7 +156,7 @@
 			value: unit * qty,
 			jumbo: opts.size === 'JUMBO'
 		});
-		showToast(`${item.name} (${optionSummary(opts)}) masuk keranjang`);
+		showToast(`${liveMenu.nameFor(item, activeOutlet)} (${optionSummary(opts)}) masuk keranjang`);
 	}
 
 	function showToast(msg: string) {
@@ -381,7 +382,7 @@
 								{badge.label}
 							</span>
 
-							<a href={`/menu/${item.slug}`} class="block" aria-label={`Detail ${item.name}`}>
+							<a href={`/menu/${item.slug}`} class="block" aria-label={`Detail ${liveMenu.nameFor(item, activeOutlet)}`}>
 								<img
 									src={zcup}
 									alt=""
@@ -397,8 +398,8 @@
 						<!-- CARD CONTENT -->
 						<div class="p-5">
 							<a href={`/menu/${item.slug}`} class="block hover:text-brand">
-								<h2 class="font-display text-2xl leading-tight" aria-label={item.name}>
-									{@render kerned(item.name)}
+								<h2 class="font-display text-2xl leading-tight" aria-label={liveMenu.nameFor(item, activeOutlet)}>
+									{@render kerned(liveMenu.nameFor(item, activeOutlet))}
 								</h2>
 							</a>
 							<p class="mt-2 line-clamp-2 text-xs leading-relaxed text-neutral-600">
@@ -440,14 +441,14 @@
 									<a
 										href={`/menu/${item.slug}`}
 										class="tap-scale rounded-full border border-black/15 bg-white px-3 py-2 text-xs font-bold text-ink transition hover:bg-neutral-50"
-										aria-label={`Detail ${item.name}`}
+										aria-label={`Detail ${liveMenu.nameFor(item, activeOutlet)}`}
 									>
 										Detail
 									</a>
 									<button
 										onclick={() => quickAdd(item)}
 										class="tap-scale flex items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-xs font-bold text-white transition hover:bg-brand"
-										aria-label={`Tambah ${item.name} ke cart`}
+										aria-label={`Tambah ${liveMenu.nameFor(item, activeOutlet)} ke cart`}
 									>
 										<span>+ Order</span>
 									</button>

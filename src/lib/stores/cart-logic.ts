@@ -13,6 +13,7 @@ import {
 
 export interface Line {
 	menuItemId: string;
+	posProductId?: string;
 	name: string;
 	price: number; // harga satuan final (sudah termasuk selisih Jumbo bila ada)
 	qty: number;
@@ -77,7 +78,8 @@ export function upsizeLine(lines: Line[], key: string): Line[] {
 
 // Tambahan yang diperoleh bila baris dinaikkan ke Jumbo. 0 bila tidak memenuhi syarat.
 export function upsizeGain(line: Line): number {
-	if (line.size !== 'REG' || line.basePrice === undefined || !jumboEligible(line.category)) return 0;
+	if (line.size !== 'REG' || line.basePrice === undefined || !jumboEligible(line.category))
+		return 0;
 	return (unitPrice(line.basePrice, 'JUMBO') - line.price) * line.qty;
 }
 
@@ -106,6 +108,7 @@ export function revalidateForOutlet(lines: Line[], targetOutlet: OutletId): Reva
 	if (!MENU_VERIFIED || !AVAILABILITY_VERIFIED) {
 		const kept = lines.map((line) => ({
 			...line,
+			posProductId: line.outletId === targetOutlet ? line.posProductId : undefined,
 			outletId: targetOutlet,
 			status: 'unchanged' as const
 		}));
@@ -134,6 +137,7 @@ export function revalidateForOutlet(lines: Line[], targetOutlet: OutletId): Reva
 		if (price !== l.price) {
 			const r: RevalidatedLine = {
 				...l,
+				posProductId: l.outletId === targetOutlet ? l.posProductId : undefined,
 				outletId: targetOutlet,
 				price,
 				basePrice: base,
@@ -146,6 +150,7 @@ export function revalidateForOutlet(lines: Line[], targetOutlet: OutletId): Reva
 		} else {
 			const r: RevalidatedLine = {
 				...l,
+				posProductId: l.outletId === targetOutlet ? l.posProductId : undefined,
 				outletId: targetOutlet,
 				availability: avail,
 				status: 'unchanged'

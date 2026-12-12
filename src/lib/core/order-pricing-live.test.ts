@@ -41,12 +41,32 @@ describe('priceOrder dengan menu hidup POS', () => {
 		expect(r.ok && r.total).toBe(48000);
 	});
 
-	it('Jumbo: harga jumbo POS bila ada, selisih standar bila tidak', () => {
+	it('Jumbo: harga jumbo POS bila ada, tolak bila tidak', () => {
 		const jumbo: OrderRequest = { ...req, items: [{ slug: 'jus-alpukat', qty: 1, size: 'JUMBO' }] };
 		const withPos = priceOrder(jumbo, now, live([item({ jumboPrice: 31000 })]));
 		expect(withPos.ok && withPos.total).toBe(31000);
 		const fallback = priceOrder(jumbo, now, live([item()]));
-		expect(fallback.ok && fallback.total).toBe(32000);
+		expect(fallback).toEqual({ ok: false, error: 'option_invalid' });
+	});
+
+	it('memakai ID POS yang dipilih walau nama berubah dan menolak ID dari outlet lain', () => {
+		const renamed = { ...item(), id: 'pos-alpukat', name: 'Alpukat Segar' };
+		const menu = { ...live([renamed]), byId: new Map([[renamed.id, renamed]]) };
+		const selected = { ...req, items: [{ slug: 'jus-alpukat', qty: 1, posProductId: renamed.id }] };
+		expect(priceOrder(selected, now, menu)).toMatchObject({
+			ok: true,
+			items: [{ menuItemId: 'jus-alpukat', posProductId: renamed.id, name: renamed.name }]
+		});
+		expect(
+			priceOrder(
+				{
+					...selected,
+					items: [{ ...selected.items[0], posProductId: 'other-outlet' }]
+				},
+				now,
+				menu
+			)
+		).toEqual({ ok: false, error: 'item_sold_out' });
 	});
 
 	it('menu habis, nonaktif (tidak ada di POS), atau ambigu ditolak', () => {

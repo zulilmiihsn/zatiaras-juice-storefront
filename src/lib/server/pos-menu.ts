@@ -44,6 +44,7 @@ function parse(outletId: string, payload: unknown, now: number): LiveMenu | null
 	const raw = (payload as { items?: unknown }).items;
 	if (!Array.isArray(raw)) return null;
 	const items = new Map<string, PosMenuItem | null>();
+	const byId = new Map<string, PosMenuItem | null>();
 	for (const entry of raw) {
 		if (typeof entry !== 'object' || entry === null) continue;
 		const e = entry as Record<string, unknown>;
@@ -51,19 +52,24 @@ function parse(outletId: string, payload: unknown, now: number): LiveMenu | null
 		if (typeof e.name !== 'string' || !Number.isFinite(price) || price <= 0) continue;
 		const jumbo = Number(e.jumboPrice);
 		const key = menuKey(e.name);
-		items.set(
-			key,
-			items.has(key)
-				? null
-				: {
-						name: e.name,
-						price,
-						jumboPrice: Number.isFinite(jumbo) && jumbo > 0 ? jumbo : null,
-						available: e.available === true
-					}
-		);
+		const id =
+			typeof e.id === 'string' && e.id && e.id === e.id.trim() && e.id.length <= 128
+				? e.id
+				: undefined;
+		const item: PosMenuItem = {
+			...(id ? { id } : {}),
+			name: e.name,
+			price,
+			jumboPrice: Number.isFinite(jumbo) && jumbo > 0 ? jumbo : null,
+			available: e.available === true
+		};
+		items.set(key, items.has(key) ? null : item);
+		if (id) byId.set(id, byId.has(id) ? null : item);
 	}
-	return { outletId, fetchedAt: now, items };
+	for (const [key, item] of items) {
+		if (item?.id && byId.get(item.id) === null) items.set(key, null);
+	}
+	return { outletId, fetchedAt: now, items, byId };
 }
 
 /** Menu hidup outlet, atau null bila belum tersambung / POS tak terjangkau dan cache sudah basi. */

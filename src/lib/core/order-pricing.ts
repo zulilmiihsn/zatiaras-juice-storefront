@@ -19,10 +19,11 @@ import {
 	getMenuItem,
 	priceFor
 } from '$lib/data/menu';
-import { menuKey, type LiveMenu } from './live-menu';
+import { matchPosItem, type LiveMenu, type PosMenuItem } from './live-menu';
 
 export interface OrderRequestItem {
 	slug: string;
+	posProductId?: string;
 	qty: number;
 	size?: Size;
 	sweet?: Sweetness;
@@ -58,7 +59,13 @@ const fail = (error: PriceError): PriceResult => ({ ok: false, error });
 // `live` = menu hidup dari POS untuk outlet ini. Bila ada, harga dan ketersediaan mengikuti POS
 // (menu yang tidak ada di POS, nonaktif, atau habis ditolak) dan pemesanan boleh dibuka tanpa
 // verifikasi manual. Tanpa `live`, perilaku lama berlaku.
-export function priceOrder(req: OrderRequest, now: Date, live?: LiveMenu | null): PriceResult {
+// `resolved` (slug -> produk POS, dari ikatan tersimpan) menggantikan pencocokan nama bila ada.
+export function priceOrder(
+	req: OrderRequest,
+	now: Date,
+	live?: LiveMenu | null,
+	resolved?: ReadonlyMap<string, PosMenuItem | null | undefined>
+): PriceResult {
 	if (!MENU_VERIFIED || (!AVAILABILITY_VERIFIED && !live)) return fail('ordering_closed');
 	if (!req || typeof req !== 'object' || !Array.isArray(req.items)) return fail('bad_request');
 	const outlet = getOutlet(String(req.outletId));
@@ -80,7 +87,21 @@ export function priceOrder(req: OrderRequest, now: Date, live?: LiveMenu | null)
 		if (!Number.isInteger(qty) || qty < 1 || qty > 20) return fail('bad_request');
 		const menu = getMenuItem(String(it.slug));
 		if (!menu) return fail('item_unknown');
-		const pos = live ? live.items.get(menuKey(menu.name)) : undefined;
+		if (
+			it.posProductId !== undefined &&
+			(typeof it.posProductId !== 'string' ||
+				!it.posProductId ||
+				it.posProductId !== it.posProductId.trim() ||
+				it.posProductId.length > 128)
+		)
+			return fail('bad_request');
+		const pos =
+			it.posProductId === undefined
+				? resolved?.has(menu.slug)
+					? resolved.get(menu.slug)
+					: live && matchPosItem(live, menu, menu.posProductIds?.[outlet.id])
+				: live?.byId?.get(it.posProductId);
+		if (it.posProductId !== undefined && !pos) return fail('item_sold_out');
 		if (live) {
 			if (!pos || !pos.available) return fail('item_sold_out');
 		} else if (availabilityFor(menu, outlet.id) === 'SOLD_OUT') return fail('item_sold_out');
@@ -90,10 +111,20 @@ export function priceOrder(req: OrderRequest, now: Date, live?: LiveMenu | null)
 		if (!SIZES.includes(size) || !SWEETNESS.includes(sweet) || !ICE.includes(ice))
 			return fail('option_invalid');
 		if (size === 'JUMBO' && !jumboEligible(menu.category)) return fail('option_invalid');
+		if (size === 'JUMBO' && pos && !pos.jumboPrice) return fail('option_invalid');
 		const base = pos ? pos.price : priceFor(menu, outlet.id);
 		const unit = size === 'JUMBO' && pos?.jumboPrice ? pos.jumboPrice : unitPrice(base, size);
 		total += unit * qty;
-		items.push({ menuItemId: menu.slug, name: menu.name, qty, unitPrice: unit, size, sweet, ice });
+		items.push({
+			menuItemId: menu.slug,
+			...(pos?.id ? { posProductId: pos.id } : {}),
+			name: pos?.name ?? menu.name,
+			qty,
+			unitPrice: unit,
+			size,
+			sweet,
+			ice
+		});
 	}
 	const note = String(req.note ?? '')
 		.trim()
