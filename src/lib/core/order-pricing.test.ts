@@ -38,15 +38,33 @@ describe('priceOrder', () => {
 		expect(err({ items: [{ slug: 'x', qty: 1 }] })).toBe('item_unknown');
 		expect(err({ items: [{ slug: 'jus-alpukat', qty: 0 }] })).toBe('bad_request');
 		expect(err({ items: [{ slug: 'jus-alpukat', qty: 1.5 }] })).toBe('bad_request');
-		expect(err({ items: [{ slug: 'jus-alpukat', qty: 1, ice: 'X' as never }] })).toBe('option_invalid');
+		expect(err({ items: [{ slug: 'jus-alpukat', qty: 1, ice: 'X' as never }] })).toBe(
+			'option_invalid'
+		);
 		expect(err({ pickupChoiceId: 'besok' })).toBe('pickup_invalid');
 	});
 
-	it('Jumbo ditolak untuk kategori tanpa Jumbo', () => {
-		const r = priceOrder(
-			{ ...base, items: [{ slug: 'sop-buah', qty: 1, size: 'JUMBO' }] },
+	it('Jumbo tersedia untuk semua kategori termasuk non-jus', () => {
+		const r = priceOrder({ ...base, items: [{ slug: 'sop-buah', qty: 1, size: 'JUMBO' }] }, now);
+		expect(r.ok).toBe(true);
+		if (r.ok) {
+			expect(r.items[0].size).toBe('JUMBO');
+			expect(r.items[0].unitPrice).toBe(23000);
+		}
+	});
+
+	it('menolak item rusak (null) dan membersihkan karakter kontrol pada nama/catatan', () => {
+		const bad = priceOrder({ ...base, items: [null as never] }, now);
+		expect(bad).toEqual({ ok: false, error: 'bad_request' });
+
+		const cleaned = priceOrder(
+			{ ...base, name: 'Budi\r\n\tSantoso\u0000', note: 'Es\npisah\x07please' },
 			now
 		);
-		expect(r).toEqual({ ok: false, error: 'option_invalid' });
+		expect(cleaned.ok).toBe(true);
+		if (cleaned.ok) {
+			expect(cleaned.name).toBe('Budi Santoso');
+			expect(cleaned.note).toBe('Es pisah please');
+		}
 	});
 });

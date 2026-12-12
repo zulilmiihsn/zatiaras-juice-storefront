@@ -45,9 +45,9 @@ export const AVAILABILITY_VERIFIED = false;
 
 const OPEN: OutletAvailabilityMap = {
 	juanda: 'AVAILABLE',
-	'slamet-riyadi': 'AVAILABLE',
+	'wahid-hasyim': 'AVAILABLE',
 	'merah-delima': 'AVAILABLE',
-	'mt-haryono': 'AVAILABLE'
+	kutilang: 'AVAILABLE'
 };
 
 export const MENU: PublicMenuItem[] = [
@@ -57,7 +57,7 @@ export const MENU: PublicMenuItem[] = [
 		category: 'buah-sayur',
 		description: 'Alpukat segar diblender creamy, favorit pelanggan.',
 		price: 22000,
-		availability: { ...OPEN, juanda: 'AVAILABLE', 'slamet-riyadi': 'LIMITED' }
+		availability: { ...OPEN, juanda: 'AVAILABLE', 'wahid-hasyim': 'LIMITED' }
 	},
 	{
 		slug: 'jus-mangga',
@@ -65,7 +65,7 @@ export const MENU: PublicMenuItem[] = [
 		category: 'buah-sayur',
 		description: 'Mangga manis segar, tropis dan menyegarkan.',
 		price: 20000,
-		availability: { ...OPEN, juanda: 'LIMITED', 'slamet-riyadi': 'AVAILABLE' }
+		availability: { ...OPEN, juanda: 'LIMITED', 'wahid-hasyim': 'AVAILABLE' }
 	},
 	{
 		slug: 'jus-naga',
@@ -73,7 +73,7 @@ export const MENU: PublicMenuItem[] = [
 		category: 'buah-sayur',
 		description: 'Buah naga segar, warna cerah dan ringan.',
 		price: 20000,
-		availability: { ...OPEN, juanda: 'SOLD_OUT', 'slamet-riyadi': 'AVAILABLE' }
+		availability: { ...OPEN, juanda: 'SOLD_OUT', 'wahid-hasyim': 'AVAILABLE' }
 	},
 	{
 		slug: 'jus-stroberi',
@@ -178,7 +178,7 @@ export const MENU: PublicMenuItem[] = [
 		description: 'Hero andalan. Alpukat kental dikocok, manisnya pas.',
 		price: 22000,
 		hero: true,
-		availability: { ...OPEN, juanda: 'AVAILABLE', 'slamet-riyadi': 'AVAILABLE' }
+		availability: { ...OPEN, juanda: 'AVAILABLE', 'wahid-hasyim': 'AVAILABLE' }
 	},
 	{
 		slug: 'durian-kocok',

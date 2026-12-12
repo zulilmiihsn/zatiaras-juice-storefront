@@ -47,9 +47,15 @@ describe('cart varian', () => {
 		expect(out[0].size).toBe('JUMBO');
 	});
 
-	it('upsize ditolak untuk kategori tanpa Jumbo', () => {
+	it('upsize berlaku untuk kategori baby dan non-jus, ditolak bila kategori kosong', () => {
 		const baby = { ...base, category: 'baby' as const };
-		expect(upsizeLine([baby], lineKey(baby))).toEqual([baby]);
-		expect(upsizeGain(baby)).toBe(0);
+		const out = upsizeLine([baby], lineKey(baby));
+		expect(out[0].size).toBe('JUMBO');
+		expect(out[0].price).toBe(30000);
+		expect(upsizeGain(baby)).toBe(8000);
+
+		const unknown = { ...base, category: undefined };
+		expect(upsizeLine([unknown], lineKey(unknown))).toEqual([unknown]);
+		expect(upsizeGain(unknown)).toBe(0);
 	});
 });

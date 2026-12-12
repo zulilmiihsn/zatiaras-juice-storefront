@@ -41,12 +41,12 @@ describe('priceOrder dengan menu hidup POS', () => {
 		expect(r.ok && r.total).toBe(48000);
 	});
 
-	it('Jumbo: harga jumbo POS bila ada, selisih standar bila tidak', () => {
+	it('Jumbo: pakai harga jumbo POS bila ada, tolak bila POS tidak punya harga jumbo', () => {
 		const jumbo: OrderRequest = { ...req, items: [{ slug: 'jus-alpukat', qty: 1, size: 'JUMBO' }] };
 		const withPos = priceOrder(jumbo, now, live([item({ jumboPrice: 31000 })]));
 		expect(withPos.ok && withPos.total).toBe(31000);
-		const fallback = priceOrder(jumbo, now, live([item()]));
-		expect(fallback.ok && fallback.total).toBe(32000);
+		const withoutPosJumbo = priceOrder(jumbo, now, live([item()]));
+		expect(withoutPosJumbo).toEqual({ ok: false, error: 'option_invalid' });
 	});
 
 	it('menu habis, nonaktif (tidak ada di POS), atau ambigu ditolak', () => {

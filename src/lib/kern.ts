@@ -1,6 +1,11 @@
 // Baseline kerning map Zatiaras Display V1.2-RC4 ExtraBold (metrik identik RC1).
 // Ukur fontkit, target alas 0. Titik/koma/tanya/seru tak dikoreksi (desain gantung).
-export const KERN_MAP: Record<string, number> = {
+// Zatiaras Display tampil KAPITAL (`.font-display` memakai text-transform: uppercase), jadi huruf
+// kecil di teks sumber dirender sebagai kapital: KERN_MAP dan KERN_PAIRS mengikuti kapital.
+// Pengecualian: nama produk (kelas normal-case) tampil sesuai penulisannya dan memakai KERN_MAP_CASED.
+import { KERN_PAIRS as RAW_PAIRS } from './kern-pairs';
+
+const UPPER_MAP: Record<string, number> = {
 	A: 0.009,
 	B: 0.009,
 	C: 0.004,
@@ -27,6 +32,20 @@ export const KERN_MAP: Record<string, number> = {
 	X: 0.004,
 	Y: 0.004,
 	Z: 0.004,
+	'0': 0,
+	'1': 0.004,
+	'2': 0.004,
+	'3': -0.004,
+	'4': 0.004,
+	'5': 0,
+	'6': -0.004,
+	'7': 0.004,
+	'8': -0.004,
+	'9': -0.004
+};
+
+// Huruf kecil asli, untuk nama produk yang boleh tampil campuran (keputusan pemilik 2026-11-28).
+const LOWER_MAP: Record<string, number> = {
 	a: -0.026,
 	b: -0.022,
 	c: -0.022,
@@ -52,18 +71,34 @@ export const KERN_MAP: Record<string, number> = {
 	w: 0,
 	x: 0.004,
 	y: 0,
-	z: 0.004,
-	'0': 0,
-	'1': 0.004,
-	'2': 0.004,
-	'3': -0.004,
-	'4': 0.004,
-	'5': 0,
-	'6': -0.004,
-	'7': 0.004,
-	'8': -0.004,
-	'9': -0.004
+	z: 0.004
 };
 
+const up = (ch: string): string => (ch.length === 1 ? ch.toUpperCase() : ch);
+
+/** Untuk teks Zatiaras Display tanpa text-transform (nama produk): huruf kecil memakai ukurannya sendiri. */
+export const KERN_MAP_CASED: Record<string, number> = { ...UPPER_MAP, ...LOWER_MAP };
+
+export const KERN_MAP: Record<string, number> = Object.fromEntries(
+	[...Object.keys(UPPER_MAP), ...'abcdefghijklmnopqrstuvwxyz'].map((ch) => [ch, UPPER_MAP[up(ch)]])
+);
+
 // Kerning optik pasangan huruf (hilang saat tiap huruf jadi inline-block); dibuat oleh scripts/gen-kern-pairs.mjs.
-export { KERN_PAIRS } from './kern-pairs';
+// Pasangan disusun ulang dari pasangan KAPITAL, lalu dipasang juga di kunci huruf kecilnya.
+function capitalPairs(raw: Record<string, Record<string, number>>) {
+	const out: Record<string, Record<string, number>> = {};
+	for (const [left, row] of Object.entries(raw)) {
+		if (left !== left.toUpperCase()) continue;
+		const capRow: Record<string, number> = {};
+		for (const [right, value] of Object.entries(row)) {
+			if (right !== right.toUpperCase()) continue;
+			capRow[right] = value;
+			capRow[right.toLowerCase()] = value;
+		}
+		out[left] = capRow;
+		out[left.toLowerCase()] = capRow;
+	}
+	return out;
+}
+
+export const KERN_PAIRS = capitalPairs(RAW_PAIRS);

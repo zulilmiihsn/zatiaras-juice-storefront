@@ -24,5 +24,5 @@ export const GET: RequestHandler = async ({ url, platform }) => {
 			jumboPrice: pos?.jumboPrice ?? null
 		};
 	});
-	return json({ live: true, items }, { headers });
+	return json({ live: true, items, catalog: live.catalog }, { headers });
 };

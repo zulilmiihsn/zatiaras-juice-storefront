@@ -19,9 +19,9 @@
 import type { City, CityInfo, Outlet, OutletId } from './contracts';
 
 export const CITIES: CityInfo[] = [
-	{ id: 'samarinda', name: 'Samarinda', tagline: 'Juanda · Slamet Riyadi' },
+	{ id: 'samarinda', name: 'Samarinda', tagline: 'Juanda · Wahid Hasyim 1' },
 	{ id: 'berau', name: 'Berau', tagline: 'Merah Delima' },
-	{ id: 'balikpapan', name: 'Balikpapan', tagline: 'MT Haryono' }
+	{ id: 'balikpapan', name: 'Balikpapan', tagline: 'Kutilang' }
 ];
 
 export const OUTLETS: Outlet[] = [
@@ -47,39 +47,71 @@ export const OUTLETS: Outlet[] = [
 		}
 	},
 	{
-		id: 'slamet-riyadi',
-		name: 'Slamet Riyadi',
+		id: 'wahid-hasyim',
+		name: 'Wahid Hasyim 1 (M Yamin)',
 		city: 'Samarinda',
 		cityId: 'samarinda',
-		address: 'VERIFY_VIA_GBP',
-		hours: 'Mon-Sat 07:00-22:00; Sunday closed',
+		// Update owner 2026-12-07: cabang Slamet Riyadi tutup permanen, pindah ke Wahid Hasyim 1 (M Yamin),
+		// titik samping kiri Universitas Widya Gama Mahakam (patokan Google Maps: Nokasamarinda, G5Q2+82).
+		address:
+			'Jl. KH. Wahid Hasyim I (M. Yamin), samping kiri Universitas Widya Gama Mahakam, Sempaja Selatan, Samarinda Utara, Kota Samarinda, Kalimantan Timur 75119',
+		hours: 'Mon-Sun 07:00-23:00',
 		load: 'NORMAL',
-		acceptsWebOrders: true,
-		verified: true
+		// Tutup pesanan web sampai cabang POS dipetakan ke 'wahid-hasyim'.
+		acceptsWebOrders: false,
+		verified: true,
+		coordinates: {
+			latitude: -0.4616335,
+			longitude: 117.1501141,
+			verified: true,
+			source:
+				'Google Maps: Nokasamarinda (Jl. Wahid Hasyim I, Plus Code G5Q2+82, samping kiri Universitas Widya Gama Mahakam)',
+			verifiedAt: '2026-12-07'
+		}
 	},
 	{
 		id: 'merah-delima',
 		name: 'Merah Delima',
 		city: 'Berau',
 		cityId: 'berau',
-		address: 'Jl. Merah Delima, depan Klinik Berlian Bakti, Tanjung Redeb, Berau',
+		address:
+			'Jl. Merah Delima No. 25, seberang Klinik Berlian Bakti, Tanjung Redeb, Berau, Kalimantan Timur 77315',
 		hours: '08:00-22:00 WITA',
 		load: 'NORMAL',
 		acceptsWebOrders: true,
 		phone: '+62813-4988-2015',
-		verified: true
+		verified: true,
+		// Update owner 2026-12-07: seberang persis Klinik Berlian Bakti, Jl. Merah Delima.
+		// Google Maps: Zatiaras Juice (Healthy and Fresh), Jl. Merah Delima No. 25, Plus Code 4FWW+5J.
+		coordinates: {
+			latitude: 2.1454542,
+			longitude: 117.4966209,
+			verified: true,
+			source:
+				'Google Maps: Zatiaras Juice (Healthy and Fresh), Jl. Merah Delima No. 25, Plus Code 4FWW+5J',
+			verifiedAt: '2026-12-07'
+		}
 	},
 	{
-		id: 'mt-haryono',
-		name: 'MT Haryono',
+		id: 'kutilang',
+		name: 'Kutilang',
 		city: 'Balikpapan',
 		cityId: 'balikpapan',
-		// Satu-satunya outlet Balikpapan (owner 2026-11-16, yang ada di Google Maps). Alamat dari prototype.
-		address: 'Jl. MT Haryono No. 85, Damai, Balikpapan Selatan',
-		hours: 'VERIFY_VIA_OPS',
+		// Update owner 2026-12-07: cabang Balikpapan adalah Zatiaras Juice Kutilang (menggantikan MT Haryono).
+		// Google Maps: Zatiaras Juice Balikpapan, Jl. Kutilang Raya No. 6, Plus Code QV4Q+QC.
+		address:
+			'Jl. Kutilang Raya No. 6, Gunung Bahagia, Balikpapan Selatan, Kota Balikpapan, Kalimantan Timur 76114',
+		hours: 'Mon-Sun 08:00-22:00',
 		load: 'NORMAL',
 		acceptsWebOrders: true,
-		verified: false
+		verified: true,
+		coordinates: {
+			latitude: -1.2430708,
+			longitude: 116.8885731,
+			verified: true,
+			source: 'Google Maps: Zatiaras Juice Balikpapan, Jl. Kutilang Raya No. 6, Plus Code QV4Q+QC',
+			verifiedAt: '2026-12-07'
+		}
 	}
 ];
 
@@ -101,6 +133,7 @@ export function outletPath(o: Outlet): string {
 
 export function formatOutletHours(hours: string): string {
 	if (hours === 'Mon-Sun 07:00-23:00') return 'Setiap hari · 07.00–23.00';
+	if (hours === 'Mon-Sun 08:00-22:00') return 'Setiap hari · 08.00–22.00';
 	if (hours === 'Mon-Sat 07:00-22:00; Sunday closed') {
 		return 'Senin–Sabtu · 07.00–22.00 · Minggu libur';
 	}

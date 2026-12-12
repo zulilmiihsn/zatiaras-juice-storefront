@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { canonical, breadcrumbJsonLd, jsonLdTag } from '$lib/seo';
-	import { formatOutletHours, getOutletsByCity } from '$lib/core/outlets';
+	import { getOutletsByCity } from '$lib/core/outlets';
+	import PageHead from '$lib/components/PageHead.svelte';
+	import OutletCard from '$lib/components/OutletCard.svelte';
 
 	const outlets = getOutletsByCity('berau');
 	const url = canonical('/berau');
@@ -23,29 +25,26 @@
 	{@html ldCrumb}
 </svelte:head>
 
-<div class="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-	<p class="text-xs font-bold tracking-wider text-neutral-500 uppercase">Kota · Berau</p>
-	<h1 class="mt-2 font-display text-4xl font-extrabold text-ink">Zatiaras Juice Berau</h1>
-	<p class="mt-2 text-sm text-neutral-600">
-		1 outlet aktif: Merah Delima. Pilih outlet untuk order pickup.
-	</p>
-	<ul class="mt-6 grid gap-4 sm:grid-cols-2">
-		{#each outlets as o}
-			<li class="rounded-3xl border border-black/10 bg-white p-6">
-				<p class="text-xs font-bold text-brand uppercase">{o.city}</p>
-				<h2 class="mt-1 font-display text-2xl font-bold text-ink">Zatiaras {o.name}</h2>
-				<p class="mt-1 text-xs text-neutral-500">
-					{o.hours.startsWith('VERIFY')
-						? 'Jam operasional dikonfirmasi outlet'
-						: formatOutletHours(o.hours)}
-				</p>
-				<a
-					href="/berau/{o.id}"
-					class="mt-4 inline-flex rounded-full bg-ink px-5 py-2.5 text-xs font-bold text-white hover:bg-brand"
-				>
-					Detail {o.name} →
-				</a>
-			</li>
-		{/each}
-	</ul>
+<div class="bg-cream pt-4 pb-12 sm:pt-6 sm:pb-16">
+	<div class="mx-auto max-w-5xl px-4 sm:px-6">
+		<PageHead
+			title="Zatiaras Berau"
+			intro="Satu outlet di Tanjung Redeb. Pesan online, lalu ambil di sana."
+			tint="avocado"
+			cups={['avocado', 'avocado-chocolate']}
+		/>
+		<div class="mt-5 grid gap-4 sm:gap-5 md:grid-cols-2">
+			{#each outlets as o (o.id)}
+				<OutletCard outlet={o} source="city-berau" />
+			{/each}
+		</div>
+		<div class="mt-8 text-center">
+			<a
+				href="/locations"
+				class="inline-flex min-h-11 items-center text-base font-bold text-brand-dark hover:text-brand"
+			>
+				Lihat outlet di kota lain →
+			</a>
+		</div>
+	</div>
 </div>

@@ -42,3 +42,7 @@ and pickup-ordering platform. Homepage is brand-level; transactions are outlet-l
 4. Add/update meaningful tests and screenshot/viewport checks for visual changes.
 5. Run `pnpm test`, `pnpm check`, `pnpm lint`, and `pnpm build`.
 6. Summarize changed behavior and remaining verified data gaps.
+
+## POS staging integration
+
+- Apply the same integration and verification criteria to Samarinda, Berau, and Balikpapan. Select the branch and outlet explicitly for each staging test. Shared integration logic must not fall back to a default branch.

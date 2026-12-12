@@ -1,17 +1,16 @@
 <script lang="ts">
+	import PageHead from '$lib/components/PageHead.svelte';
 	import { canonical, breadcrumbJsonLd, jsonLdTag } from '$lib/seo';
-	import { AVAILABILITY_VERIFIED, MENU_VERIFIED } from '$lib/data/menu';
 
 	const title = 'Kebijakan Privasi | Zatiaras Juice';
 	const description =
-		'Informasi tentang data yang disimpan oleh website Zatiaras Juice dan cara mengelolanya.';
+		'Data apa yang dipakai saat kamu memesan di website Zatiaras Juice, untuk apa, siapa yang melihatnya, dan berapa lama disimpan.';
 	const ldCrumb = jsonLdTag(
 		breadcrumbJsonLd([
 			{ name: 'Home', url: canonical('/') },
 			{ name: 'Kebijakan Privasi', url: canonical('/privacy') }
 		])
 	);
-	const orderingEnabled = MENU_VERIFIED && AVAILABILITY_VERIFIED;
 </script>
 
 <svelte:head>
@@ -21,86 +20,140 @@
 	{@html ldCrumb}
 </svelte:head>
 
-<div class="bg-cream py-8 sm:py-14">
+<div class="bg-cream pt-4 pb-12 sm:pt-6 sm:pb-16">
 	<article class="mx-auto max-w-3xl px-4 sm:px-6">
-		<header class="mb-8 sm:mb-10">
-			<p class="text-xs font-bold tracking-[0.16em] text-brand uppercase">Informasi pelanggan</p>
-			<h1 class="mt-2 font-display text-3xl leading-tight font-extrabold text-ink sm:text-5xl">
-				Kebijakan Privasi
-			</h1>
-			<p class="mt-4 max-w-2xl text-sm leading-relaxed text-neutral-600 sm:text-base">
-				Halaman ini menjelaskan data yang digunakan oleh versi website Zatiaras Juice saat ini.
-			</p>
-		</header>
+		<PageHead
+			title="Kebijakan Privasi"
+			intro="Data apa yang dipakai saat kamu memesan, untuk apa, siapa yang melihat, dan berapa lama disimpan."
+			tint="berry"
+		/>
 
-		<div class="space-y-5">
+		<div class="legal-list mt-5 space-y-4">
 			<section
-				class="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm leading-relaxed text-amber-950 sm:p-6"
-				aria-labelledby="current-version"
+				class="rounded-[1.75rem] border-2 border-brand/20 bg-brand-soft p-6 text-sm leading-relaxed text-ink sm:p-6"
+				aria-labelledby="ringkas"
 			>
-				<h2 id="current-version" class="font-bold">Penyimpanan di versi saat ini</h2>
-				<p class="mt-2">
-					Data yang dimasukkan ke fitur pesanan, group order, dan feedback saat ini disimpan di
-					penyimpanan lokal browser pada perangkat yang digunakan. Versi website ini belum mengirim
-					data formulir tersebut ke sistem pesanan server atau kru outlet secara otomatis.
+				<h2 id="ringkas" class="font-bold">Singkatnya</h2>
+				<ul class="mt-3 list-disc space-y-2 pl-5 marker:text-brand">
+					<li>Untuk memesan, kami hanya meminta nama atau panggilan.</li>
+					<li>
+						Kami tidak meminta nomor WhatsApp, email, alamat rumah, atau data rekening dan kartu.
+					</li>
+					<li>Data pesanan di server website dihapus otomatis setelah lewat 60 hari.</li>
+					<li>Data pesanan tidak dijual dan tidak dipakai untuk iklan.</li>
+				</ul>
+			</section>
+
+			<section class="rounded-[1.75rem] bg-white p-6 shadow-xs sm:p-8">
+				<h2 class="legal-title font-display text-2xl font-extrabold text-ink">
+					Data yang tercatat saat kamu memesan
+				</h2>
+				<p class="mt-3 text-base leading-relaxed text-neutral-700">
+					Saat kamu menekan tombol pesan, server pesanan mencatat:
 				</p>
-				{#if !orderingEnabled}
-					<p class="mt-2">
-						Harga dan ketersediaan menu masih menunggu verifikasi; checkout online belum aktif.
-					</p>
-				{/if}
-				<p class="mt-2">
-					Jangan gunakan perangkat bersama untuk memasukkan data pribadi. Menghapus data situs dari
-					pengaturan browser akan menghapus data lokal website ini dari browser tersebut.
+				<ul class="mt-3 list-disc space-y-2 pl-5 text-base leading-relaxed text-neutral-700">
+					<li>Nama atau panggilan yang kamu isi.</li>
+					<li>Outlet tujuan, menu, jumlah, dan pilihan ukuran, gula, serta es.</li>
+					<li>Total harga, kode unik, dan nominal QRIS yang harus dibayar.</li>
+					<li>Perkiraan waktu ambil, dan catatan pesanan jika kamu mengisinya.</li>
+					<li>Kode pesanan, status pesanan, dan waktu setiap perubahan status.</li>
+				</ul>
+				<p class="mt-3 text-base leading-relaxed text-neutral-700">
+					Jangan menulis data pribadi lain, seperti nomor telepon atau alamat, di kolom catatan.
 				</p>
 			</section>
 
-			<section class="rounded-2xl border border-black/8 bg-white p-5 sm:p-6">
-				<h2 class="font-display text-xl font-bold text-ink">Data yang dapat tersimpan</h2>
-				<ul class="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-neutral-700">
+			<section class="rounded-[1.75rem] bg-white p-6 shadow-xs sm:p-8">
+				<h2 class="legal-title font-display text-2xl font-extrabold text-ink">
+					Untuk apa data dipakai
+				</h2>
+				<ul class="mt-3 list-disc space-y-2 pl-5 text-base leading-relaxed text-neutral-700">
+					<li>Menampilkan pesananmu kepada kasir outlet yang kamu pilih.</li>
+					<li>Mencocokkan uang QRIS yang masuk dengan pesananmu lewat nominal dan kode unik.</li>
+					<li>Menampilkan status pesanan di halaman pesanan.</li>
 					<li>
-						<strong>Pesanan pickup:</strong> nama, nomor WhatsApp, outlet, item dan jumlah pesanan, perkiraan
-						waktu pickup, serta status pesanan.
-					</li>
-					<li>
-						<strong>Permintaan group order:</strong> nama, nomor WhatsApp, outlet, pilihan menu, jumlah,
-						dan jadwal yang diminta.
-					</li>
-					<li>
-						<strong>Feedback:</strong> kode pesanan (jika diisi), kategori masukan, catatan, dan waktu
-						pengiriman formulir.
-					</li>
-					<li>
-						<strong>Interaksi website:</strong> jenis interaksi dan konteks seperti halaman, menu, atau
-						outlet. Event analytics yang dibuat aplikasi disimpan lokal dan menyaring field kontak seperti
-						nama dan nomor WhatsApp.
+						Menangani kendala, pembatalan, dan pengembalian dana yang berkaitan dengan pesanan.
 					</li>
 				</ul>
 			</section>
 
-			<section class="rounded-2xl border border-black/8 bg-white p-5 sm:p-6">
-				<h2 class="font-display text-xl font-bold text-ink">Penggunaan dan penyimpanan</h2>
-				<p class="mt-3 text-sm leading-relaxed text-neutral-700">
-					Penyimpanan lokal digunakan agar browser dapat menampilkan kembali data pesanan,
-					permintaan, atau feedback pada perangkat yang sama. Data tersebut bertahan sampai dihapus
-					melalui pengaturan data situs browser. Implementasi website saat ini belum memiliki
-					mekanisme pengiriman formulir ke server atau masa retensi server.
+			<section class="rounded-[1.75rem] bg-white p-6 shadow-xs sm:p-8">
+				<h2 class="legal-title font-display text-2xl font-extrabold text-ink">
+					Siapa yang melihat atau memproses
+				</h2>
+				<ul class="mt-3 list-disc space-y-2 pl-5 text-base leading-relaxed text-neutral-700">
+					<li>
+						<strong>Kru dan kasir outlet tujuan</strong> melihat pesananmu di sistem kasir Zatiaras. Setelah
+						kasir menerima pesanan, pesanan dicatat sebagai transaksi penjualan outlet: nama, kode pesanan,
+						menu, dan harga.
+					</li>
+					<li>
+						<strong>Cloudflare</strong> menjalankan website dan menyimpan database pesanan atas nama kami.
+					</li>
+					<li>
+						<strong>Bank atau aplikasi e-wallet yang kamu pakai</strong> memproses pembayaran QRIS sesuai
+						kebijakan mereka. Kami tidak menerima nomor rekening, nomor kartu, atau PIN-mu. Notifikasi
+						uang masuk yang dilihat kasir dapat memuat nama pembayar, sesuai yang ditampilkan penyedia
+						QRIS.
+					</li>
+				</ul>
+				<p class="mt-3 text-base leading-relaxed text-neutral-700">
+					Halaman status pesanan bisa dibuka oleh siapa pun yang mengetahui kode pesananmu. Halaman
+					itu menampilkan outlet, status, nominal, dan waktu ambil, tetapi tidak menampilkan nama
+					dan catatan. Jangan membagikan kode pesanan kepada orang yang tidak perlu tahu.
 				</p>
 			</section>
 
-			<section class="rounded-2xl border border-black/8 bg-white p-5 sm:p-6">
-				<h2 class="font-display text-xl font-bold text-ink">Tautan WhatsApp</h2>
-				<p class="mt-3 text-sm leading-relaxed text-neutral-700">
-					Jika kamu memilih membuka WhatsApp dari website, tautan bantuan pesanan dapat menyiapkan
-					draf berisi kode dan status pesanan serta ringkasan kendala. Periksa draf tersebut sebelum
-					mengirim; pesan baru dikirim setelah kamu menekan tombol kirim. Setelah dibuka, data yang
-					kamu kirim ditangani WhatsApp sesuai kebijakan mereka.
+			<section class="rounded-[1.75rem] bg-white p-6 shadow-xs sm:p-8">
+				<h2 class="legal-title font-display text-2xl font-extrabold text-ink">
+					Berapa lama disimpan
+				</h2>
+				<ul class="mt-3 list-disc space-y-2 pl-5 text-base leading-relaxed text-neutral-700">
+					<li>
+						Pesanan yang belum dibayar kedaluwarsa setelah 30 menit dan tidak lagi diproses outlet.
+					</li>
+					<li>
+						Semua data pesanan di server website, termasuk riwayat statusnya, dihapus otomatis
+						setelah lewat 60 hari.
+					</li>
+					<li>
+						Catatan transaksi penjualan di sistem kasir outlet disimpan sebagai pembukuan usaha,
+						selama diperlukan untuk keperluan itu dan kewajiban hukum.
+					</li>
+				</ul>
+			</section>
+
+			<section class="rounded-[1.75rem] bg-white p-6 shadow-xs sm:p-8">
+				<h2 class="legal-title font-display text-2xl font-extrabold text-ink">
+					Data yang tersimpan di browsermu
+				</h2>
+				<p class="mt-3 text-base leading-relaxed text-neutral-700">
+					Sebagian data hanya disimpan di penyimpanan lokal browser pada perangkat yang kamu pakai
+					dan tidak dikirim ke server:
+				</p>
+				<ul class="mt-3 list-disc space-y-2 pl-5 text-base leading-relaxed text-neutral-700">
+					<li>Isi keranjang dan outlet yang terakhir kamu pilih.</li>
+					<li>Salinan pesananmu, agar bisa dibuka lagi dari halaman Lacak.</li>
+					<li>
+						Draf group order: nama, nomor WhatsApp, jadwal, dan menu. Draf ini belum dikirim ke
+						outlet.
+					</li>
+					<li>Isian formulir feedback.</li>
+					<li>
+						Catatan interaksi website, seperti halaman dan menu yang dilihat, tanpa nama dan kontak.
+					</li>
+				</ul>
+				<p class="mt-3 text-base leading-relaxed text-neutral-700">
+					Data ini bertahan sampai kamu menghapus data situs dari pengaturan browser. Jangan memakai
+					perangkat bersama untuk memasukkan data pribadi.
 				</p>
 			</section>
 
-			<section class="rounded-2xl border border-black/8 bg-white p-5 sm:p-6">
-				<h2 class="font-display text-xl font-bold text-ink">Peta outlet</h2>
-				<p class="mt-3 text-sm leading-relaxed text-neutral-700">
+			<section class="rounded-[1.75rem] bg-white p-6 shadow-xs sm:p-8">
+				<h2 class="legal-title font-display text-2xl font-extrabold text-ink">
+					Peta, lokasi, dan WhatsApp
+				</h2>
+				<p class="mt-3 text-base leading-relaxed text-neutral-700">
 					Saat peta dimuat, browser menghubungi OpenFreeMap untuk mengambil data peta area yang
 					ditampilkan. Permintaan ini menyertakan informasi jaringan dan browser yang diperlukan
 					untuk menampilkan peta. Baca <a
@@ -110,22 +163,35 @@
 						rel="noopener noreferrer">kebijakan privasi OpenFreeMap</a
 					>. Jika kamu membuka petunjuk arah, lokasi outlet diteruskan ke Google Maps.
 				</p>
-				<p class="mt-3 text-sm leading-relaxed text-neutral-700">
-					Tombol “Gunakan Lokasi Saya” pada halaman lokasi meminta izin browser setelah kamu
-					menekannya. Koordinat digunakan sementara pada perangkat untuk menyarankan kota. Website
-					tidak menyimpan koordinat GPS tersebut di analytics atau mengirimkannya ke penyedia peta.
-					Jika izin ditolak, pilihan kota dan outlet manual tetap tersedia.
+				<p class="mt-3 text-base leading-relaxed text-neutral-700">
+					Tombol “Gunakan Lokasi Saya” meminta izin browser setelah kamu menekannya. Koordinat
+					dipakai sementara di perangkatmu untuk menyarankan kota, tidak disimpan, dan tidak dikirim
+					ke server kami atau ke penyedia peta. Jika izin ditolak, pilihan kota dan outlet manual
+					tetap tersedia.
+				</p>
+				<p class="mt-3 text-base leading-relaxed text-neutral-700">
+					Jika kamu membuka WhatsApp dari website, website hanya menyiapkan draf pesan, misalnya
+					kode dan status pesanan. Pesan baru terkirim setelah kamu menekan tombol kirim. Data yang
+					kamu kirim lewat WhatsApp ditangani WhatsApp sesuai kebijakan mereka.
 				</p>
 			</section>
 
-			<section class="rounded-2xl border border-black/8 bg-white p-5 sm:p-6">
-				<h2 class="font-display text-xl font-bold text-ink">Perubahan kebijakan</h2>
-				<p class="mt-3 text-sm leading-relaxed text-neutral-700">
-					Jika website mulai mengirim data ke server, mengaktifkan pembayaran, atau menggunakan
-					penyedia layanan tambahan, penjelasan ini perlu diperbarui sebelum fitur tersebut
-					digunakan untuk transaksi pelanggan.
+			<section class="rounded-[1.75rem] bg-white p-6 shadow-xs sm:p-8">
+				<h2 class="legal-title font-display text-2xl font-extrabold text-ink">Hak kamu</h2>
+				<p class="mt-3 text-base leading-relaxed text-neutral-700">
+					Kamu bisa meminta salinan, perbaikan, atau penghapusan data pesananmu sebelum masa simpan
+					60 hari berakhir. Hubungi <a class="underline underline-offset-4" href="/locations"
+						>outlet tempat kamu memesan</a
+					> dan sebutkan kode pesanan. Data yang wajib disimpan untuk pembukuan usaha dapat tetap disimpan
+					sesuai ketentuan hukum. Permintaan diproses sesuai Undang-Undang Nomor 27 Tahun 2022 tentang
+					Pelindungan Data Pribadi.
 				</p>
 			</section>
+
+			<p class="px-1 text-xs leading-relaxed text-neutral-500">
+				Terakhir diperbarui 28 November 2026. Jika cara kami memakai data berubah, halaman ini
+				diperbarui lebih dulu sebelum perubahan itu berlaku.
+			</p>
 		</div>
 
 		<nav

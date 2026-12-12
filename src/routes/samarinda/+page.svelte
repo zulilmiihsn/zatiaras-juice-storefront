@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { canonical, breadcrumbJsonLd, jsonLdTag } from '$lib/seo';
-	import { getCity, getOutletsByCity } from '$lib/core/outlets';
+	import { getOutletsByCity } from '$lib/core/outlets';
+	import PageHead from '$lib/components/PageHead.svelte';
+	import OutletCard from '$lib/components/OutletCard.svelte';
 
-	const city = getCity('samarinda')!;
 	const outlets = getOutletsByCity('samarinda');
 	const url = canonical('/samarinda');
 
@@ -15,34 +16,35 @@
 </script>
 
 <svelte:head>
-	<title>Zatiaras Juice Samarinda | Juanda + Slamet Riyadi</title>
+	<title>Zatiaras Juice Samarinda | Juanda + Wahid Hasyim 1</title>
 	<meta
 		name="description"
-		content="Zatiaras Juice Samarinda: outlet Juanda dan Slamet Riyadi. Order pickup, menu, jam buka."
+		content="Zatiaras Juice Samarinda: outlet Juanda dan Wahid Hasyim 1 (M Yamin). Order pickup, menu, jam buka."
 	/>
 	<link rel="canonical" href={url} />
 	{@html ldCrumb}
 </svelte:head>
 
-<div class="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-	<p class="text-xs font-bold tracking-wider text-neutral-500 uppercase">Kota · {city.name}</p>
-	<h1 class="mt-2 font-display text-4xl font-extrabold text-ink">Zatiaras Juice Samarinda</h1>
-	<p class="mt-2 text-sm text-neutral-600">
-		2 outlet aktif: Juanda · Slamet Riyadi. Pilih outlet untuk order pickup.
-	</p>
-	<ul class="mt-6 grid gap-4 sm:grid-cols-2">
-		{#each outlets as o}
-			<li class="rounded-3xl border border-black/10 bg-white p-6">
-				<p class="text-xs font-bold text-brand uppercase">{o.city}</p>
-				<h2 class="mt-1 font-display text-2xl font-bold text-ink">Zatiaras {o.name}</h2>
-				<p class="mt-1 text-xs text-neutral-500">{o.hours}</p>
-				<a
-					href="/samarinda/{o.id}"
-					class="mt-4 inline-flex rounded-full bg-ink px-5 py-2.5 text-xs font-bold text-white hover:bg-brand"
-				>
-					Detail {o.name} →
-				</a>
-			</li>
-		{/each}
-	</ul>
+<div class="bg-cream pt-4 pb-12 sm:pt-6 sm:pb-16">
+	<div class="mx-auto max-w-5xl px-4 sm:px-6">
+		<PageHead
+			title="Zatiaras Samarinda"
+			intro="Dua outlet di Samarinda. Pilih yang paling dekat, pesan, lalu ambil di sana."
+			tint="mango"
+			cups={['mango', 'avocado']}
+		/>
+		<div class="mt-5 grid gap-4 sm:gap-5 md:grid-cols-2">
+			{#each outlets as o (o.id)}
+				<OutletCard outlet={o} source="city-samarinda" />
+			{/each}
+		</div>
+		<div class="mt-8 text-center">
+			<a
+				href="/locations"
+				class="inline-flex min-h-11 items-center text-base font-bold text-brand-dark hover:text-brand"
+			>
+				Lihat outlet di kota lain →
+			</a>
+		</div>
+	</div>
 </div>

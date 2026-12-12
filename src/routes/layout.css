@@ -2,6 +2,8 @@
 @import '@fontsource/plus-jakarta-sans/400.css';
 @import '@fontsource/plus-jakarta-sans/600.css';
 @import '@fontsource/plus-jakarta-sans/700.css';
+/* 800 = berat harga di Brand Guidelines (Plus Jakarta Sans 800); tanpa ini font-extrabold jatuh ke 700. */
+@import '@fontsource/plus-jakarta-sans/800.css';
 
 /* Zatiaras Display V1.2-RC4 resmi, outline dihaluskan (scripts/smooth-font.py); file asli tetap di ZATIARAS_WEB_V1_SOURCE_OF_TRUTH_2026-09-15 */
 @font-face {
@@ -35,21 +37,44 @@
 	line-gap-override: 0%;
 }
 
+@font-face {
+	font-family: 'ZJ Display';
+	src: url('/home/fonts/ZatiarasDisplay-SemiBold-V2.4.woff2') format('woff2');
+	font-weight: 600;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'ZJ Display';
+	src: url('/home/fonts/ZatiarasDisplay-Bold-V2.4.woff2') format('woff2');
+	font-weight: 700;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'ZJ Display';
+	src: url('/home/fonts/ZatiarasDisplay-ExtraBold-V2.4.woff2') format('woff2');
+	font-weight: 800;
+	font-display: swap;
+}
+
 /*
-Brand: Heritage Magenta #FF1081, Fruit Cream #FFF8EC, Fruit Ink #241A20.
+Brand: Heritage Magenta #FF1081, Fruit Cream #FFFBF4, Fruit Ink #241A20.
 Product colors stay contextual; no page invents a replacement brand palette.
 */
 @theme {
 	--color-brand: #ff1081;
 	--color-brand-dark: #c90a63;
+	--color-berry: #b80057;
 	--color-brand-soft: #ffe4f1;
-	--color-cream: #fffdf9;
-	--color-warm-bg: #fffdf9;
+	--color-cream: #fffbf4;
+	--color-warm-bg: #fff6ea;
 	--color-ink: #241a20;
+	--color-muted: #6b5a63;
 	--color-surface: #ffffff;
-	--color-surface-muted: #fffaf5;
-	--color-line: #eee7df;
-	--color-copy-muted: #625961;
+	--color-surface-muted: #fff7ec;
+	--color-line: #ede4d8;
+	--color-copy-muted: #6b5a63;
 	--color-avocado: #4d7c0f;
 	--color-avocado-soft: #ecfccb;
 	--color-mango: #d97706;
@@ -57,6 +82,7 @@ Product colors stay contextual; no page invents a replacement brand palette.
 	--color-dragon: #be185d;
 	--color-dragon-soft: #fce7f3;
 	--font-display: 'Zatiaras Display', 'Plus Jakarta Sans', sans-serif;
+	--font-editorial: 'ZJ Display', 'Plus Jakarta Sans', system-ui, sans-serif;
 	--font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
 }
 
@@ -139,8 +165,11 @@ every tracking-* utility and silently ignore them. Hero-scale type sets its own 
 Per-glyph baseline and pair kerning live in $lib/kern and KernedText.
 */
 @layer base {
+	/* Zatiaras Display hanya dipakai KAPITAL (keputusan pemilik 2026-11-28): huruf kecilnya tidak
+	dipakai di situs. Kerning di $lib/kern mengikuti huruf kapital. */
 	.font-display {
 		font-family: var(--font-display);
+		text-transform: uppercase;
 		letter-spacing: -0.03em;
 		font-kerning: normal;
 		font-synthesis: none;
@@ -148,6 +177,24 @@ Per-glyph baseline and pair kerning live in $lib/kern and KernedText.
 		text-rendering: geometricPrecision;
 		-webkit-font-smoothing: antialiased;
 		-moz-osx-font-smoothing: grayscale;
+	}
+
+	.font-editorial {
+		font-family: var(--font-editorial);
+		letter-spacing: -0.025em;
+		font-kerning: normal;
+		font-synthesis: none;
+		text-rendering: geometricPrecision;
+		-webkit-font-smoothing: antialiased;
+		-moz-osx-font-smoothing: grayscale;
+	}
+
+	/* Warm Fruit Cream editorial canvas matching homepage .zh */
+	.commerce-canvas {
+		background:
+			radial-gradient(48% 36% at 100% 0%, rgba(255, 16, 129, 0.06) 0%, transparent 100%),
+			radial-gradient(44% 34% at 0% 35%, rgba(154, 196, 60, 0.08) 0%, transparent 100%),
+			linear-gradient(180deg, #fffbf4 0%, #fff6ea 100%);
 	}
 }
 
@@ -200,15 +247,6 @@ Per-glyph baseline and pair kerning live in $lib/kern and KernedText.
 	font-weight: 800;
 	line-height: 1.05;
 	letter-spacing: -0.025em;
-}
-
-.eyebrow {
-	color: var(--color-copy-muted);
-	font-size: 0.7rem;
-	font-weight: 700;
-	letter-spacing: 0.14em;
-	line-height: 1.4;
-	text-transform: uppercase;
 }
 
 .form-control {
@@ -293,4 +331,51 @@ Per-glyph baseline and pair kerning live in $lib/kern and KernedText.
 	html {
 		scroll-behavior: auto;
 	}
+}
+
+/*
+Judul halaman alur pesan: huruf Zatiaras Display magenta dengan bingkai krem dan bayangan pink
+keras, keluarga yang sama dengan JUS ALPUKAT di hero dan "Laris" di beranda (tanpa kilau).
+*/
+.title-sticker {
+	color: var(--color-brand);
+	-webkit-text-stroke: 0.06em #fffdf9;
+	paint-order: stroke fill;
+	filter: drop-shadow(0.03em 0.05em 0 #c12f80);
+}
+@media (forced-colors: active) {
+	.title-sticker {
+		color: CanvasText;
+		-webkit-text-stroke: 0;
+		filter: none;
+	}
+}
+
+/* Syarat & Privasi: judul bagian bernomor dengan stiker magenta. */
+.legal-list {
+	counter-reset: legal;
+}
+.legal-title {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.75rem;
+	line-height: 1.05;
+}
+.legal-title::before {
+	counter-increment: legal;
+	content: counter(legal);
+	flex-shrink: 0;
+	display: inline-flex;
+	width: 2.25rem;
+	height: 2.25rem;
+	align-items: center;
+	justify-content: center;
+	margin-top: -0.2rem;
+	border-radius: 0.75rem;
+	background: var(--color-brand);
+	color: #fff;
+	font-family: var(--font-sans);
+	font-size: 1rem;
+	font-weight: 800;
+	rotate: -6deg;
 }

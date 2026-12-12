@@ -3,6 +3,8 @@ import { FRESH_MS, STALE_MS, clearMenuCache, getLiveMenu, type MenuEnv } from '.
 
 const env: MenuEnv = { POS_MENU_URL: 'https://pos.example.test', POS_API_TOKEN: 'x'.repeat(24) };
 const payload = {
+	ok: true,
+	outletId: 'juanda',
 	items: [
 		{ name: 'Jus Alpukat', price: 24000, jumboPrice: 31000, available: true },
 		{ name: 'jus  mangga', price: 20000, jumboPrice: null, available: false },
@@ -11,7 +13,7 @@ const payload = {
 		{ name: 'Rusak', price: -5, available: true }
 	]
 };
-const ok = () => Response.json(payload);
+const ok = (outletId = 'juanda') => Response.json({ ...payload, outletId });
 
 beforeEach(() => clearMenuCache());
 
@@ -42,8 +44,24 @@ describe('getLiveMenu', () => {
 		);
 	});
 
+	it('menyimpan produk berdasarkan ID untuk katalog, tanpa mengizinkan nama ganda dipesan', async () => {
+		const items = payload.items.slice(0, 4).map((item, index) => ({
+			...item,
+			id: `pos-${index}`,
+			category: index > 1 ? 'Camilan' : null
+		}));
+		const menu = await getLiveMenu(env, 'juanda', {
+			fetchImpl: async () => Response.json({ ...payload, items })
+		});
+		expect(menu?.catalog?.map(({ id }) => id)).toEqual(['pos-0', 'pos-1', 'pos-2', 'pos-3']);
+		expect(menu?.catalog?.[2]?.category).toBe('Camilan');
+		expect(menu?.items.get('ganda')).toBeNull();
+	});
+
 	it('cache: satu pengambilan dalam FRESH_MS, ambil ulang sesudahnya (hemat baca D1 POS)', async () => {
-		const fetchImpl = vi.fn(async () => ok());
+		const fetchImpl = vi.fn(async (input: string) =>
+			ok(new URL(input).searchParams.get('outlet')!)
+		);
 		await getLiveMenu(env, 'juanda', { fetchImpl, now: 0 });
 		await getLiveMenu(env, 'juanda', { fetchImpl, now: FRESH_MS - 1 });
 		expect(fetchImpl).toHaveBeenCalledTimes(1);
@@ -61,6 +79,18 @@ describe('getLiveMenu', () => {
 		const stale = await getLiveMenu(env, 'juanda', { fetchImpl: down, now: STALE_MS - 1 });
 		expect(stale?.items.size).toBeGreaterThan(0);
 		expect(await getLiveMenu(env, 'juanda', { fetchImpl: down, now: STALE_MS + 1 })).toBeNull();
+	});
+
+	it('outlet tidak dikenal langsung null tanpa memanggil POS', async () => {
+		const fetchImpl = vi.fn(async () => ok());
+		expect(await getLiveMenu(env, 'outlet-palsu', { fetchImpl })).toBeNull();
+		expect(fetchImpl).not.toHaveBeenCalled();
+	});
+
+	it('tidak memakai menu outlet lain untuk outlet yang dipilih', async () => {
+		expect(
+			await getLiveMenu(env, 'juanda', { fetchImpl: async () => ok('merah-delima') })
+		).toBeNull();
 	});
 
 	it('respons 401/tak valid tidak pernah dianggap menu', async () => {

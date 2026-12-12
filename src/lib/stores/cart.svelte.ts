@@ -8,6 +8,7 @@ import {
 	upsizeLine as upsizePure,
 	subtotal as subPure,
 	type Line,
+	type LiveOutletResolver,
 	type RevalidationResult
 } from './cart-logic';
 import type { OutletId } from '$lib/core/contracts';
@@ -72,8 +73,8 @@ export const cart = {
 		}
 	},
 	// Pindah outlet dengan revalidasi: kembalikan hasil agar UI bisa tampilkan warning.
-	switchOutletWithRevalidation(id: OutletId): RevalidationResult {
-		const result = revalidateForOutlet(lines, id);
+	switchOutletWithRevalidation(id: OutletId, live?: LiveOutletResolver): RevalidationResult {
+		const result = revalidateForOutlet(lines, id, live);
 		lines = result.lines;
 		outletId = id;
 		rememberOutlet(id, 'manual');

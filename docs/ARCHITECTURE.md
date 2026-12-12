@@ -71,6 +71,27 @@ to `2.1406 N, 117.5186 E` from the official Kelurahan Tanjung Redeb profile
 https://kel-tanjungredeb.beraukab.go.id/profil (checked 2026-10-12). This is a
 city-area reference for overview and coarse suggestions, not Merah Delima's pin.
 
+## POS integration (pickup)
+
+- Web server reads `GET /api/public/menu?outlet=<outletId>` from ZatiarasPOS via
+  `POS_MENU_URL`. The browser reads the website's `/api/menu?outlet=<outletId>` and never
+  receives the server token. When the POS feed provides product IDs, `/menu` shows the complete
+  active outlet catalog, grouped by POS category (known labels retain the existing deep links).
+  A unique normalized-name match attaches website descriptions and the existing ordering flow.
+  POS products with an approved R2 image key show it on menu cards and linked detail pages via
+  the website's `/api/menu/image` proxy; editorial images and the cup mark remain fallbacks.
+  Other POS products are browse-only. Without a complete feed, the editorial menu remains.
+- POS uses `WEB_ORDERS_URL` to list waiting orders (`GET /api/pos/orders`) and post progress
+  (`POST /api/pos/orders/[id]/state`). Checkout writes one POS sale per web order code. The POS
+  daily queue number is recorded together with `CONFIRMED` and exposed for customer tracking.
+- For Juanda staging, bind an isolated web `DB` with all `migrations/`, use an isolated POS
+  D1 with a matching active Juanda product, and set the same staging-only secret as
+  `POS_API_TOKEN` (web) and `WEB_ORDERS_TOKEN` (POS). Check catalog price, checkout total,
+  retry of POS acceptance, and `READY` with the same queue number in tracking.
+- Do not enable public checkout from this staging setup: manual QRIS is not the production
+  server-verified payment flow. The Balikpapan POS branch maps to the current `kutilang`
+  web outlet; verify additional branch-to-outlet mappings before expanding.
+
 ## Open (do not invent)
 
 Production DB, payment provider, group threshold, slot capacity, final menu/price,

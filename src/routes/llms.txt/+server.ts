@@ -1,6 +1,6 @@
 // Ringkasan situs untuk asisten AI (llms.txt). Dibuat dari data outlet yang sama dengan situs,
 // jadi tidak bisa menyimpang. Alamat yang belum terverifikasi sengaja tidak ditulis.
-import { CITIES, OUTLETS, formatOutletHours } from '$lib/core/outlets';
+import { CITIES, OUTLETS, canAcceptWebOrders, formatOutletHours } from '$lib/core/outlets';
 import { SITE_NAME, SITE_URL } from '$lib/seo';
 
 export function GET(): Response {
@@ -20,9 +20,17 @@ export function GET(): Response {
 	lines.push('', '## Outlet');
 	for (const o of OUTLETS) {
 		const addr = o.address.startsWith('VERIFY') ? '' : `${o.address}. `;
-		lines.push(`- [${SITE_NAME} ${o.name}, ${o.city}](${SITE_URL}/${o.cityId}/${o.id}): ${addr}Jam: ${formatOutletHours(o.hours)}`);
+		const web = canAcceptWebOrders(o)
+			? ''
+			: ' Pesan online belum tersedia, pesan langsung di outlet.';
+		lines.push(
+			`- [${SITE_NAME} ${o.name}, ${o.city}](${SITE_URL}/${o.cityId}/${o.id}): ${addr}Jam: ${formatOutletHours(o.hours)}.${web}`
+		);
 	}
 	return new Response(lines.join('\n') + '\n', {
-		headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=3600' }
+		headers: {
+			'content-type': 'text/plain; charset=utf-8',
+			'cache-control': 'public, max-age=3600'
+		}
 	});
 }

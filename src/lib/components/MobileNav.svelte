@@ -16,11 +16,12 @@ Surface Fruit Cream, aksen Heritage Magenta. Hormat reduced-motion. -->
 	let prevFocus: Element | null = $state(null);
 
 	const isActive = (prefix: string) => page.url.pathname.startsWith(prefix);
-	const outletActive =
+	const outletActive = $derived(
 		isActive('/locations') ||
-		isActive('/samarinda') ||
-		isActive('/berau') ||
-		isActive('/balikpapan');
+			isActive('/samarinda') ||
+			isActive('/berau') ||
+			isActive('/balikpapan')
+	);
 
 	function onkeydown(e: KeyboardEvent): void {
 		if (e.key === 'Escape') {

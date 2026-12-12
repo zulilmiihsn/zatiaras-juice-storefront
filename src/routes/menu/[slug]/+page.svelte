@@ -1,40 +1,101 @@
 <script lang="ts">
+	import { browser } from '$app/environment';
 	import { onMount } from 'svelte';
 	import { canonical, productJsonLd, breadcrumbJsonLd, jsonLdTag } from '$lib/seo';
 	import { cart } from '$lib/stores/cart.svelte';
 	import { track } from '$lib/analytics/events';
 	import { MENU_VERIFIED } from '$lib/data/menu';
+	import { menuKey, posImagePath } from '$lib/core/live-menu';
 	import { liveMenu } from '$lib/stores/live-menu.svelte';
-	import { CITIES, OUTLETS, getOutlet, isValidOutletId } from '$lib/core/outlets';
+	import { getOutlet, isValidOutletId } from '$lib/core/outlets';
 	import type { OutletId } from '$lib/core/contracts';
-	import { KERN_MAP } from '$lib/kern';
-	import zcup from '$lib/assets/brand/ZJ_CUP_STANDALONE.svg';
+	import {
+		DEFAULT_OPTIONS,
+		ICE,
+		ICE_LABEL,
+		JUMBO_UPCHARGE,
+		SIZE_LABEL,
+		SIZES,
+		SWEET_LABEL,
+		SWEETNESS,
+		jumboEligible,
+		optionSummary,
+		unitPrice as calcUnitPrice,
+		type Ice,
+		type ItemOptions,
+		type Size,
+		type Sweetness
+	} from '$lib/core/options';
+	import { rupiah } from '$lib/core/whatsapp-order';
+	import ProductThumb from '$lib/components/ProductThumb.svelte';
+	import { flavourFor } from '$lib/data/flavours';
+	import OutletSelector from '$lib/components/OutletSelector.svelte';
 	import CartRevalidationDialog from '$lib/components/CartRevalidationDialog.svelte';
 	import { revalidateForOutlet, type RevalidationResult } from '$lib/stores/cart-logic';
 
 	const { data } = $props();
 	const item = $derived(data.item);
 
+	const PREF_KEY = 'z-item-pref';
+
+	function loadPref(): ItemOptions {
+		if (!browser) return { ...DEFAULT_OPTIONS };
+		try {
+			const raw = JSON.parse(localStorage.getItem(PREF_KEY) ?? 'null');
+			if (!raw) return { ...DEFAULT_OPTIONS };
+			return {
+				size: SIZES.includes(raw.size) ? raw.size : 'REG',
+				sweet: SWEETNESS.includes(raw.sweet) ? raw.sweet : 'NORMAL',
+				ice: ICE.includes(raw.ice) ? raw.ice : 'NORMAL'
+			};
+		} catch {
+			return { ...DEFAULT_OPTIONS };
+		}
+	}
+
 	const initialOutlet: OutletId = isValidOutletId(cart.outletId)
 		? (cart.outletId as OutletId)
 		: 'juanda';
 	let outlet = $state<OutletId>(initialOutlet);
+	let selectorOpen = $state(false);
+	let opts = $state<ItemOptions>(loadPref());
 
 	$effect(() => {
 		void liveMenu.ensure(outlet);
+	});
+	$effect(() => {
+		if (!jumboEligible(item.category) && opts.size !== 'REG') {
+			opts.size = 'REG';
+		}
 	});
 	let qty = $state(1);
 	let added = $state(false);
 	let confirmOutletSwitch = $state(false);
 
+	const activeOutletInfo = $derived(getOutlet(outlet));
+	const canJumbo = $derived(jumboEligible(item.category));
 	const url = $derived(canonical(`/menu/${item.slug}`));
-	const avail = $derived(liveMenu.availabilityFor(item, outlet) === 'SOLD_OUT' ? 'OutOfStock' : 'InStock');
+	const avail = $derived(
+		liveMenu.availabilityFor(item, outlet) === 'SOLD_OUT' ? 'OutOfStock' : 'InStock'
+	);
 
+	const productImage = $derived.by(() => {
+		const matches = liveMenu
+			.catalogFor(outlet)
+			?.filter((row) => menuKey(row.name) === menuKey(item.name));
+		return matches?.length === 1 ? posImagePath(matches[0].imageKey) : undefined;
+	});
 	const currentStatus = $derived(liveMenu.availabilityFor(item, outlet));
 	const isSoldOut = $derived(liveMenu.verified(outlet) && currentStatus === 'SOLD_OUT');
 	const canOrder = $derived(MENU_VERIFIED && liveMenu.verified(outlet) && !isSoldOut);
 	const badge = $derived(getStatusBadge(currentStatus));
-	const unitPrice = $derived(liveMenu.priceFor(item, outlet));
+	const flavour = $derived(flavourFor(item.slug));
+	const basePrice = $derived(liveMenu.priceFor(item, outlet));
+	const jumboPrice = $derived(liveMenu.jumboPriceFor(item, outlet));
+	const jumboDiff = $derived(Math.max(0, jumboPrice - basePrice));
+	const unitPrice = $derived(
+		canJumbo && opts.size === 'JUMBO' ? jumboPrice : calcUnitPrice(basePrice, 'REG')
+	);
 	const emptyRevalidation: RevalidationResult = {
 		lines: [],
 		removed: [],
@@ -42,7 +103,9 @@
 		unchanged: []
 	};
 	const outletPreview = $derived(
-		confirmOutletSwitch ? revalidateForOutlet(cart.lines, outlet) : emptyRevalidation
+		confirmOutletSwitch
+			? revalidateForOutlet(cart.lines, outlet, liveMenu.resolverFor(outlet))
+			: emptyRevalidation
 	);
 
 	const ldProduct = $derived(
@@ -72,6 +135,17 @@
 		track('product_view', { menu: item.slug, outlet });
 	});
 
+	function pickOutlet(id: string): void {
+		if (!isValidOutletId(id)) return;
+		outlet = id as OutletId;
+		added = false;
+	}
+
+	function setOption<K extends keyof ItemOptions>(key: K, value: ItemOptions[K]): void {
+		opts[key] = value;
+		added = false;
+	}
+
 	function add(): void {
 		if (!canOrder) return;
 		if (!cart.empty && cart.outletId !== outlet) {
@@ -82,23 +156,40 @@
 	}
 
 	function addToCart(): void {
+		const finalOpts: ItemOptions = { ...opts, size: canJumbo ? opts.size : 'REG' };
+		try {
+			localStorage.setItem(PREF_KEY, JSON.stringify(finalOpts));
+		} catch {
+			/* abaikan: penyimpanan tidak wajib */
+		}
 		cart.setOutlet(outlet);
 		cart.add({
 			menuItemId: item.slug,
 			name: item.name,
 			price: unitPrice,
+			basePrice,
+			category: item.category,
+			size: finalOpts.size,
+			sweet: finalOpts.sweet,
+			ice: finalOpts.ice,
 			qty,
 			outletId: outlet,
 			availability: currentStatus
 		});
 		added = true;
-		track('add_to_cart', { menu: item.slug, outlet, qty, value: unitPrice * qty });
+		track('add_to_cart', {
+			menu: item.slug,
+			outlet,
+			qty,
+			value: unitPrice * qty,
+			jumbo: finalOpts.size === 'JUMBO'
+		});
 	}
 
 	function confirmSwitchAndAdd(): void {
 		const previousOutletId = cart.outletId;
 		track('cart_revalidation_started', { from: previousOutletId, to: outlet });
-		const result = cart.switchOutletWithRevalidation(outlet);
+		const result = cart.switchOutletWithRevalidation(outlet, liveMenu.resolverFor(outlet));
 		track('cart_revalidation_completed', {
 			to: outlet,
 			kept: result.lines.length,
@@ -111,45 +202,16 @@
 		addToCart();
 	}
 
-	function getStatusBadge(st: string) {
-		if (!liveMenu.verified(outlet)) {
-			return {
-				label: 'Cek ketersediaan di outlet',
-				class: 'border-neutral-200 bg-neutral-50 text-neutral-600'
-			};
-		}
-		switch (st) {
-			case 'AVAILABLE':
-				return {
-					label: 'Tersedia di Outlet Ini',
-					class: 'bg-emerald-50 text-emerald-700 border-emerald-200'
-				};
-			case 'LIMITED':
-				return { label: 'Stok Terbatas', class: 'bg-amber-50 text-amber-700 border-amber-200' };
-			case 'SOLD_OUT':
-			default:
-				return { label: 'Habis Hari Ini', class: 'bg-rose-50 text-rose-700 border-rose-200' };
-		}
-	}
-
-	function getProductBg(slug: string) {
-		if (slug.includes('alpukat')) return 'bg-lime-50/80 border-lime-100';
-		if (slug.includes('mangga')) return 'bg-amber-50/80 border-amber-100';
-		if (slug.includes('naga')) return 'bg-pink-50/80 border-pink-100';
-		return 'bg-cream border-black/5';
+	// Hanya keadaan yang perlu diperhatikan pelanggan yang diberi label.
+	function getStatusBadge(st: string): { label: string; class: string } | null {
+		if (!liveMenu.verified(outlet)) return null;
+		if (st === 'LIMITED')
+			return { label: 'Sisa sedikit', class: 'bg-amber-50 text-amber-800 border-amber-200' };
+		if (st === 'SOLD_OUT')
+			return { label: 'Habis', class: 'bg-rose-50 text-rose-700 border-rose-200' };
+		return null;
 	}
 </script>
-
-{#snippet kerned(text: string)}
-	{#each text.split(' ') as word, wi}
-		{#if wi > 0}{' '}{/if}<span class="whitespace-nowrap" aria-hidden="true"
-			>{#each [...word] as ch}<span
-					class="inline-block"
-					style:transform={`translateY(${KERN_MAP[ch] ?? 0}em)`}>{ch}</span
-				>{/each}</span
-		>
-	{/each}
-{/snippet}
 
 <svelte:head>
 	<title>{item.name} | Zatiaras Juice</title>
@@ -159,168 +221,214 @@
 	{@html ldCrumb}
 </svelte:head>
 
-<div class="bg-cream py-8 sm:py-14">
+<div class="commerce-canvas min-h-[100dvh] py-6 sm:py-12">
 	<div class="mx-auto max-w-6xl px-4 sm:px-6">
 		<!-- BREADCRUMBS -->
 		<nav
-			class="mb-8 flex items-center gap-2 text-xs font-semibold text-neutral-500"
+			class="mb-5 flex flex-wrap items-center gap-1.5 text-xs font-bold tracking-[0.02em] text-muted sm:mb-7 sm:text-sm"
 			aria-label="Breadcrumb"
 		>
-			<a href="/" class="transition-colors hover:text-brand">Home</a>
-			<span class="text-neutral-300">/</span>
-			<a href="/menu" class="transition-colors hover:text-brand">Menu</a>
-			<span class="text-neutral-300">/</span>
-			<span class="font-bold text-ink">{item.name}</span>
+			<a href="/" class="inline-flex min-h-10 items-center transition-colors hover:text-berry"
+				>Home</a
+			>
+			<span class="text-ink/25" aria-hidden="true">/</span>
+			<a href="/menu" class="inline-flex min-h-10 items-center transition-colors hover:text-berry"
+				>Menu</a
+			>
+			<span class="text-ink/25" aria-hidden="true">/</span>
+			<span class="text-ink">{item.name}</span>
 		</nav>
 
 		<!-- 50/50 DETAIL GRID -->
-		<div class="grid items-start gap-10 lg:grid-cols-12 lg:gap-14">
-			<!-- LEFT: CUP SHOWCASE (5 cols) -->
+		<div class="grid items-start gap-7 md:grid-cols-12 md:gap-8 lg:gap-12">
+			<!-- KIRI: produk di bidang warna lembut rasa buah -->
 			<div
-				class="relative overflow-hidden rounded-[2.5rem] border border-black/[0.08] p-8 sm:p-10 lg:col-span-5 {getProductBg(
-					item.slug
-				)} shadow-sm"
+				class="relative overflow-hidden rounded-[2rem] border border-ink/[0.08] bg-white p-3 md:sticky md:top-24 md:col-span-5"
 			>
 				<div
-					class="pointer-events-none absolute -top-16 -right-16 h-64 w-64 rounded-full bg-white/40"
-				></div>
-
-				<div class="flex items-center justify-between">
-					{#if item.hero}
-						<span
-							class="inline-block rounded-full bg-brand px-3.5 py-1 text-xs font-bold tracking-wider text-white shadow-xs"
-						>
-							MENU ANDALAN
-						</span>
-					{:else}
-						<span
-							class="inline-block rounded-full bg-white/80 px-3 py-1 text-xs font-bold text-neutral-600"
-						>
-							MENU PILIHAN
-						</span>
-					{/if}
-
-					<span class="rounded-full border px-3 py-1 text-xs font-bold {badge.class}">
-						{badge.label}
-					</span>
-				</div>
-
-				<div class="my-10 flex items-center justify-center">
-					<img
-						src={zcup}
-						alt=""
-						aria-hidden="true"
-						class="animate-float h-64 w-auto drop-shadow-2xl sm:h-76 {isSoldOut
-							? 'opacity-75 grayscale'
-							: ''}"
-					/>
-				</div>
-
-				<div
-					class="flex items-center justify-between rounded-2xl border border-black/[0.05] bg-white p-4"
+					class="relative overflow-hidden rounded-[1.5rem]"
+					style:background={`color-mix(in srgb, ${flavour.field}, white 42%)`}
 				>
-					<div>
-						<p class="text-[11px] font-bold tracking-wider text-neutral-400 uppercase">
-							Ukuran Cup
-						</p>
-						<p class="text-sm font-bold text-ink">Standard 22 oz</p>
-					</div>
-					<div class="text-right">
-						<p class="text-[11px] font-bold tracking-wider text-neutral-400 uppercase">Tekstur</p>
-						<p class="text-sm font-bold text-brand">Kental & Buah Asli</p>
+					<ProductThumb
+						imageSrc={productImage}
+						slug={item.slug}
+						alt={item.name}
+						class="aspect-[4/3] max-h-72 w-full bg-transparent! sm:max-h-none md:aspect-square"
+						dim={isSoldOut}
+					/>
+					<div class="absolute inset-x-3.5 top-3.5 flex items-start justify-between gap-2">
+						{#if item.hero}
+							<span class="rounded-full bg-ink px-3.5 py-1 text-xs font-bold text-white">
+								Favorit
+							</span>
+						{/if}
+						{#if badge}
+							<span class="ml-auto rounded-full border px-3 py-1 text-xs font-bold {badge.class}">
+								{badge.label}
+							</span>
+						{/if}
 					</div>
 				</div>
 			</div>
 
 			<!-- RIGHT: DETAILS & ACTIONS (7 cols) -->
-			<div class="flex flex-col justify-between lg:col-span-7">
+			<div class="flex flex-col justify-between md:col-span-7">
 				<div>
-					<div
-						class="inline-flex items-center gap-2 rounded-full border border-black/[0.08] bg-white px-3.5 py-1 text-xs font-bold tracking-wider text-neutral-600 shadow-xs"
-					>
-						<span class="h-2 w-2 rounded-full bg-brand"></span>
-						MENU ZATIARAS JUICE
-					</div>
-
 					<h1
-						class="mt-3 font-display text-4xl leading-tight font-extrabold text-ink sm:text-5xl"
-						aria-label={item.name}
+						class="font-editorial text-4xl leading-[0.98] font-extrabold text-ink sm:text-5xl lg:text-[3.5rem]"
 					>
-						{@render kerned(item.name)}
+						{item.name}
 					</h1>
 
-					<div class="cup-lip-bar mt-3.5 w-14"></div>
+					{#if MENU_VERIFIED && liveMenu.verified(outlet)}
+						<p class="mt-4 text-2xl font-extrabold text-brand tabular-nums sm:text-3xl">
+							Rp{unitPrice.toLocaleString('id-ID')}
+						</p>
+					{/if}
 
-					<p class="mt-4 font-display text-xl font-extrabold text-brand sm:text-3xl">
-						{MENU_VERIFIED ? `Rp${unitPrice.toLocaleString('id-ID')}` : 'Harga dikonfirmasi outlet'}
-					</p>
-
-					<p class="mt-4 max-w-xl text-sm leading-relaxed text-neutral-600 sm:text-base">
+					<p class="mt-3 max-w-xl text-base leading-relaxed text-muted sm:text-[17px]">
 						{item.description}
 					</p>
 
-					<div class="my-6 border-t border-black/[0.08]"></div>
+					<div class="my-6 border-t border-ink/[0.08]"></div>
 
-					<!-- OUTLET SELECTION: 4 outlet -->
+					<!-- OUTLET SELECTION -->
 					<div>
-						<label
-							for="outlet-select"
-							class="block text-xs font-bold tracking-wider text-neutral-500 uppercase"
+						<span class="block text-xs font-bold tracking-[0.06em] text-muted uppercase"
+							>Ambil di outlet</span
 						>
-							Pilih Outlet Pengambilan
-						</label>
-						<select
-							id="outlet-select"
-							value={outlet}
-							onchange={(e) => (outlet = (e.target as HTMLSelectElement).value as OutletId)}
-							class="mt-2.5 w-full rounded-2xl border border-black/[0.08] bg-white px-4 py-3 text-sm font-bold text-ink"
+						<button
+							type="button"
+							onclick={() => (selectorOpen = true)}
+							aria-haspopup="dialog"
+							class="tap-scale mt-2 flex min-h-14 w-full items-center gap-3 rounded-2xl border border-ink/[0.09] bg-white px-3.5 py-2.5 text-left transition hover:border-ink/25 sm:max-w-md"
 						>
-							{#each CITIES as c}
-								<optgroup label={c.name}>
-									{#each OUTLETS.filter((o) => o.cityId === c.id) as o}
-										<option value={o.id}>
-											Zatiaras {o.name} — {liveMenu.verified(outlet)
-												? liveMenu.availabilityFor(item, o.id) === 'SOLD_OUT'
-													? 'Habis'
-													: 'Tersedia'
-												: 'Cek di outlet'}
-										</option>
-									{/each}
-								</optgroup>
-							{/each}
-						</select>
-						<p class="mt-2 text-xs text-neutral-500">
-							Outlet: Zatiaras {getOutlet(outlet)?.name ?? outlet} ({getOutlet(outlet)?.city ?? ''})
-						</p>
+							<span
+								class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-berry"
+								aria-hidden="true"
+							>
+								<svg
+									viewBox="0 0 24 24"
+									class="h-[18px] w-[18px]"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z" /><circle
+										cx="12"
+										cy="10"
+										r="2.5"
+									/></svg
+								>
+							</span>
+							<span class="min-w-0 flex-1">
+								<span class="block truncate text-sm leading-tight font-bold text-ink sm:text-base"
+									>{activeOutletInfo?.name ?? outlet}, {activeOutletInfo?.city ?? ''}</span
+								>
+							</span>
+							<span class="shrink-0 rounded-full bg-ink px-3.5 py-1.5 text-xs font-bold text-white"
+								>Ganti</span
+							>
+						</button>
 					</div>
 
-					<!-- QUANTITY SELECTOR -->
+					<!-- OPTIONS & QUANTITY -->
 					{#if canOrder}
-						<div class="mt-6">
-							<span class="block text-xs font-bold tracking-wider text-neutral-500 uppercase"
-								>Jumlah Cup</span
-							>
-							<div class="mt-2 flex items-center gap-3">
-								<div
-									class="flex items-center rounded-2xl border border-black/15 bg-white p-1 shadow-sm"
-								>
-									<button
-										type="button"
-										onclick={() => qty > 1 && (qty -= 1)}
-										class="tap-scale flex h-10 w-10 items-center justify-center rounded-xl bg-neutral-100 font-bold text-ink transition hover:bg-neutral-200"
-										aria-label="Kurangi jumlah"
-									>
-										-
-									</button>
-									<span class="w-12 text-center text-sm font-bold text-ink">{qty}</span>
-									<button
-										type="button"
-										onclick={() => (qty += 1)}
-										class="tap-scale flex h-10 w-10 items-center justify-center rounded-xl bg-neutral-100 font-bold text-ink transition hover:bg-neutral-200"
-										aria-label="Tambah jumlah"
-									>
-										+
-									</button>
+						<div class="mt-6 space-y-5">
+							{#if canJumbo}
+								<fieldset class="min-w-0">
+									<legend class="mb-2.5 text-sm font-bold text-ink">
+										Ukuran
+										<span class="ml-1.5 text-xs font-semibold text-muted tabular-nums"
+											>Jumbo +{rupiah(jumboDiff || JUMBO_UPCHARGE)}</span
+										>
+									</legend>
+									<div class="grid grid-cols-2 gap-2.5 sm:max-w-md">
+										{#each SIZES as s (s)}
+											{@const on = opts.size === s}
+											<button
+												type="button"
+												aria-pressed={on}
+												onclick={() => setOption('size', s as Size)}
+												class="tap-scale flex min-h-14 flex-col items-center justify-center rounded-2xl border px-3 py-2 text-center leading-tight transition {on
+													? 'border-ink bg-ink text-white'
+													: 'border-ink/[0.1] bg-white text-ink hover:border-ink/35'}"
+											>
+												<span class="text-sm font-bold">{SIZE_LABEL[s]}</span>
+												<span
+													class="mt-0.5 text-xs font-semibold tabular-nums {on
+														? 'text-white/80'
+														: 'text-muted'}"
+												>
+													{rupiah(s === 'JUMBO' ? jumboPrice : basePrice)}
+												</span>
+											</button>
+										{/each}
+									</div>
+								</fieldset>
+							{/if}
+
+							<fieldset class="min-w-0">
+								<legend class="mb-2.5 text-sm font-bold text-ink">Manisnya</legend>
+								<div class="grid grid-cols-3 gap-2 sm:max-w-md">
+									{#each SWEETNESS as s (s)}
+										{@const on = opts.sweet === s}
+										<button
+											type="button"
+											aria-pressed={on}
+											onclick={() => setOption('sweet', s as Sweetness)}
+											class="tap-scale flex min-h-12 items-center justify-center rounded-2xl border px-2 py-2 text-center text-sm leading-tight font-bold transition {on
+												? 'border-ink bg-ink text-white'
+												: 'border-ink/[0.1] bg-white text-ink hover:border-ink/35'}"
+										>
+											{SWEET_LABEL[s]}
+										</button>
+									{/each}
+								</div>
+							</fieldset>
+
+							<fieldset class="min-w-0">
+								<legend class="mb-2.5 text-sm font-bold text-ink">Es</legend>
+								<div class="grid grid-cols-3 gap-2 sm:max-w-md">
+									{#each ICE as iceChoice (iceChoice)}
+										{@const on = opts.ice === iceChoice}
+										<button
+											type="button"
+											aria-pressed={on}
+											onclick={() => setOption('ice', iceChoice as Ice)}
+											class="tap-scale flex min-h-12 items-center justify-center rounded-2xl border px-2 py-2 text-center text-sm leading-tight font-bold transition {on
+												? 'border-ink bg-ink text-white'
+												: 'border-ink/[0.1] bg-white text-ink hover:border-ink/35'}"
+										>
+											{ICE_LABEL[iceChoice]}
+										</button>
+									{/each}
+								</div>
+							</fieldset>
+
+							<div>
+								<span class="block text-sm font-bold text-ink">Jumlah</span>
+								<div class="mt-2.5 flex items-center gap-3">
+									<div class="flex items-center rounded-full border border-ink/[0.12] bg-white p-1">
+										<button
+											type="button"
+											onclick={() => qty > 1 && (qty -= 1)}
+											class="tap-scale flex h-10 w-10 items-center justify-center rounded-full bg-cream text-lg font-bold text-ink transition hover:bg-warm-bg"
+											aria-label="Kurangi jumlah"
+										>
+											−
+										</button>
+										<span class="w-12 text-center text-sm font-extrabold text-ink tabular-nums"
+											>{qty}</span
+										>
+										<button
+											type="button"
+											onclick={() => qty < 20 && (qty += 1)}
+											class="tap-scale flex h-10 w-10 items-center justify-center rounded-full bg-cream text-lg font-bold text-ink transition hover:bg-warm-bg"
+											aria-label="Tambah jumlah"
+										>
+											+
+										</button>
+									</div>
 								</div>
 							</div>
 						</div>
@@ -328,38 +436,65 @@
 				</div>
 
 				<!-- ACTIONS -->
-				<div class="mt-8 pt-4">
+				<div class="mt-8 pt-2">
 					{#if isSoldOut}
-						<div class="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-center">
+						<div
+							class="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-center sm:max-w-md sm:text-left"
+						>
 							<p class="text-sm font-bold text-rose-700">
-								Maaf, menu ini habis hari ini di outlet pilihan.
+								Habis di outlet ini. Coba menu atau outlet lain.
 							</p>
-							<p class="mt-1 text-xs text-rose-600">
-								Silakan pilih outlet lain atau coba varian menu kami yang lain.
-							</p>
+							<div class="mt-3 flex flex-wrap gap-2">
+								<button
+									type="button"
+									onclick={() => (selectorOpen = true)}
+									class="tap-scale inline-flex min-h-11 items-center rounded-full bg-ink px-5 text-xs font-bold text-white"
+								>
+									Cek outlet lain
+								</button>
+								<a
+									href="/menu"
+									class="tap-scale inline-flex min-h-11 items-center rounded-full border border-ink/15 bg-white px-5 text-xs font-bold text-ink"
+								>
+									Menu lain
+								</a>
+							</div>
 						</div>
-					{:else if !canOrder}
-						<div class="rounded-2xl border border-amber-200 bg-amber-50 p-4">
-							<p class="text-sm font-bold text-ink">Order online segera hadir untuk menu ini.</p>
-							<p class="mt-1 text-xs leading-relaxed text-neutral-600">
-								Harga dan ketersediaan outlet masih menunggu konfirmasi operasional. Kamu tetap bisa
-								menjelajahi menu dan memilih outlet.
+					{:else if !canOrder && !liveMenu.isLoading(outlet)}
+						<div class="rounded-2xl border border-amber-300 bg-amber-50 p-4 sm:max-w-md">
+							<p class="text-sm font-medium text-ink">
+								Pesan online di outlet ini belum bisa dipakai sekarang.
 							</p>
+							<div class="mt-3 flex flex-wrap gap-2">
+								<button
+									type="button"
+									onclick={() => (selectorOpen = true)}
+									class="tap-scale inline-flex min-h-11 items-center rounded-full bg-ink px-5 text-xs font-bold text-white"
+								>
+									Coba outlet lain
+								</button>
+								<a
+									href="/menu"
+									class="tap-scale inline-flex min-h-11 items-center rounded-full border border-ink/15 bg-white px-5 text-xs font-bold text-ink"
+								>
+									Lihat menu lain
+								</a>
+							</div>
 						</div>
-					{:else}
-						<div class="flex flex-col gap-3 sm:flex-row">
+					{:else if canOrder}
+						<div class="flex flex-col gap-3 sm:max-w-md sm:flex-row">
 							<button
 								type="button"
 								onclick={add}
-								class="tap-scale flex-1 rounded-full bg-brand px-8 py-4 text-center font-bold text-white shadow-xl shadow-brand/25 transition hover:bg-brand-dark"
+								class="tap-scale flex-1 rounded-full bg-brand px-7 py-4 text-center text-sm font-bold text-white tabular-nums transition hover:bg-berry sm:text-base"
 							>
-								Tambah ke Keranjang • Rp{(unitPrice * qty).toLocaleString('id-ID')}
+								Tambah · Rp{(unitPrice * qty).toLocaleString('id-ID')}
 							</button>
 							<a
 								href="/menu"
-								class="tap-scale rounded-full border-2 border-black/15 bg-white px-6 py-4 text-center font-bold text-ink transition hover:bg-neutral-50"
+								class="tap-scale rounded-full border border-ink/15 bg-white px-6 py-4 text-center text-sm font-bold text-ink transition hover:border-ink/35"
 							>
-								Menu Lain
+								Menu lain
 							</a>
 						</div>
 					{/if}
@@ -367,11 +502,11 @@
 					<!-- ADDED SUCCESS NOTICE -->
 					{#if added}
 						<div
-							class="mt-4 flex items-center justify-between rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-800"
+							class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/90 p-4 text-emerald-900 sm:max-w-md"
 						>
 							<div class="flex items-center gap-2 text-sm font-semibold">
 								<svg
-									class="h-5 w-5 text-emerald-600"
+									class="h-5 w-5 shrink-0 text-emerald-600"
 									viewBox="0 0 24 24"
 									fill="none"
 									stroke="currentColor"
@@ -381,13 +516,18 @@
 								>
 									<polyline points="20 6 9 17 4 12" />
 								</svg>
-								<span>{qty} {item.name} berhasil masuk keranjang!</span>
+								<span
+									>Masuk keranjang ({optionSummary({
+										...opts,
+										size: canJumbo ? opts.size : 'REG'
+									})})</span
+								>
 							</div>
 							<a
 								href="/cart"
-								class="tap-scale rounded-full bg-ink px-4 py-2 text-xs font-bold text-white transition hover:bg-brand"
+								class="tap-scale rounded-full bg-ink px-4 py-2 text-xs font-bold text-white transition hover:bg-berry"
 							>
-								Buka Keranjang →
+								Lihat keranjang
 							</a>
 						</div>
 					{/if}
@@ -397,12 +537,23 @@
 	</div>
 </div>
 
+<OutletSelector
+	open={selectorOpen}
+	selectedId={outlet}
+	onselect={(id) => {
+		selectorOpen = false;
+		pickOutlet(id);
+	}}
+	onclose={() => (selectorOpen = false)}
+/>
+
 {#if confirmOutletSwitch}
 	<CartRevalidationDialog
 		open={true}
 		fromOutletId={cart.outletId}
 		toOutletId={outlet}
 		preview={outletPreview}
+		verified={MENU_VERIFIED && liveMenu.verified(outlet)}
 		onconfirm={confirmSwitchAndAdd}
 		oncancel={() => (confirmOutletSwitch = false)}
 	/>

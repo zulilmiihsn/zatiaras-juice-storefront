@@ -16,7 +16,7 @@ import {
 describe('multi-city outlets', () => {
 	it('4 outlet aktif di 3 kota', () => {
 		expect(OUTLETS.map((o) => o.id).sort()).toEqual(
-			['juanda', 'merah-delima', 'mt-haryono', 'slamet-riyadi'].sort()
+			['juanda', 'kutilang', 'merah-delima', 'wahid-hasyim'].sort()
 		);
 		expect(CITIES.map((c) => c.id).sort()).toEqual(['balikpapan', 'berau', 'samarinda'].sort());
 	});
@@ -26,18 +26,22 @@ describe('multi-city outlets', () => {
 			getOutletsByCity('samarinda')
 				.map((o) => o.id)
 				.sort()
-		).toEqual(['juanda', 'slamet-riyadi'].sort());
+		).toEqual(['juanda', 'wahid-hasyim'].sort());
 		expect(getOutletsByCity('berau').map((o) => o.id)).toEqual(['merah-delima']);
 		expect(
 			getOutletsByCity('balikpapan')
 				.map((o) => o.id)
 				.sort()
-		).toEqual(['mt-haryono']);
+		).toEqual(['kutilang']);
 	});
 
-	it('outlet tanpa verifikasi tidak fabricate alamat', () => {
-		expect(getOutlet('mt-haryono')?.hours).toBe('VERIFY_VIA_OPS');
-		expect(getOutlet('slamet-riyadi')?.address).toBe('VERIFY_VIA_GBP');
+	it('semua outlet punya alamat dan jam buka terverifikasi', () => {
+		expect(getOutlet('kutilang')?.hours).toBe('Mon-Sun 08:00-22:00');
+		expect(getOutlet('kutilang')?.verified).toBe(true);
+		expect(getOutlet('kutilang')?.address).toContain('Kutilang Raya');
+		expect(getOutlet('wahid-hasyim')?.hours).toBe('Mon-Sun 07:00-23:00');
+		expect(getOutlet('wahid-hasyim')?.address).toContain('Wahid Hasyim');
+		expect(getOutlet('wahid-hasyim')?.address).toContain('Widya Gama Mahakam');
 	});
 
 	it('outlet terverifikasi punya fakta operasional (research 2026-09-25)', () => {
@@ -53,7 +57,7 @@ describe('multi-city outlets', () => {
 	it('saran IP tidak lock outlet, hanya kota', () => {
 		const s = suggestFromCf({ city: 'Balikpapan' });
 		expect(s?.city?.id).toBe('balikpapan');
-		expect(s?.outlets.map((o) => o.id).sort()).toEqual(['mt-haryono']);
+		expect(s?.outlets.map((o) => o.id).sort()).toEqual(['kutilang']);
 		expect(suggestCityFromLabel('Tanjung Redeb')).toBeDefined();
 		expect(suggestFromCf({ city: 'Jakarta' })?.outlets).toEqual([]);
 	});

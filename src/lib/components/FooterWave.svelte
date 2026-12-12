@@ -15,6 +15,7 @@ missing WebGL2, and before the renderer starts. -->
 		if (!box) return;
 		const el = box;
 		let raf = 0;
+		let active = false;
 		const measure = () => {
 			raf = 0;
 			const rect = el.getBoundingClientRect();
@@ -24,12 +25,21 @@ missing WebGL2, and before the renderer starts. -->
 			progress = Math.min(1, Math.max(0, (innerHeight - rect.top) / travel));
 		};
 		const schedule = () => {
-			if (!raf) raf = requestAnimationFrame(measure);
+			if (active && !raf) raf = requestAnimationFrame(measure);
 		};
+		const io = new IntersectionObserver(
+			([entry]) => {
+				active = entry.isIntersecting;
+				if (active) schedule();
+			},
+			{ rootMargin: '240px 0px' }
+		);
+		io.observe(el);
 		measure();
 		addEventListener('scroll', schedule, { passive: true });
 		addEventListener('resize', schedule, { passive: true });
 		return () => {
+			io.disconnect();
 			cancelAnimationFrame(raf);
 			removeEventListener('scroll', schedule);
 			removeEventListener('resize', schedule);

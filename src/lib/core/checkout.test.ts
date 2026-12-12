@@ -29,7 +29,7 @@ describe('checkout validate', () => {
 				{
 					menuItemId: 'm2',
 					qty: 1,
-					outletId: 'slamet-riyadi',
+					outletId: 'wahid-hasyim',
 					availability: 'AVAILABLE',
 					price: 20000
 				}

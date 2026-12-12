@@ -15,9 +15,14 @@ export type Ice = (typeof ICE)[number];
 // Selisih Jumbo 22 oz terhadap Reguler 16 oz. Seragam di semua menu yang punya Jumbo.
 export const JUMBO_UPCHARGE = 8000;
 
-// Kategori yang punya Jumbo. Baby dan Non Jus belum terverifikasi: jangan tawarkan Jumbo.
-// VERIFY_VIA_OPS sebelum menambah kategori di sini.
-export const JUMBO_CATEGORIES: readonly CategorySlug[] = ['buah-sayur', 'mix-jus', 'kocok'];
+// Semua kategori punya pilihan Jumbo 22 oz (konfirmasi owner 2026-12-07).
+export const JUMBO_CATEGORIES: readonly CategorySlug[] = [
+	'buah-sayur',
+	'mix-jus',
+	'kocok',
+	'baby',
+	'non-jus'
+];
 
 export const SIZE_LABEL: Record<Size, string> = { REG: 'Reguler 16 oz', JUMBO: 'Jumbo 22 oz' };
 export const SWEET_LABEL: Record<Sweetness, string> = {

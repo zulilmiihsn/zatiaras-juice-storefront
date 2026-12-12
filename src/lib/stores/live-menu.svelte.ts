@@ -2,7 +2,10 @@
 // mengambil apa pun. Tanpa data hidup (POS belum tersambung / tak terjangkau) semua fungsi jatuh
 // ke data statis dan `verified` mengikuti AVAILABILITY_VERIFIED, jadi perilaku lama tetap utuh.
 import { browser } from '$app/environment';
+import type { PosCatalogItem } from '$lib/core/live-menu';
 import type { Availability, OutletId } from '$lib/core/contracts';
+import { unitPrice } from '$lib/core/options';
+import type { LiveOutletResolver } from '$lib/stores/cart-logic';
 import {
 	AVAILABILITY_VERIFIED,
 	availabilityFor as staticAvailability,
@@ -17,28 +20,36 @@ interface LiveItem {
 }
 
 const REFRESH_MS = 60_000;
-let byOutlet = $state<Record<string, Record<string, LiveItem>>>({});
-const fetchedAt = new Map<string, number>();
-const inflight = new Set<string>();
+let byOutlet = $state<
+	Record<string, { items: Record<string, LiveItem>; catalog?: PosCatalogItem[] }>
+>({});
+let loadingOutlets = $state<Record<string, boolean>>({});
+const fetchedAt: Record<string, number> = {};
+const inflight: Record<string, true> = {};
 
 export const liveMenu = {
 	/** Ambil (atau segarkan bila >60 dtk) menu hidup outlet. Aman dipanggil berulang. */
 	async ensure(outletId: string | null | undefined): Promise<void> {
-		if (!browser || !outletId || inflight.has(outletId)) return;
-		if (Date.now() - (fetchedAt.get(outletId) ?? 0) < REFRESH_MS) return;
-		inflight.add(outletId);
+		if (!browser || !outletId || inflight[outletId]) return;
+		if (Date.now() - (fetchedAt[outletId] ?? 0) < REFRESH_MS) return;
+		inflight[outletId] = true;
+		loadingOutlets = { ...loadingOutlets, [outletId]: true };
 		try {
 			const response = await fetch(`/api/menu?outlet=${encodeURIComponent(outletId)}`);
 			if (!response.ok) return;
 			const body = (await response.json()) as {
 				live: boolean;
 				items: Array<{ slug: string } & LiveItem>;
+				catalog?: PosCatalogItem[];
 			};
-			fetchedAt.set(outletId, Date.now());
+			fetchedAt[outletId] = Date.now();
 			if (body.live) {
 				byOutlet = {
 					...byOutlet,
-					[outletId]: Object.fromEntries(body.items.map(({ slug, ...rest }) => [slug, rest]))
+					[outletId]: {
+						items: Object.fromEntries(body.items.map(({ slug, ...rest }) => [slug, rest])),
+						catalog: body.catalog
+					}
 				};
 			} else {
 				const { [outletId]: _drop, ...rest } = byOutlet;
@@ -48,8 +59,17 @@ export const liveMenu = {
 		} catch (error) {
 			console.warn('[live-menu] gagal memuat menu hidup', error);
 		} finally {
-			inflight.delete(outletId);
+			delete inflight[outletId];
+			const { [outletId]: _done, ...restLoading } = loadingOutlets;
+			void _done;
+			loadingOutlets = restLoading;
 		}
+	},
+	isLoading(outletId: string | null | undefined): boolean {
+		return Boolean(outletId && loadingOutlets[outletId]);
+	},
+	catalogFor(outletId: OutletId): PosCatalogItem[] | undefined {
+		return byOutlet[outletId]?.catalog;
 	},
 	/** True bila data outlet ini bisa dipercaya: statis terverifikasi atau menu hidup POS tersedia. */
 	verified(outletId: string | null | undefined): boolean {
@@ -58,9 +78,22 @@ export const liveMenu = {
 	availabilityFor(item: PublicMenuItem, outletId: OutletId): Availability {
 		const live = byOutlet[outletId];
 		if (!live) return staticAvailability(item, outletId);
-		return live[item.slug]?.available ? 'AVAILABLE' : 'SOLD_OUT';
+		return live.items[item.slug]?.available ? 'AVAILABLE' : 'SOLD_OUT';
 	},
 	priceFor(item: PublicMenuItem, outletId: OutletId): number {
-		return byOutlet[outletId]?.[item.slug]?.price ?? staticPrice(item, outletId);
+		return byOutlet[outletId]?.items[item.slug]?.price ?? staticPrice(item, outletId);
+	},
+	jumboPriceFor(item: PublicMenuItem, outletId: OutletId): number {
+		const posJumbo = byOutlet[outletId]?.items[item.slug]?.jumboPrice;
+		if (typeof posJumbo === 'number' && posJumbo > 0) return posJumbo;
+		return unitPrice(this.priceFor(item, outletId), 'JUMBO');
+	},
+	resolverFor(outletId: OutletId): LiveOutletResolver {
+		return {
+			verified: this.verified(outletId),
+			availabilityFor: (item) => this.availabilityFor(item, outletId),
+			priceFor: (item) => this.priceFor(item, outletId),
+			jumboPriceFor: (item) => this.jumboPriceFor(item, outletId)
+		};
 	}
 };

@@ -49,9 +49,6 @@
 			class="intro relative mx-auto max-w-6xl px-6 pt-20 sm:pt-24 lg:pt-28"
 			style="opacity: {1 - Math.min(1, progress * 3.2)}"
 		>
-			<p class="mb-6 text-xs font-semibold tracking-[0.18em] text-ink/60 uppercase">
-				Zatiaras Juice · Eksplorasi gerak
-			</p>
 			<h1
 				class="font-display text-[clamp(3.5rem,13vw,8rem)] leading-[0.9] font-extrabold text-brand"
 			>
@@ -65,8 +62,7 @@
 </div>
 <section class="flex min-h-[100dvh] items-center bg-brand px-6 text-white">
 	<div class="mx-auto w-full max-w-6xl">
-		<p class="mb-4 text-xs font-semibold tracking-[0.18em] uppercase">Zatiaras Juice</p>
-		<h2 class="font-display text-5xl font-extrabold sm:text-7xl">Rasa buah.<br />Sepenuh hati.</h2>
+		<h2 class="font-display text-5xl font-extrabold sm:text-7xl">Rasa buah<br />Sepenuh hati</h2>
 		<a
 			href="/menu"
 			class="mt-8 inline-flex min-h-12 items-center rounded-full bg-[#FFF8EC] px-6 font-semibold text-ink transition-transform duration-200 ease-out active:scale-[0.98]"

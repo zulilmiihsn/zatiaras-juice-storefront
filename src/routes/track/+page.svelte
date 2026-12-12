@@ -1,29 +1,56 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
-	import { listOrders } from '$lib/stores/orders';
+	import { listOrders, syncOrderState } from '$lib/stores/orders';
 	import { statusLabel } from '$lib/support';
 	import { canonical, breadcrumbJsonLd, jsonLdTag } from '$lib/seo';
 	import { getOutlet } from '$lib/core/outlets';
-	import { KERN_MAP } from '$lib/kern';
-	import type { Order } from '$lib/core/contracts';
+	import type { Order, OrderState } from '$lib/core/contracts';
 	import zcup from '$lib/assets/brand/ZJ_CUP_STANDALONE.svg';
+	import ProductThumb from '$lib/components/ProductThumb.svelte';
+	import { flavourFor } from '$lib/data/flavours';
 
 	const title = 'Lacak Pesanan | Zatiaras Juice';
 	const desc = 'Lihat data pesanan Zatiaras Juice yang tersimpan di perangkat ini.';
 
+	const FINAL: OrderState[] = ['COMPLETED', 'CANCELLED', 'EXPIRED', 'REFUNDED'];
+
 	let id = $state('');
+	let searchError = $state('');
 	let mine = $state<Order[]>([]);
 
 	onMount(() => {
-		mine = listOrders();
+		mine = listOrders().slice().reverse();
+		const active = mine
+			.filter((o) => o.paymentMode === 'CASHIER' && !FINAL.includes(o.state))
+			.slice(0, 5);
+		if (active.length === 0) return;
+		void Promise.all(
+			active.map(async (o) => {
+				try {
+					const res = await fetch(`/api/orders/${encodeURIComponent(o.id)}`, {
+						cache: 'no-store'
+					});
+					if (!res.ok) return;
+					const p = (await res.json()) as { state: OrderState; queueNumber?: number | null };
+					syncOrderState(o.id, p.state, p.queueNumber);
+				} catch {
+					/* offline: pertahankan status lokal terakhir */
+				}
+			})
+		).then(() => {
+			mine = listOrders().slice().reverse();
+		});
 	});
 
 	function handleSearch(): void {
-		const clean = id.trim().replace(/^#/, '');
-		if (clean) {
-			void goto(`/order/${encodeURIComponent(clean)}`);
+		const clean = id.trim().replace(/^#/, '').toUpperCase();
+		if (!clean) {
+			searchError = 'Masukkan kode pesanan dulu, contoh ZT-AB12CD.';
+			return;
 		}
+		searchError = '';
+		void goto(`/order/${encodeURIComponent(clean)}`);
 	}
 
 	const ldCrumb = jsonLdTag(
@@ -52,17 +79,6 @@
 	}
 </script>
 
-{#snippet kerned(text: string)}
-	{#each text.split(' ') as word, wi}
-		{#if wi > 0}{' '}{/if}<span class="whitespace-nowrap" aria-hidden="true"
-			>{#each [...word] as ch}<span
-					class="inline-block"
-					style:transform={`translateY(${KERN_MAP[ch] ?? 0}em)`}>{ch}</span
-				>{/each}</span
-		>
-	{/each}
-{/snippet}
-
 <svelte:head>
 	<title>{title}</title>
 	<meta name="description" content={desc} />
@@ -70,55 +86,44 @@
 	{@html ldCrumb}
 </svelte:head>
 
-<div class="bg-cream py-8 sm:py-14">
+<div class="commerce-canvas min-h-[100dvh] py-8 sm:py-12">
 	<div class="mx-auto max-w-3xl px-4 sm:px-6">
-		<div class="text-left sm:text-center">
-			<div
-				class="inline-flex items-center gap-2 rounded-full border border-black/[0.08] bg-white px-3.5 py-1 text-xs font-bold text-neutral-600 shadow-xs"
-			>
-				<span class="h-2 w-2 rounded-full bg-brand"></span>
-				STATUS PESANAN
-			</div>
-			<h1
-				class="mt-3 font-display text-3xl leading-tight font-extrabold text-ink sm:text-4xl"
-				aria-label="Lacak Pesanan Jus"
-			>
-				{@render kerned('Lacak Status Pesanan')}
+		<header class="border-b border-ink/[0.08] pb-6">
+			<h1 class="font-editorial text-4xl leading-[0.98] font-extrabold text-ink sm:text-5xl">
+				Lacak pesananmu
 			</h1>
-			<div class="cup-lip-bar mt-3 w-12 sm:mx-auto"></div>
-			<p class="mt-3 max-w-md text-xs leading-relaxed text-neutral-600 sm:mx-auto sm:text-sm">
-				Lihat data pesanan yang tersimpan di browser ini. Pelacakan langsung dari outlet belum
-				tersedia; hubungi outlet untuk memastikan status pesanan.
+			<p class="mt-2 max-w-lg text-sm leading-relaxed text-muted sm:text-base">
+				Masukkan kode pesanan, atau pilih riwayat pesanan di perangkat ini untuk melihat statusnya.
 			</p>
-		</div>
+		</header>
 
-		<!-- SEARCH BOX CARD -->
-		<div class="mt-8 rounded-3xl border border-black/[0.08] bg-white p-6 shadow-xs sm:p-8">
-			<form
-				onsubmit={(e) => {
-					e.preventDefault();
-					handleSearch();
-				}}
-				class="flex flex-col gap-3 sm:flex-row"
-			>
-				<div class="relative flex-1">
-					<span
-						class="absolute top-1/2 left-4 -translate-y-1/2 font-mono text-sm font-bold text-neutral-400"
-						>#</span
-					>
-					<input
-						bind:value={id}
-						type="text"
-						aria-label="ID pesanan"
-						placeholder="Ketik ID Pesanan (contoh: order_...)"
-						class="w-full rounded-2xl border border-black/15 bg-neutral-50/50 py-3.5 pr-4 pl-9 text-sm text-ink placeholder:text-neutral-400 focus:border-brand focus:bg-white"
-					/>
-				</div>
+		<!-- Cari pakai kode -->
+		<form
+			onsubmit={(e) => {
+				e.preventDefault();
+				handleSearch();
+			}}
+			class="mt-7 rounded-[1.75rem] border border-ink/[0.08] bg-white p-5 sm:p-7"
+		>
+			<label for="kode" class="text-sm font-bold text-ink">Kode pesanan</label>
+			<div class="mt-2.5 flex flex-col gap-3 sm:flex-row">
+				<input
+					id="kode"
+					bind:value={id}
+					oninput={() => {
+						if (searchError) searchError = '';
+					}}
+					type="text"
+					autocomplete="off"
+					autocapitalize="characters"
+					placeholder="Contoh: ZT-AB12CD"
+					class="form-control min-h-12 flex-1 uppercase placeholder:text-muted/75 placeholder:normal-case"
+				/>
 				<button
 					type="submit"
-					class="tap-scale inline-flex items-center justify-center gap-2 rounded-2xl bg-brand px-7 py-3.5 text-sm font-bold text-white shadow-md shadow-brand/25 transition hover:bg-brand-dark"
+					class="tap-scale inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-brand px-7 text-sm font-bold text-white transition hover:bg-berry sm:text-base"
 				>
-					<span>Lacak Sekarang</span>
+					<span>Cek pesanan</span>
 					<svg
 						class="h-4 w-4"
 						viewBox="0 0 24 24"
@@ -129,72 +134,102 @@
 						<path d="M5 12h14M12 5l7 7-7 7" />
 					</svg>
 				</button>
-			</form>
-		</div>
+			</div>
+			{#if searchError}
+				<p role="alert" class="mt-2.5 text-xs font-semibold text-rose-700">{searchError}</p>
+			{/if}
+		</form>
 
-		<!-- RECENT ORDERS IN THIS DEVICE -->
-		<div class="mt-10">
-			<div class="flex items-center justify-between">
-				<h2 class="text-base font-bold text-ink">
-					Pesanan di Perangkat Ini ({mine.length})
+		<!-- Pesanan yang dibuat di HP ini -->
+		<section class="mt-10" aria-labelledby="pesananku">
+			<div class="flex items-baseline justify-between gap-3">
+				<h2 id="pesananku" class="font-editorial text-2xl font-extrabold text-ink sm:text-3xl">
+					Riwayat di perangkat ini
 				</h2>
 				{#if mine.length > 0}
-					<span class="text-xs text-neutral-500">Tersimpan otomatis di browser</span>
+					<span class="text-xs font-bold text-muted tabular-nums">{mine.length} pesanan</span>
 				{/if}
 			</div>
 
 			{#if mine.length === 0}
-				<div class="mt-4 rounded-3xl border border-black/10 bg-white p-8 text-center shadow-sm">
-					<img src={zcup} alt="" class="mx-auto h-12 w-auto opacity-30 grayscale" />
-					<p class="mt-4 text-sm font-semibold text-neutral-700">Belum ada riwayat pesanan aktif</p>
-					<p class="mt-1 text-xs text-neutral-500">
-						Pesanan baru yang kamu buat di browser ini akan muncul di sini.
+				<div
+					class="relative mt-4 overflow-hidden rounded-[1.75rem] border border-ink/[0.08] bg-white px-6 py-11 text-center"
+				>
+					<div
+						class="mx-auto flex h-18 w-18 items-center justify-center rounded-2xl bg-brand-soft/80"
+					>
+						<span
+							class="empty-cup block h-11 w-11"
+							style:--cup={`url("${zcup}")`}
+							aria-hidden="true"
+						></span>
+					</div>
+					<p class="mt-4 font-editorial text-xl font-extrabold text-ink">
+						Belum ada pesanan di perangkat ini
+					</p>
+					<p class="mx-auto mt-1.5 max-w-xs text-sm text-muted">
+						Pesanan yang kamu buat dari perangkat ini akan otomatis tersimpan di sini.
 					</p>
 					<a
 						href="/menu"
-						class="tap-scale mt-5 inline-block rounded-full bg-ink px-6 py-2.5 text-xs font-bold text-white hover:bg-brand"
+						class="tap-scale mt-6 inline-flex min-h-12 items-center rounded-full bg-ink px-7 text-sm font-bold text-white transition hover:bg-[#191216]"
 					>
-						Mulai Order Sekarang
+						Lihat menu
 					</a>
 				</div>
 			{:else}
-				<div class="mt-4 space-y-3">
-					{#each mine as o}
-						<a
-							href={`/order/${o.id}`}
-							class="tap-scale flex flex-col justify-between gap-3 rounded-2xl border border-black/10 bg-white p-4 shadow-sm transition hover:border-brand/40 sm:flex-row sm:items-center sm:p-5"
-						>
-							<div class="flex items-center gap-3.5">
+				<ul class="mt-4 space-y-3">
+					{#each mine as o (o.id)}
+						{@const flavour = flavourFor(o.items[0]?.menuItemId ?? '')}
+						<li>
+							<a
+								href={`/order/${o.id}`}
+								class="tap-scale flex items-center gap-4 rounded-[1.5rem] border border-ink/[0.08] bg-white p-3.5 pr-5 transition hover:border-ink/25"
+							>
 								<div
-									class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-black/5 bg-cream"
+									class="h-16 w-16 shrink-0 overflow-hidden rounded-[1.1rem]"
+									style:background={`color-mix(in srgb, ${flavour.field}, white 48%)`}
 								>
-									<img src={zcup} alt="" class="h-8 w-auto" />
+									<ProductThumb
+										slug={o.items[0]?.menuItemId ?? ''}
+										class="h-full w-full bg-transparent!"
+									/>
 								</div>
-								<div>
-									<div class="flex items-center gap-2">
-										<span class="font-mono text-xs font-bold text-ink">#{o.id}</span>
-										<span class="text-xs font-medium text-neutral-500">
-											· Outlet {getOutlet(o.outletId)?.name ?? o.outletId}
-										</span>
-									</div>
-									<p class="mt-1 text-xs font-bold text-neutral-700">
-										Rp{o.total.toLocaleString('id-ID')} ({o.items.length} item)
+								<div class="min-w-0 flex-1">
+									<p class="truncate text-base font-bold text-ink">
+										Outlet {getOutlet(o.outletId)?.name ?? o.outletId}
+									</p>
+									<p class="mt-0.5 text-xs font-medium text-muted tabular-nums sm:text-sm">
+										<span class="font-mono font-bold text-ink/80">{o.id}</span> · Rp{o.total.toLocaleString(
+											'id-ID'
+										)}
 									</p>
 								</div>
-							</div>
-
-							<div class="flex items-center justify-between gap-3 sm:justify-end">
 								<span
-									class="rounded-full border px-3 py-1 text-xs font-bold {getStatusColor(o.state)}"
+									class="shrink-0 rounded-full border px-3 py-1 text-xs font-bold {getStatusColor(
+										o.state
+									)}"
 								>
 									{statusLabel(o.state)}
 								</span>
-								<span class="text-xs font-bold text-brand hover:underline"> Buka Status → </span>
-							</div>
-						</a>
+							</a>
+						</li>
 					{/each}
-				</div>
+				</ul>
 			{/if}
-		</div>
+		</section>
 	</div>
 </div>
+
+<style>
+	.empty-cup {
+		background: var(--color-brand);
+		mask: var(--cup) center / contain no-repeat;
+		rotate: -6deg;
+	}
+	@media (forced-colors: active) {
+		.empty-cup {
+			background: CanvasText;
+		}
+	}
+</style>

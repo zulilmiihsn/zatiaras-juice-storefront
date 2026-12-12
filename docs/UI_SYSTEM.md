@@ -21,21 +21,39 @@ change brand identity or product scope.
 - Spacing uses 4px rhythm; common steps 8/12/16/24/32/48/64px.
 - Card radius 16–24px; one-pixel restrained borders; shadows only to separate layers.
 - No horizontal scrolling, clipped labels, or content behind fixed navigation/CTA.
-- Homepage sections share 48/64/80/96px vertical padding at phone/640px/1024px/1280px
-  breakpoints, with 32/40/48px heading-to-content gaps. Align content and the home
+- Content-driven homepage sections share fluid `clamp(4rem, 7vw, 6rem)` vertical
+  padding (64–96px at the default root size), with `clamp(2rem, 3vw, 3rem)`
+  heading-to-content gaps (32–48px), rather than abrupt spacing breakpoints. Align content and the home
   header to the same 1152px measure and 16/24/32px gutters. Let stacked mobile
   content determine section height; never clip it to a viewport. The hero uses a
   100dvh minimum, and outlet discovery retains its accessible 100dvh map frame.
   Desktop assortment retains its viewport composition with 96px header clearance;
-  its internal spacing, product row and type adapt to viewport height.
+  its internal spacing, product row and type adapt to viewport height. Compact stage
+  padding alone is insufficient between dense product sections. At >=1024px the page
+  adds one shared 64–96px boundary space before BestSellers, after BestSellers and after
+  Categories. Own these boundaries in `.home-product-story`, without squeezing cards
+  or duplicating component margins. Mobile content sections rely on their larger own
+  padding instead. At the hero boundary, use a non-interactive 240–520px cream
+  feather with smoothstep opacity stops, easing gently at both ends and reaching opaque
+  `#FFFDF9` exactly at the section boundary. Do not change the hero footage or section
+  height. Review the join
+  across desktop/mobile and static fallbacks, not only isolated panels.
 - Keep product images proportional to their columns, product labels aligned,
   and both pickup columns vertically centered. Closing CTA bottom clearance
-  remains 48/64/80px before the footer divider.
+  uses the same 64–96px fluid spacing as its top; do not stack separate breakpoint
+  utilities over the section-spacing owner.
 
 ## 3. Page patterns
 
 - Storefront/discovery: shared public header + one `<main>` + brand footer.
 - Page intro: eyebrow → one clear H1 → short explanatory copy → optional primary action.
+- Page titles, section headings, and card titles do not end with a period. Keep punctuation in body
+  copy and preserve intentional question or exclamation marks in headings.
+- Error pages retain the public shell and correct HTTP status. Use a cream/magenta poster
+  with the existing product cutout and clear recovery links, not a generic dialog card.
+  Put `Lihat Menu` first on 404 and `Muat ulang` first on retryable server errors.
+  No eyebrow or punctuation at the end of display copy. The artwork is decorative;
+  keep the status available to assistive technology and the explanation visible.
 - Homepage hero: retain the video/poster, headline, description, commerce actions,
   and multi-city cue. Product showcase card and decorative Z-Flow overlay are
   removed; keep the copy left-aligned without an empty grid column.
@@ -58,7 +76,7 @@ change brand identity or product scope.
   and font baseline corrections; cancel effects on reverse-to-rest and route teardown.
   Do not add continuous animation or alter the official glyph geometry. In forced
   colors, remove the decorative face, stroke, and shadows; use the system text color.
-  Do not show `Buahnya Berasa.` as a hero subheading. Supporting copy:
+  Do not show `Buahnya Berasa` as a hero subheading. Supporting copy:
   `Jus buah segar dengan rasa asli buah pilihan.` /
   `Pesan online, ambil di outlet terdekat.`
   Keep supporting copy plain and left-aligned, without a decorative rule.
@@ -77,9 +95,13 @@ change brand identity or product scope.
     rank, plus one magenta rotating "Pilihan nomor satu" stamp on the top seller. Headings and
     product names are uppercase official display (ExtraBold) through `KernedText.svelte`
     (per-letter baseline correction from `$lib/kern`, shared with the hero). The section
-    title is solid colour only (no gradient, outline or text shadow): `LARIS` sits on a solid
-    Heritage Magenta sticker (white text, tilted -1.6deg), the rest is ink; letters rise in
-    one by one. Each product name keeps its first words in ink and colours the flavour word
+    title keeps `Paling` and `di Zatiaras` in ink using the same display typeface and
+    size, with clear separation between lines. `Laris` is tilted -3deg with two small magenta sparkles at its upper right. On reveal it lands once as a sticker
+    (brief scale/tilt bounce); reduced motion shows it statically.
+    `Laris` uses lighter hero-style glossy
+    magenta lettering with a cream outline, small inset highlights and a hard pink shadow,
+    without a background sticker. Existing letter-rise reveals remain unchanged; forced
+    colours remove the decorative effects for legibility. Each product name keeps its first words in ink and colours the flavour word
     (`ALPUKAT`, `KOCOK`, `MANGGA`) in a deep tone of its card field (`#33570c`, `#6b3a1f`,
     `#b83c0a`); the backdrop word takes the same tone. The top-seller
     card carries a tone-on-tone backdrop word behind its cup. A `Lihat semua menu` link
@@ -105,10 +127,79 @@ change brand identity or product scope.
   closed panels show a vertical name and a plus. Mouse hover opens a panel after 90ms
   (>=1024px only), click or keyboard focus opens it too, the first panel is open by default.
   Below 1024px it is a vertical accordion (heading buttons with `aria-expanded`, closed
-  bodies `inert`). Title `JUS APA AJA` ink + `ADA` solid Heritage Magenta. No-JavaScript
+  bodies `inert`). Two-line title `Jus Apa Aja Ada` in ink, followed by glossy
+  Heritage Magenta `Worth It!`. No-JavaScript
   users get plain links to all five categories. `/menu` filters by `?kategori=` with a
-  chip nav; unknown slugs show everything.
-- Homepage pickup explainer (SPEC_V1 section 04): use `PickupSteps.svelte`,
+  chip nav; unknown slugs show everything. Outlet menu search combines with category filters,
+  and the results count updates inline. Show `Tersedia di outlet saja` only with a verified
+  outlet catalog; it filters availability at the outlet, not the ability to order online.
+  Keep search and reset controls mobile-friendly, and show a clear empty state when nothing matches.
+- Homepage flow: Hero → BestSellers → Categories → FruitStory → OutletFinder →
+  PickupSteps → group-order panel → closing commerce CTA, then support/footer. Remove
+  the redundant standalone product-proof panel; do not replace it with invented evidence.
+  The downstream pickup/group/closing panels remain on continuous cream. Remove the
+  former proof scene's negative-position feather gradients (which would wash over the
+  adjacent group panel) and its now-unused persistent background-video player. Hero
+  and FruitStory keep their own approved video/scrub behavior.
+- `FruitStory.svelte` follows Categories, before outlet discovery. Full-bleed
+  strawberry/blender footage fills a 100dvh stage, edge to edge, without a card or
+  split image/text panel. Owner-selected bright poster direction: preserve the footage's
+  full colour, with no dark scrim, tint or opacity wash. When the film covers the
+  complete header row, the storefront navbar becomes a transparent overlay with
+  cream navigation labels and a local text shadow. It consumes no film height: the
+  stage starts at viewport y=0 and uses the current dynamic viewport, not viewport
+  minus navbar height. Restore the cream header as the film leaves, in either scroll
+  direction. Preserve mobile hide-on-scroll, menu/focus guards and contextual CTAs.
+  Re-evaluate on resize, page-content resize and SPA navigation as well as scroll.
+  Sentences alternate sides: first left, second right, third left, each as one bounded
+  reading column near 47% frame height. Keep the official display font and one responsive
+  size for every sentence part (24px minimum on mobile). Supporting words use warm
+  cream with a thin berry keyline; accent words use Heritage Magenta with a Fruit Cream
+  keyline and a small static contour glint. Both have short berry hard-shadow depth.
+  No blur, glow or pulse; omit the shadow filter only while letters fly. Do not darken
+  the footage.
+  Remove the six decorative fruit images from this scene.
+  The three chapters are `Buahnya Berasa`, `Rasa buah tetap jadi bintang utama`,
+  and `Dari buah, jadi kesegaran`, without full stops. `tetap jadi` uses the same
+  display treatment and joins the per-letter suction exit.
+  First reading hold lasts to progress 0.20 (previously 0.16); second lasts from
+  0.48 to 0.64 (previously to 0.60). Outgoing letters leave in reverse reading
+  order (last character first), shrink and spin along curved paths toward the blender;
+  all disappear before the next sentence arrives. The right-aligned second sentence
+  enters full-size from the right edge, never grows out of the vortex.
+  Finale lines arrive from the same left edge with a slight stagger. Preserve
+  deterministic reversal, glyph baseline transforms, resize measurement and
+  fallback/teardown cleanup. Screen readers receive the complete narrative once;
+  static fallbacks show the first headline and both supporting lines.
+  Remove the eyebrow badge, scroll-instruction sticker, connector pill, editorial
+  masthead and numbered phase rail. The owner also removed the local `Lihat menu`
+  button; keep only the thin edge progress line. Lettering finish adds no fabricated motifs. Mobile preserves the central crop,
+  staggered lettering and floating CTA clearance. Animate transforms/opacity directly
+  on the owning chapter/word nodes, footage and progress bar: do not update inherited
+  CSS variables on the stage every frame, which invalidates the glyph subtree's styles.
+  Compositing hints belong to chapter/word groups, never individual gradient glyphs;
+  static/reduced-motion states release those hints. Reset inline poses and release the
+  decoder on media failure as well as teardown. `scripts/profile-fruit-story.mjs`
+  provides a repeatable six-second forward/reverse main-thread profile; its optional
+  `--without-shadows` isolates filter cost without changing shipped artwork. Headless
+  timings are diagnostic, not a guarantee for physical devices.
+  Scroll scrub uses a 0.4s GSAP catch-up
+  on a native 300svh track, matching the hero's 300dvh track: each film shows a
+  100dvh stage with approximately two viewports of additional sticky travel. This
+  shortens the former 450dvh hero / 360svh fruit tracks without changing normalized
+  chapter choreography, holds or smoothing. No scroll interception.
+  Hero starts at one screen in SSR/no-JavaScript mode and enables the long track only
+  after hydration when motion is allowed and height is at least 700px. Measure its
+  ScrollTrigger after the DOM commits the track. Live reduced-motion or short-screen
+  changes release the decoder/track, reset copy/inert/scrim state and restore the
+  poster. On short screens hero height grows with content so actions are not cropped.
+  The 720p/24fps source is encoded silently as all-intra H.264 (9.2 MiB, below 25 MiB).
+  Fetch/decode starts near the section only. Reuse FrameScrubber, with native video seek
+  fallback; static first-frame illustration for reduced motion, save-data, viewports
+  shorter than 700px, missing JavaScript or failed media. Keep copy readable without
+  animation; the existing site-wide navigation/commerce CTA remains available. Source: owner-supplied `Videos/Video 2.mp4`;
+  never promote the illustration into unverified ingredient or operating claims.
+- Homepage pickup explainer (SPEC_V1 section 06, after outlet discovery): use `PickupSteps.svelte`,
   an editorial two-column composition from 1024px, stacked on smaller screens.
   Start directly with the headline, without an eyebrow/count-range strip or its separator.
   Keep three semantic ordered steps with large numbers in Plus Jakarta Sans
@@ -119,36 +210,24 @@ change brand identity or product scope.
   zero queues or expose payment implementation details. Keep `Pesan Sekarang`
   linked to `/menu`. Entrance motion is optional; reduced-motion and no-JavaScript
   rendering must preserve complete visible content.
-- Homepage outlet discovery uses a light blush 2D map (sage parks, thin magenta arterials), a compact title/city panel at
-  top left and a centered, bounded outlet-card row below (maximum 1040px; one branch 480px).
-  Remove the oversized outer shelf, decorative fruit and repeated logo/photo placeholders.
-  Cards use a radio indicator, branch name, safe address, hours and aligned actions.
-  A wavy cream rim is the frame edge (soft pink shadow, no outline or glow clipped by the section).
-  The map remains visible; there is no map/list toggle or separate list mode.
-  Desktop uses native radio card selection. Mobile keeps one selected card in map view,
-  with a native outlet select that keeps every branch available.
-  The section remains 100dvh at standard viewport sizes. The mobile header compacts into one row.
-  ResizeObserver measures the inset map frame, heading and shelf for clear pin framing.
-  Omit its redundant label/overview control when that clear area is short; retain pin, zoom and credits.
-  Below 520px viewport height, grow the map section to preserve accessible controls.
-  No-JavaScript rendering uses the compact controls and five direct branch links without a map.
-  Show selected branch name, safe address and local hours directly. Keep homepage actions
-  to `Pesan Sekarang` and text-labeled verified-coordinate directions. The order link
-  carries outlet intent to the menu, which owns the cart confirmation/revalidation flow.
-  Extended information lives on
-  branch pages; no outlet-detail disclosure. Unknown addresses/coordinates remain explicit.
-  Floating controls use cream with ink text, and the primary action uses magenta.
-  Never fabricate store imagery, distances,
-  nearest-outlet badges or live-open status to match the visual reference.
-  City overviews use balanced left/right camera padding; only a verified selected pin
-  needs the larger left inset to avoid the city panel. Balikpapan's coarse city reference
-  uses OSM place=city node 2417847197 rather than the former coastal camera reference.
-  Native attribution sits above the card shelf and remains reachable; short clear areas
-  place it at the left to avoid the zoom controls.
-  The Zatiaras Magenta map uses blush land, soft blush water, sage parks, quiet road labels
-  and the exact official magenta cup pin. Arterial roads use brand magenta with a darker
-  casing and ink street names. Local streets use muted rose for contrast against blush,
-  with finer strokes than arterial roads. Footprints fade in from zoom 15; secondary
+- Homepage outlet discovery starts directly with “Mampir ke outlet”, without an eyebrow.
+  A left city selector and vertical card list sit beside the rounded cream map; on mobile
+  they stack in reading order. Content grows naturally on short or zoomed screens.
+  Cards use white surfaces, a cup sticker from the official mark (not a substitute
+  branch photo), safe address and hours. Native radio selection stays keyboard-accessible;
+  the visible selected state uses `Dipilih` and a short pink accent. Only `Pesan Sekarang`
+  uses a filled pill; directions and outlet details are text links. The title accent,
+  primary action and map pin use logo pink (`#FF1081`). No map/list toggle or
+  fabricated nearest/open badges.
+  The map has no footer. A small in-map label distinguishes the city overview from
+  a branch map. Native attribution, zoom and city overview stay accessible.
+  The homepage city selector is manual, without an IP hint or location button.
+  Order links pass outlet intent to the menu, which owns cart confirmation and revalidation.
+  Extended details stay on branch pages. No-JavaScript visitors get direct branch links.
+  The Zatiaras Cream map uses homepage Fruit Cream land, gray-green water, sage parks,
+  quiet road labels and the official cup silhouette on a pink selection pin. Arterial roads use
+  a deeper warm taupe; finer local streets use a lighter warm neutral. Footprints fade
+  in from zoom 15; secondary
   street labels appear from zoom 16, preserving the hierarchy at the initial zoom.
   Selected pins use an ink label with light text and an `Outlet pilihan` caption;
   unselected pins retain a neutral label. Native camera easing honors reduced motion.

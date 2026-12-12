@@ -48,8 +48,7 @@
 			class="flex flex-col gap-5 border-b border-black/10 pb-6 sm:flex-row sm:items-end sm:justify-between"
 		>
 			<div>
-				<p class="eyebrow">Ruang operasional · checklist</p>
-				<h1 class="page-heading mt-2 text-ink">QA & UAT</h1>
+				<h1 class="page-heading text-ink">QA & UAT</h1>
 				<p class="mt-2 max-w-2xl text-sm leading-relaxed text-neutral-600">
 					Centang hanya setelah skenario benar-benar diuji. Checklist ini tersimpan di browser ini.
 				</p>
@@ -66,8 +65,7 @@
 		<section class="surface-card mt-6 p-5 sm:p-6" aria-label="Progres checklist">
 			<div class="flex items-end justify-between gap-4">
 				<div>
-					<p class="eyebrow">Progres verifikasi</p>
-					<p class="mt-1 font-display text-3xl font-bold text-ink">
+					<p class="font-display text-3xl font-bold text-ink">
 						{nDone} <span class="text-neutral-400">/ {total}</span>
 					</p>
 				</div>

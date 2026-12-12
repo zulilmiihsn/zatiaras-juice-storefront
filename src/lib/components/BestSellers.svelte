@@ -102,11 +102,38 @@
 	class:reveal-in={seen}
 	aria-labelledby="best-title"
 >
+	<svg class="pointer-events-none absolute h-0 w-0" aria-hidden="true" focusable="false">
+		<defs>
+			<filter
+				id="best-letter-shine"
+				primitiveUnits="objectBoundingBox"
+				x="-10%"
+				y="-10%"
+				width="120%"
+				height="120%"
+			>
+				<feMorphology in="SourceAlpha" operator="erode" radius=".065 .025" result="inset" />
+				<feOffset in="inset" dx=".035" dy=".035" result="shifted" />
+				<feComposite in="inset" in2="shifted" operator="out" result="reflection" />
+				<feFlood flood-color="#fffdf9" />
+				<feComposite in2="reflection" operator="in" />
+			</filter>
+		</defs>
+	</svg>
 	<div class="best-head reveal" style="--i: 0">
 		<h2 id="best-title" class="font-display" aria-label="Paling Laris di Zatiaras">
 			<span class="block"
 				><KernedText text="Paling" {reveal} />
-				<span class="mark"><KernedText text="Laris" {reveal} base={190} /></span></span
+				<span class="mark"
+					><KernedText text="Laris" /><svg
+						class="spark spark-a"
+						viewBox="0 0 24 24"
+						aria-hidden="true"
+						><path d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12Z" /></svg
+					><svg class="spark spark-b" viewBox="0 0 24 24" aria-hidden="true"
+						><path d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12Z" /></svg
+					></span
+				></span
 			>
 			<span class="block"><KernedText text="di Zatiaras" {reveal} base={380} /></span>
 		</h2>
@@ -215,21 +242,109 @@
 		align-items: end;
 	}
 	.best-head h2 {
+		display: grid;
+		row-gap: 0.18em;
 		font-size: clamp(1.875rem, 9.5vw, 3.25rem);
 		font-weight: 800;
-		line-height: 0.92;
+		line-height: 1;
 		letter-spacing: -0.005em;
 		color: var(--color-ink);
 	}
-	/* "LARIS" sebagai stiker magenta solid (seperti tombol brand), sedikit miring. */
+	/* A lighter version of the hero's glossy lettering, limited to the accent word. */
 	.mark {
+		position: relative;
 		display: inline-block;
 		margin-left: 0.04em;
-		padding: 0.05em 0.14em 0.01em;
-		border-radius: 0.16em;
-		background: var(--color-brand);
-		color: #fff;
-		transform: rotate(-1.6deg);
+		color: var(--color-brand);
+		transform: rotate(-3deg);
+	}
+	.spark {
+		position: absolute;
+		fill: var(--color-brand);
+		pointer-events: none;
+	}
+	.spark-a {
+		top: -0.02em;
+		right: -0.3em;
+		width: 0.4em;
+		height: 0.4em;
+	}
+	.spark-b {
+		top: 0.45em;
+		right: -0.38em;
+		width: 0.18em;
+		height: 0.18em;
+		fill: #ff7ab8;
+	}
+	/* "Laris" lands as one sticker after "Paling" starts rising; final state is unchanged. */
+	.reveal-ready:not(.reveal-in) .mark {
+		opacity: 0;
+	}
+	.reveal-ready.reveal-in .mark {
+		animation: sticker-slap 620ms cubic-bezier(0.34, 1.56, 0.64, 1) 260ms backwards;
+	}
+	@keyframes sticker-slap {
+		from {
+			opacity: 0;
+			scale: 1.45;
+			rotate: -8deg;
+		}
+		55% {
+			opacity: 1;
+			scale: 0.94;
+			rotate: 2deg;
+		}
+		to {
+			opacity: 1;
+			scale: 1;
+			rotate: 0deg;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.reveal-ready .mark,
+		.reveal-ready.reveal-in .mark {
+			opacity: 1;
+			animation: none;
+		}
+	}
+	.best-head h2 :global(.kl) {
+		filter: drop-shadow(0.025em 0.045em 0 color-mix(in srgb, var(--color-ink) 22%, transparent));
+	}
+	.best-head h2 .mark :global(.kl) {
+		position: relative;
+		padding-block: 0.16em 0.3em;
+		margin-block: -0.16em -0.3em;
+		-webkit-text-stroke: 0.035em #fffdf9;
+		paint-order: stroke fill;
+		filter: drop-shadow(0.014em 0.028em 0 #c12f80);
+		--shine-y: 39%;
+	}
+	.mark :global(.kl[data-letter='L']) {
+		--shine-y: 24%;
+	}
+	.mark :global(.kl)::after {
+		content: attr(data-letter);
+		position: absolute;
+		inset: 0;
+		padding: inherit;
+		color: #fffdf9;
+		-webkit-text-stroke: 0;
+		filter: url(#best-letter-shine);
+		mask-image: radial-gradient(ellipse 75% 13% at 38% var(--shine-y), #000 35%, transparent 95%);
+		pointer-events: none;
+	}
+	@media (forced-colors: active) {
+		.mark {
+			color: CanvasText;
+		}
+		.best-head h2 :global(.kl),
+		.best-head h2 .mark :global(.kl) {
+			-webkit-text-stroke: 0;
+			filter: none;
+		}
+		.mark :global(.kl)::after {
+			content: none;
+		}
 	}
 	/* Kata rasa berwarna pekat dari rasa kartunya; kata depan tetap ink. */
 	.flavour {

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PageHead from '$lib/components/PageHead.svelte';
 	import { FEEDBACK_CATS, saveFeedback } from '$lib/support';
 	import { track } from '$lib/analytics/events';
 	import { canonical, breadcrumbJsonLd, jsonLdTag } from '$lib/seo';
@@ -56,65 +57,57 @@
 	{@html ldCrumb}
 </svelte:head>
 
-<div class="bg-cream py-8 sm:py-14">
-	<div class="mx-auto max-w-xl px-4 sm:px-6">
-		<div class="text-left sm:text-center">
-			<div
-				class="inline-flex items-center gap-2 rounded-full border border-black/[0.08] bg-white px-3.5 py-1 text-xs font-bold text-neutral-600 shadow-xs"
-			>
-				<span class="h-2 w-2 rounded-full bg-brand"></span>
-				SUARA PELANGGAN
-			</div>
-			<h1
-				class="mt-3 font-display text-3xl leading-tight font-extrabold text-ink sm:text-4xl"
-				aria-label="Feedback & Saran"
-			>
-				{@render kerned('Evaluasi & Saran')}
-			</h1>
-			<div class="cup-lip-bar mt-3 w-12 sm:mx-auto"></div>
-			<p class="mt-3 max-w-md text-xs leading-relaxed text-neutral-600 sm:mx-auto sm:text-sm">
-				Bukan jebakan bintang 5. Keluhanmu adalah bahan baku kami menjaga standar kental dan rasa
-				buah asli.
-			</p>
-		</div>
-
-		<div class="mt-8 rounded-3xl border border-black/[0.08] bg-white p-6 shadow-xs sm:p-8">
+<div class="bg-cream pt-4 pb-12 sm:pt-6 sm:pb-16">
+	<div class="mx-auto max-w-5xl px-4 sm:px-6">
+		<PageHead
+			title="Cerita Dong"
+			intro="Ada yang kamu suka, atau ada yang kurang? Catat di sini."
+			tint="avocado"
+			cups={['avocado']}
+		/>
+	</div>
+	<div class="mx-auto mt-5 max-w-xl px-4 sm:mt-6 sm:px-6">
+		<div
+			class="rounded-[2rem] border border-black/[0.06] bg-white p-6 shadow-[0_18px_40px_-28px_rgb(36_26_32/0.45)] sm:p-8"
+		>
 			{#if done}
-				<div class="py-8 text-center">
+				<div class="py-6 text-center">
 					<div
-						class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600"
+						class="mx-auto flex h-16 w-16 -rotate-6 items-center justify-center rounded-2xl bg-brand text-white shadow-lg shadow-brand/30"
 					>
 						<svg
-							class="h-7 w-7"
+							class="h-8 w-8"
 							viewBox="0 0 24 24"
 							fill="none"
 							stroke="currentColor"
-							stroke-width="2.5"
+							stroke-width="3"
 							stroke-linecap="round"
 							stroke-linejoin="round"
+							aria-hidden="true"
 						>
 							<polyline points="20 6 9 17 4 12" />
 						</svg>
 					</div>
-					<h2 class="mt-4 font-display text-2xl text-ink" aria-label="Terima Kasih">
-						{@render kerned('Terima Kasih Banyak')}
+					<h2 class="mt-5 font-display text-3xl font-extrabold text-ink" aria-label="Terima kasih">
+						{@render kerned('Terima Kasih!')}
 					</h2>
-					<p class="mt-2 text-xs leading-relaxed text-neutral-600">
-						Catatan tersimpan di browser ini dan belum dikirim ke tim Zatiaras. Untuk mendapat
-						bantuan, hubungi outlet secara langsung.
+					<p class="mx-auto mt-2 max-w-sm text-base leading-relaxed text-neutral-700">
+						Catatanmu tersimpan di HP ini. Untuk kendala pesanan, langsung hubungi outlet ya.
 					</p>
-					<a
-						href="/locations"
-						class="mt-4 block text-xs font-bold text-brand underline underline-offset-4"
-					>
-						Lihat lokasi outlet
-					</a>
-					<a
-						href="/menu"
-						class="tap-scale mt-6 inline-block rounded-full bg-brand px-7 py-3 text-xs font-bold text-white shadow-md shadow-brand/25"
-					>
-						Kembali ke Menu
-					</a>
+					<div class="mt-6 flex flex-wrap justify-center gap-3">
+						<a
+							href="/menu"
+							class="tap-scale inline-flex min-h-12 items-center rounded-full bg-brand px-7 text-base font-bold text-white shadow-lg shadow-brand/25 hover:bg-brand-dark"
+						>
+							Lihat menu
+						</a>
+						<a
+							href="/locations"
+							class="tap-scale inline-flex min-h-12 items-center rounded-full bg-brand-soft px-6 text-base font-bold text-brand-dark"
+						>
+							Lihat outlet
+						</a>
+					</div>
 				</div>
 			{:else}
 				<form
@@ -122,73 +115,70 @@
 						e.preventDefault();
 						submit();
 					}}
-					class="space-y-4"
+					class="space-y-6"
 				>
-					<p class="text-xs leading-relaxed text-neutral-600">
-						Catatan hanya tersimpan di browser ini dan belum dikirim ke tim Zatiaras. Hubungi
-						<a href="/locations" class="font-semibold text-brand underline">outlet langsung</a>
-						untuk mendapat bantuan.
-					</p>
-					<div>
-						<label
-							for="fb-order-id"
-							class="block text-xs font-bold tracking-wider text-neutral-600 uppercase"
-						>
-							ID Pesanan (Opsional)
-						</label>
-						<input
-							id="fb-order-id"
-							bind:value={orderId}
-							type="text"
-							placeholder="cth: order_12345"
-							class="mt-1.5 w-full rounded-2xl border border-black/15 bg-neutral-50/50 px-4 py-3 text-sm text-ink placeholder:text-neutral-400 focus:border-brand focus:bg-white"
-						/>
-					</div>
-
-					<div>
-						<label
-							for="fb-category"
-							class="block text-xs font-bold tracking-wider text-neutral-600 uppercase"
-						>
-							Kategori Catatan <span class="text-brand">*</span>
-						</label>
-						<select
-							id="fb-category"
-							bind:value={category}
-							class="mt-1.5 w-full rounded-2xl border border-black/15 bg-neutral-50/50 px-4 py-3 text-sm text-ink focus:border-brand focus:bg-white"
-						>
-							{#each FEEDBACK_CATS as c}
-								<option value={c.id}>{c.label}</option>
+					<fieldset>
+						<legend class="text-base font-bold text-ink">Tentang apa?</legend>
+						<div class="mt-3 flex flex-wrap gap-2">
+							{#each FEEDBACK_CATS as c (c.id)}
+								<label
+									class="tap-scale inline-flex min-h-11 cursor-pointer items-center rounded-full border-2 px-4 text-base font-semibold transition {category ===
+									c.id
+										? 'border-brand bg-brand text-white'
+										: 'border-black/10 bg-white text-ink hover:border-brand/40'}"
+								>
+									<input
+										type="radio"
+										name="kategori"
+										value={c.id}
+										bind:group={category}
+										class="sr-only"
+									/>
+									{c.label}
+								</label>
 							{/each}
-						</select>
-					</div>
+						</div>
+					</fieldset>
 
 					<div>
-						<label
-							for="fb-note"
-							class="block text-xs font-bold tracking-wider text-neutral-600 uppercase"
-						>
-							Ceritakan Pengalamanmu <span class="text-brand">*</span>
-						</label>
+						<label for="fb-note" class="text-base font-bold text-ink">Ceritakan</label>
 						<textarea
 							id="fb-note"
 							bind:value={note}
 							rows="4"
 							required
-							placeholder="Ceritakan kendala rasa, porsi, waktu tunggu, atau pelayanan kru..."
-							class="mt-1.5 w-full rounded-2xl border border-black/15 bg-neutral-50/50 px-4 py-3 text-sm text-ink placeholder:text-neutral-400 focus:border-brand focus:bg-white"
-						></textarea>
+							placeholder="Misalnya rasa, porsi, waktu tunggu, atau pelayanan."
+							class="form-control mt-2"></textarea>
+					</div>
+
+					<div>
+						<label for="fb-order-id" class="text-base font-bold text-ink"
+							>Kode pesanan <span class="font-normal text-neutral-600">(boleh kosong)</span></label
+						>
+						<input
+							id="fb-order-id"
+							bind:value={orderId}
+							type="text"
+							placeholder="Contoh: ZT-AB12CD"
+							class="form-control mt-2"
+						/>
 					</div>
 
 					{#if error}
-						<p role="alert" class="text-xs font-semibold text-rose-700">{error}</p>
+						<p role="alert" class="text-base font-semibold text-rose-700">{error}</p>
 					{/if}
 					<button
 						type="submit"
-						class="tap-scale mt-2 w-full rounded-full bg-brand py-3.5 text-center text-xs font-bold text-white shadow-lg shadow-brand/25 transition hover:bg-brand-dark"
+						class="tap-scale flex min-h-14 w-full items-center justify-center rounded-full bg-brand text-base font-extrabold text-white shadow-lg shadow-brand/25 transition hover:bg-brand-dark"
 					>
-						Simpan Catatan
+						Simpan catatan
 					</button>
+					<p class="text-center text-sm leading-relaxed text-neutral-600">
+						Catatan disimpan di HP ini saja. Butuh bantuan?
+						<a href="/locations" class="font-bold text-brand-dark underline underline-offset-2"
+							>Hubungi outlet</a
+						>.
+					</p>
 				</form>
 			{/if}
 		</div>

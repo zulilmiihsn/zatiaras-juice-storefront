@@ -107,13 +107,23 @@ export function moveOrder(id: string, to: OrderState): Order {
 
 // Server adalah otoritas status untuk pesanan jalur kasir. Sinkron tanpa assertTransition
 // karena polling bisa melewati langkah antara (mis. CONFIRMED langsung READY).
-export function syncOrderState(id: string, state: OrderState): Order | undefined {
+export function syncOrderState(
+	id: string,
+	state: OrderState,
+	queueNumber?: number | null
+): Order | undefined {
 	if (!browser) return undefined;
 	const all = listOrders();
 	const i = all.findIndex((o) => o.id === id);
 	if (i < 0) return undefined;
-	if (all[i].state === state) return all[i];
-	all[i] = { ...all[i], state };
+	const nextQueue =
+		typeof queueNumber === 'number' && queueNumber >= 1 ? queueNumber : all[i].queueNumber;
+	if (all[i].state === state && all[i].queueNumber === nextQueue) return all[i];
+	all[i] = {
+		...all[i],
+		state,
+		...(typeof nextQueue === 'number' ? { queueNumber: nextQueue } : {})
+	};
 	localStorage.setItem(KEY, JSON.stringify(all));
 	return all[i];
 }
@@ -166,10 +176,10 @@ export function seedDemo(): Order[] {
 		},
 		{
 			id: 'demo-2',
-			outletId: 'slamet-riyadi',
+			outletId: 'wahid-hasyim',
 			contact: { name: 'Sari', whatsapp: '+6281230002' },
 			items: [{ menuItemId: 'jus-mangga', qty: 3, unitPrice: 20000 }],
-			pickupSlotId: 'slamet-sekarang',
+			pickupSlotId: 'wahid-hasyim-sekarang',
 			state: 'CONFIRMED',
 			total: 60000
 		},

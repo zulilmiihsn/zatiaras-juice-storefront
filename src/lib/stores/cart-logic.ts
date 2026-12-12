@@ -2,7 +2,7 @@
 // ADR 2026-09-25: satu cart normal = satu outlet; pindah outlet wajib revalidasi.
 import type { Availability, OutletId } from '$lib/core/contracts';
 import { jumboEligible, unitPrice, type Ice, type Size, type Sweetness } from '$lib/core/options';
-import type { CategorySlug } from '$lib/data/menu';
+import type { CategorySlug, PublicMenuItem } from '$lib/data/menu';
 import {
 	AVAILABILITY_VERIFIED,
 	MENU_VERIFIED,
@@ -77,7 +77,8 @@ export function upsizeLine(lines: Line[], key: string): Line[] {
 
 // Tambahan yang diperoleh bila baris dinaikkan ke Jumbo. 0 bila tidak memenuhi syarat.
 export function upsizeGain(line: Line): number {
-	if (line.size !== 'REG' || line.basePrice === undefined || !jumboEligible(line.category)) return 0;
+	if (line.size !== 'REG' || line.basePrice === undefined || !jumboEligible(line.category))
+		return 0;
 	return (unitPrice(line.basePrice, 'JUMBO') - line.price) * line.qty;
 }
 
@@ -99,11 +100,23 @@ export interface RevalidationResult {
 	unchanged: RevalidatedLine[];
 }
 
+export interface LiveOutletResolver {
+	verified: boolean;
+	availabilityFor: (item: PublicMenuItem) => Availability;
+	priceFor: (item: PublicMenuItem) => number;
+	jumboPriceFor?: (item: PublicMenuItem) => number;
+}
+
 // Pindah outlet: revalidasi harga + ketersediaan. Jangan diam-diam buang intent customer.
-export function revalidateForOutlet(lines: Line[], targetOutlet: OutletId): RevalidationResult {
+export function revalidateForOutlet(
+	lines: Line[],
+	targetOutlet: OutletId,
+	live?: LiveOutletResolver
+): RevalidationResult {
+	const dataVerified = MENU_VERIFIED && (live ? live.verified : AVAILABILITY_VERIFIED);
 	// Without approved outlet data, never alter or drop customer items based on demo
 	// price/availability values. Keep intent and require operator verification later.
-	if (!MENU_VERIFIED || !AVAILABILITY_VERIFIED) {
+	if (!dataVerified) {
 		const kept = lines.map((line) => ({
 			...line,
 			outletId: targetOutlet,
@@ -124,13 +137,18 @@ export function revalidateForOutlet(lines: Line[], targetOutlet: OutletId): Reva
 			removed.push(r);
 			continue;
 		}
-		const avail = availabilityFor(item, targetOutlet);
+		const avail = live ? live.availabilityFor(item) : availabilityFor(item, targetOutlet);
 		if (avail === 'SOLD_OUT') {
 			removed.push({ ...l, outletId: targetOutlet, availability: avail, status: 'unavailable' });
 			continue;
 		}
-		const base = priceFor(item, targetOutlet);
-		const price = l.size ? unitPrice(base, l.size) : base;
+		const base = live ? live.priceFor(item) : priceFor(item, targetOutlet);
+		const price =
+			l.size === 'JUMBO' && live?.jumboPriceFor
+				? live.jumboPriceFor(item)
+				: l.size
+					? unitPrice(base, l.size)
+					: base;
 		if (price !== l.price) {
 			const r: RevalidatedLine = {
 				...l,

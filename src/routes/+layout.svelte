@@ -3,12 +3,16 @@
 	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMount, tick } from 'svelte';
+	import { scale } from 'svelte/transition';
+	import { cubicOut } from 'svelte/easing';
 	import { track } from '$lib/analytics/events';
 	import { cart } from '$lib/stores/cart.svelte';
-	import { AVAILABILITY_VERIFIED, MENU_VERIFIED } from '$lib/data/menu';
+	import { MENU_VERIFIED } from '$lib/data/menu';
+	import { liveMenu } from '$lib/stores/live-menu.svelte';
 	import { CITIES, OUTLETS, getOutlet } from '$lib/core/outlets';
 	import MobileNav from '$lib/components/MobileNav.svelte';
 	import FooterWave from '$lib/components/FooterWave.svelte';
+	import ArrowIcon from '$lib/components/ArrowIcon.svelte';
 	import lockup from '$lib/assets/brand/ZJ_LOGO_PRIMARY_LOCKUP_MAGENTA_FILLED_v01.svg';
 	import lockupFooter from '$lib/assets/brand/ZJ_LOGO_PRIMARY_LOCKUP_MAGENTA_TRANSPARENT_v01_2026-09-04.svg';
 	import zcup from '$lib/assets/brand/ZJ_CUP_STANDALONE.svg';
@@ -16,7 +20,10 @@
 	let { children } = $props();
 
 	let menuOpen = $state(false);
+	let dotOpen = $state(false);
+	let dotEl: HTMLElement | null = $state(null);
 	let compact = $state(false);
+	let pastHero = $state(false);
 	let headerHidden = $state(false);
 	let heroCtaVisible = $state(true);
 	let footerVisible = $state(false);
@@ -26,10 +33,19 @@
 	let scrollDirection = 0;
 	let directionStartY = 0;
 	let headerEl: HTMLElement | null = $state(null);
+	let heroEl: HTMLElement | null = null;
 	let heroIO: IntersectionObserver | null = null;
 	let footerIO: IntersectionObserver | null = null;
 
 	const isHome = $derived(page.url.pathname === '/');
+	const isEditorialFont = $derived(
+		isHome ||
+			page.url.pathname.startsWith('/menu') ||
+			page.url.pathname.startsWith('/cart') ||
+			page.url.pathname.startsWith('/checkout') ||
+			page.url.pathname.startsWith('/order') ||
+			page.url.pathname.startsWith('/track')
+	);
 	const isCheckout = $derived(page.url.pathname.startsWith('/checkout'));
 	const isOrder = $derived(page.url.pathname.startsWith('/order'));
 	const isInternal = $derived(
@@ -39,8 +55,29 @@
 	);
 	// Checkout + konfirmasi/pelacakan: header minimal, tanpa navigasi dagang.
 	const minimal = $derived(isCheckout || isOrder);
-	// CTA navbar hanya kontekstual: di homepage sembunyi selagi hero CTA terlihat.
-	const showNavCta = $derived(!isHome || !heroCtaVisible);
+	// Di homepage saat masih di atas Hero: navbar transparan menyatu dengan hero.
+	const overHero = $derived(isHome && !pastHero);
+	// CTA navbar tampil di halaman non-home, atau di homepage begitu melewati Hero.
+	const showNavCta = $derived(!isHome || pastHero);
+	// Homepage setelah Hero: navbar menyusut jadi satu dot magenta yang membuka panel.
+	const dotMode = $derived(isHome && pastHero && !menuOpen);
+	$effect(() => {
+		if (!dotMode) dotOpen = false;
+	});
+	const reduceMotion = () =>
+		typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+	function onDotKeydown(e: KeyboardEvent): void {
+		if (e.key === 'Escape' && dotOpen) {
+			dotOpen = false;
+			dotEl?.querySelector<HTMLElement>('button[data-dot]')?.focus();
+		}
+	}
+	function onDocPointer(e: PointerEvent): void {
+		if (dotOpen && dotEl && !dotEl.contains(e.target as Node)) dotOpen = false;
+	}
+	$effect(() => {
+		void liveMenu.ensure(cart.outletId);
+	});
 	const cartLabel = $derived(cart.count > 0 ? `Keranjang, ${cart.count} item` : 'Keranjang');
 	const cartBadge = $derived(cart.count > 99 ? '99+' : String(cart.count));
 	// CTA bawah mobile: sembunyi saat checkout, cart, order, drawer buka.
@@ -102,29 +139,66 @@
 		finderIO.observe(finder);
 	}
 
+	function cacheHeroTarget(): void {
+		heroEl = isHome && typeof document !== 'undefined' ? document.getElementById('atas') : null;
+	}
+
+	function updateHeaderSurface(): void {
+		const y = window.scrollY;
+		compact = y > 8;
+		if (!isHome) {
+			pastHero = true;
+			return;
+		}
+		// Gunakan tinggi konstan + histeresis 24px agar navbar beralih ke cream solid tepat saat puncak gelombang Z-Flow menyentuh navbar.
+		const heroH = heroEl?.offsetHeight || window.innerHeight;
+		const enterSolid = Math.max(220, Math.round(heroH * 0.48));
+		const leaveSolid = Math.max(180, enterSolid - 24);
+		pastHero = pastHero ? y >= leaveSolid : y >= enterSolid;
+	}
+
+	function handleBrandClick(e: MouseEvent): void {
+		if (isHome && window.scrollY > 8) {
+			e.preventDefault();
+			const zj = (
+				window as unknown as {
+					ZJ?: { lenis?: { scrollTo: (t: number) => void }; wakeScroll?: () => void };
+				}
+			).ZJ;
+			if (zj?.lenis) {
+				zj.wakeScroll?.();
+				zj.lenis.scrollTo(0);
+			} else {
+				window.scrollTo({ top: 0, behavior: 'smooth' });
+			}
+		}
+	}
+
 	onMount(() => {
 		setupHeroObserver();
 		setupFooterObserver();
 		setupFinderObserver();
+		cacheHeroTarget();
 		let raf = 0;
 		lastY = window.scrollY;
 		directionStartY = lastY;
-		const isMobile = () =>
-			typeof matchMedia !== 'undefined' && matchMedia('(max-width: 767px)').matches;
+		const mobileMq = typeof matchMedia !== 'undefined' ? matchMedia('(max-width: 767px)') : null;
 		const onScroll = () => {
-			cancelAnimationFrame(raf);
+			if (!isHome && !mobileMq?.matches) {
+				const nextCompact = window.scrollY > 8;
+				if (nextCompact === compact && !headerHidden) return;
+			}
+			if (raf) return;
 			raf = requestAnimationFrame(() => {
+				raf = 0;
 				const y = window.scrollY;
-				// Homepage: solid header only once the hero has scrolled under it, not on first scroll.
-				const hero = isHome ? document.querySelector('.hero-scrub') : null;
-				compact =
-					hero && headerEl ? hero.getBoundingClientRect().bottom <= headerEl.offsetHeight : y > 8;
+				updateHeaderSurface();
 				const focusInHeader = !!headerEl?.contains(document.activeElement);
-				if (menuOpen || focusInHeader || y < 64) {
+				if (menuOpen || focusInHeader || y < 64 || (isHome && !pastHero)) {
 					headerHidden = false;
 					scrollDirection = 0;
 					directionStartY = y;
-				} else if (isMobile()) {
+				} else if (mobileMq?.matches) {
 					const delta = y - lastY;
 					if (delta !== 0) {
 						const nextDirection = delta > 0 ? 1 : -1;
@@ -133,7 +207,7 @@
 							directionStartY = lastY;
 						}
 						const distanceInDirection = Math.abs(y - directionStartY);
-						if (scrollDirection === 1 && y > 140 && distanceInDirection >= 24) {
+						if (scrollDirection === 1 && y > 140 && distanceInDirection >= 28) {
 							headerHidden = true;
 						} else if (scrollDirection === -1 && distanceInDirection >= 12) {
 							headerHidden = false;
@@ -148,9 +222,11 @@
 			});
 		};
 		window.addEventListener('scroll', onScroll, { passive: true });
+		window.addEventListener('resize', onScroll, { passive: true });
 		onScroll();
 		return () => {
 			window.removeEventListener('scroll', onScroll);
+			window.removeEventListener('resize', onScroll);
 			cancelAnimationFrame(raf);
 			heroIO?.disconnect();
 			footerIO?.disconnect();
@@ -161,6 +237,7 @@
 	afterNavigate(() => {
 		track('page_view', { path: page.url.pathname });
 		menuOpen = false;
+		dotOpen = false;
 		headerHidden = false;
 		lastY = typeof window === 'undefined' ? 0 : window.scrollY;
 		scrollDirection = 0;
@@ -169,34 +246,55 @@
 			setupHeroObserver();
 			setupFooterObserver();
 			setupFinderObserver();
+			cacheHeroTarget();
+			updateHeaderSurface();
 		});
 	});
 </script>
 
 <svelte:head>
 	<link rel="icon" href={zcup} />
-	<link
-		rel="preload"
-		href="/fonts/ZatiarasDisplayV1-SemiBold-V1.2-RC4-Smooth.woff2"
-		as="font"
-		type="font/woff2"
-		crossorigin="anonymous"
-	/>
-	<link
-		rel="preload"
-		href="/fonts/ZatiarasDisplayV1-Bold-V1.2-RC4-Smooth.woff2"
-		as="font"
-		type="font/woff2"
-		crossorigin="anonymous"
-	/>
-	<link
-		rel="preload"
-		href="/fonts/ZatiarasDisplayV1-ExtraBold-V1.2-RC4-Smooth.woff2"
-		as="font"
-		type="font/woff2"
-		crossorigin="anonymous"
-	/>
+	{#if isEditorialFont}
+		<link
+			rel="preload"
+			href="/home/fonts/ZatiarasDisplay-ExtraBold-V2.4.woff2"
+			as="font"
+			type="font/woff2"
+			crossorigin="anonymous"
+		/>
+		<link
+			rel="preload"
+			href="/home/fonts/ZatiarasDisplay-Bold-V2.4.woff2"
+			as="font"
+			type="font/woff2"
+			crossorigin="anonymous"
+		/>
+	{:else}
+		<link
+			rel="preload"
+			href="/fonts/ZatiarasDisplayV1-SemiBold-V1.2-RC4-Smooth.woff2"
+			as="font"
+			type="font/woff2"
+			crossorigin="anonymous"
+		/>
+		<link
+			rel="preload"
+			href="/fonts/ZatiarasDisplayV1-Bold-V1.2-RC4-Smooth.woff2"
+			as="font"
+			type="font/woff2"
+			crossorigin="anonymous"
+		/>
+		<link
+			rel="preload"
+			href="/fonts/ZatiarasDisplayV1-ExtraBold-V1.2-RC4-Smooth.woff2"
+			as="font"
+			type="font/woff2"
+			crossorigin="anonymous"
+		/>
+	{/if}
 </svelte:head>
+
+<svelte:window onkeydown={onDotKeydown} onpointerdown={onDocPointer} />
 
 <div
 	class="flex min-h-[100dvh] flex-col bg-cream text-ink antialiased selection:bg-brand selection:text-white"
@@ -263,28 +361,40 @@
 			</div>
 		</header>
 	{:else}
-		<!-- HEADER STOREFRONT: Clear, video tembus -->
+		<!-- HEADER STOREFRONT: satu navbar terpadu, transparan di atas Hero, frosted cream setelah Hero -->
 		<header
 			bind:this={headerEl}
-			class="sticky top-0 z-40 border-b transition-all duration-200 motion-reduce:transition-none {compact
-				? 'border-ink/8 bg-cream shadow-xs'
-				: isHome
-					? 'border-transparent bg-transparent'
-					: 'border-transparent bg-cream'} {isHome ? '-mb-[68px] sm:-mb-[73px]' : ''} {headerHidden
-				? 'max-md:-translate-y-full'
-				: ''} max-md:transition-transform max-md:duration-200"
+			data-surface={overHero ? 'hero' : 'solid'}
+			class="{isHome
+				? 'fixed inset-x-0 top-0'
+				: 'sticky top-0'} z-40 border-b transition-[background-color,border-color,box-shadow,transform,opacity] duration-300 ease-out motion-reduce:transition-none {overHero
+				? 'border-transparent bg-transparent'
+				: compact || isHome
+					? 'border-ink/[0.08] bg-cream/97 shadow-[0_8px_24px_-18px_rgba(36,26,32,0.22)]'
+					: 'border-transparent bg-cream'} {headerHidden ? 'max-md:-translate-y-full' : ''} {dotMode
+				? 'pointer-events-none -translate-y-full opacity-0'
+				: ''}"
+			inert={dotMode}
+			aria-hidden={dotMode}
 		>
 			<div
-				class="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3.5 sm:px-6 {isHome
+				class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-3.5 md:grid md:grid-cols-[1fr_auto_1fr] {isHome
 					? 'lg:px-8'
 					: ''}"
 			>
 				<a
 					href="/"
+					onclick={handleBrandClick}
 					aria-label="Zatiaras Juice"
-					class="tap-scale flex shrink-0 items-center gap-2.5 transition-opacity hover:opacity-95"
+					class="tap-scale flex shrink-0 items-center gap-2.5 justify-self-start transition-opacity hover:opacity-90"
 				>
-					<img src={lockup} alt="Zatiaras Juice" class="h-8 w-auto sm:h-9" />
+					<img
+						src={lockup}
+						alt="Zatiaras Juice"
+						class="h-8 w-auto transition-[filter] duration-300 motion-reduce:transition-none sm:h-9 {overHero
+							? 'brightness-0 invert'
+							: ''}"
+					/>
 				</a>
 
 				<nav
@@ -293,59 +403,65 @@
 				>
 					<a
 						aria-current={page.url.pathname.startsWith('/menu') ? 'page' : undefined}
-						class="group relative py-2 transition-colors duration-200 motion-reduce:transition-none {page.url.pathname.startsWith(
-							'/menu'
-						)
-							? 'font-semibold text-brand'
-							: 'text-ink hover:text-brand'}"
+						class="group relative py-2 transition-colors duration-200 motion-reduce:transition-none {overHero
+							? 'text-white/95 hover:text-white'
+							: page.url.pathname.startsWith('/menu')
+								? 'font-semibold text-brand'
+								: 'text-ink hover:text-brand'}"
 						href="/menu"
 						>Menu<span
-							class="absolute inset-x-0 -bottom-0.5 h-0.5 origin-left rounded-full bg-brand transition-transform duration-200 motion-reduce:transition-none {page.url.pathname.startsWith(
-								'/menu'
-							)
-								? 'scale-x-100'
-								: 'scale-x-0 group-hover:scale-x-100'}"
+							class="absolute inset-x-0 -bottom-0.5 h-0.5 origin-left rounded-full transition-transform duration-200 motion-reduce:transition-none {overHero
+								? 'scale-x-0 bg-white group-hover:scale-x-100'
+								: page.url.pathname.startsWith('/menu')
+									? 'scale-x-100 bg-brand'
+									: 'scale-x-0 bg-brand group-hover:scale-x-100'}"
 							aria-hidden="true"
 						></span></a
 					>
 					<a
 						aria-current={outletActive ? 'page' : undefined}
-						class="group relative py-2 transition-colors duration-200 motion-reduce:transition-none {outletActive
-							? 'font-semibold text-brand'
-							: 'text-ink hover:text-brand'}"
+						class="group relative py-2 transition-colors duration-200 motion-reduce:transition-none {overHero
+							? 'text-white/95 hover:text-white'
+							: outletActive
+								? 'font-semibold text-brand'
+								: 'text-ink hover:text-brand'}"
 						href="/locations"
 						>Outlet<span
-							class="absolute inset-x-0 -bottom-0.5 h-0.5 origin-left rounded-full bg-brand transition-transform duration-200 motion-reduce:transition-none {outletActive
-								? 'scale-x-100'
-								: 'scale-x-0 group-hover:scale-x-100'}"
+							class="absolute inset-x-0 -bottom-0.5 h-0.5 origin-left rounded-full transition-transform duration-200 motion-reduce:transition-none {overHero
+								? 'scale-x-0 bg-white group-hover:scale-x-100'
+								: outletActive
+									? 'scale-x-100 bg-brand'
+									: 'scale-x-0 bg-brand group-hover:scale-x-100'}"
 							aria-hidden="true"
 						></span></a
 					>
 					<a
 						aria-current={page.url.pathname.startsWith('/group') ? 'page' : undefined}
-						class="group relative py-2 transition-colors duration-200 motion-reduce:transition-none {page.url.pathname.startsWith(
-							'/group'
-						)
-							? 'font-semibold text-brand'
-							: 'text-ink hover:text-brand'}"
+						class="group relative py-2 transition-colors duration-200 motion-reduce:transition-none {overHero
+							? 'text-white/95 hover:text-white'
+							: page.url.pathname.startsWith('/group')
+								? 'font-semibold text-brand'
+								: 'text-ink hover:text-brand'}"
 						href="/group"
 						>Pesan Rame-Rame<span
-							class="absolute inset-x-0 -bottom-0.5 h-0.5 origin-left rounded-full bg-brand transition-transform duration-200 motion-reduce:transition-none {page.url.pathname.startsWith(
-								'/group'
-							)
-								? 'scale-x-100'
-								: 'scale-x-0 group-hover:scale-x-100'}"
+							class="absolute inset-x-0 -bottom-0.5 h-0.5 origin-left rounded-full transition-transform duration-200 motion-reduce:transition-none {overHero
+								? 'scale-x-0 bg-white group-hover:scale-x-100'
+								: page.url.pathname.startsWith('/group')
+									? 'scale-x-100 bg-brand'
+									: 'scale-x-0 bg-brand group-hover:scale-x-100'}"
 							aria-hidden="true"
 						></span></a
 					>
 				</nav>
 
-				<div class="flex items-center gap-2 sm:gap-3">
+				<div class="flex items-center gap-2 justify-self-end sm:gap-2.5">
 					<!-- Cart -->
 					<a
 						href="/cart"
 						aria-label={cartLabel}
-						class="tap-scale relative flex h-11 w-11 items-center justify-center rounded-full border border-black/10 bg-white text-ink shadow-xs transition hover:border-brand/30 hover:bg-brand-soft/40"
+						class="tap-scale relative flex h-11 w-11 items-center justify-center rounded-full border transition {overHero
+							? 'border-white/40 bg-cream/95 text-brand hover:bg-white'
+							: 'border-black/10 bg-white text-ink shadow-xs hover:border-brand/30 hover:bg-brand-soft/40'}"
 					>
 						<svg
 							class="h-5 w-5 text-brand"
@@ -363,41 +479,43 @@
 						</svg>
 						{#if cart.count > 0}
 							<span
-								class="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[11px] font-bold text-white shadow-xs"
+								class="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-bold shadow-xs {overHero
+									? 'bg-ink text-white'
+									: 'bg-brand text-white'}"
 							>
 								{cartBadge}
 							</span>
 						{/if}
 					</a>
 
-					<!-- Slot CTA selalu disediakan agar navigasi tidak bergeser saat CTA muncul. -->
-					<span class="hidden w-[172px] shrink-0 md:block" aria-hidden={!showNavCta}>
+					<!-- CTA desktop: menyusut rapi saat di atas Hero (tanpa celah kosong), muncul halus setelah Hero -->
+					<div
+						class="hidden overflow-hidden transition-[max-width,opacity,margin] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none md:block {showNavCta
+							? 'ml-1 max-w-[180px] opacity-100'
+							: 'pointer-events-none ml-0 max-w-0 opacity-0'}"
+						aria-hidden={!showNavCta}
+					>
 						<a
 							href="/menu"
 							tabindex={showNavCta ? 0 : -1}
-							aria-hidden={!showNavCta}
-							class="tap-scale inline-flex w-[172px] items-center justify-center gap-1.5 rounded-full bg-brand px-4 py-2.5 text-sm font-bold whitespace-nowrap text-white shadow-md shadow-brand/20 transition-[opacity,transform,background-color] duration-200 hover:bg-brand-dark motion-reduce:transition-none {showNavCta
-								? 'translate-y-0 opacity-100'
-								: 'pointer-events-none -translate-y-1 opacity-0'}"
+							class="group tap-scale inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-brand py-1 pr-2.5 pl-4.5 text-sm font-bold whitespace-nowrap text-white transition-colors duration-200 hover:bg-brand-dark motion-reduce:transition-none"
 						>
 							<span>Pesan Sekarang</span>
-							<svg
-								class="h-3.5 w-3.5"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2.5"
+							<span
+								class="flex h-6 w-6 items-center justify-center rounded-full bg-white/20 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5 group-hover:bg-white/30"
 								aria-hidden="true"
 							>
-								<path d="M5 12h14M12 5l7 7-7 7" />
-							</svg>
+								<ArrowIcon class="h-3.5 w-3.5" />
+							</span>
 						</a>
-					</span>
+					</div>
 
 					<!-- Pemicu drawer mobile -->
 					<button
 						type="button"
-						class="flex h-11 w-11 items-center justify-center rounded-full border border-black/10 bg-white md:hidden"
+						class="tap-scale flex h-11 w-11 items-center justify-center rounded-full border transition md:hidden {overHero
+							? 'border-white/40 bg-cream/95 text-ink hover:bg-white'
+							: 'border-black/10 bg-white text-ink'}"
 						aria-expanded={menuOpen}
 						aria-controls="navigasi-mobile"
 						aria-label={menuOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
@@ -422,6 +540,78 @@
 				</div>
 			</div>
 		</header>
+
+		<!-- DOT NAV (homepage, setelah Hero): satu dot magenta -> panel cream. Semua menu tetap ada. -->
+		{#if dotMode}
+			<div
+				bind:this={dotEl}
+				class="fixed top-[calc(0.75rem+env(safe-area-inset-top))] right-3 z-40 sm:top-4 sm:right-5"
+				transition:scale={{ start: 0.4, duration: reduceMotion() ? 0 : 260, easing: cubicOut }}
+			>
+				<button
+					type="button"
+					data-dot
+					class="tap-scale relative flex h-12 w-12 items-center justify-center rounded-full bg-brand text-white shadow-[0_10px_28px_-8px_rgba(255,16,129,0.55)] ring-1 ring-white/30 transition-colors duration-200 hover:bg-brand-dark motion-reduce:transition-none"
+					aria-expanded={dotOpen}
+					aria-controls="dot-panel"
+					aria-label={dotOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
+					onclick={() => (dotOpen = !dotOpen)}
+				>
+					<svg
+						class="h-5 w-5"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2.4"
+						stroke-linecap="round"
+						aria-hidden="true"
+					>
+						{#if dotOpen}
+							<path d="M6 6l12 12M18 6L6 18" />
+						{:else}
+							<path d="M5 8h14M5 16h14" />
+						{/if}
+					</svg>
+					{#if cart.count > 0 && !dotOpen}
+						<span
+							class="absolute -top-1 -left-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-1 text-[11px] font-bold text-white ring-2 ring-cream"
+							aria-hidden="true">{cartBadge}</span
+						>
+					{/if}
+				</button>
+				{#if dotOpen}
+					<nav
+						id="dot-panel"
+						aria-label="Navigasi utama"
+						class="absolute top-14 right-0 w-[min(18rem,calc(100vw-1.5rem))] origin-top-right rounded-3xl border border-ink/[0.08] bg-cream p-2 shadow-[0_24px_48px_-20px_rgba(36,26,32,0.35)]"
+						transition:scale={{ start: 0.2, duration: reduceMotion() ? 0 : 240, easing: cubicOut }}
+					>
+						{#each [{ href: '/menu', label: 'Menu' }, { href: '/locations', label: 'Outlet' }, { href: '/group', label: 'Pesan Rame-Rame' }] as item (item.href)}
+							<a
+								href={item.href}
+								onclick={() => (dotOpen = false)}
+								class="flex min-h-11 items-center justify-between rounded-2xl px-4 py-2.5 font-sans text-[15px] font-semibold text-ink transition-colors hover:bg-brand-soft/50 hover:text-brand motion-reduce:transition-none"
+								>{item.label}<ArrowIcon class="h-4 w-4 text-brand" /></a
+							>
+						{/each}
+						<a
+							href="/cart"
+							onclick={() => (dotOpen = false)}
+							class="flex min-h-11 items-center justify-between rounded-2xl px-4 py-2.5 font-sans text-[15px] font-semibold text-ink transition-colors hover:bg-brand-soft/50 hover:text-brand motion-reduce:transition-none"
+							>{cartLabel}{#if cart.count > 0}<span
+									class="rounded-full bg-brand px-2 text-xs font-bold text-white">{cartBadge}</span
+								>{/if}</a
+						>
+						<a
+							href="/menu"
+							onclick={() => (dotOpen = false)}
+							class="tap-scale mt-1.5 flex min-h-11 items-center justify-center gap-2 rounded-full bg-brand px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-brand-dark motion-reduce:transition-none"
+							>Pesan Sekarang<ArrowIcon class="h-4 w-4" /></a
+						>
+					</nav>
+				{/if}
+			</div>
+		{/if}
 	{/if}
 
 	<!-- MAIN CONTENT -->
@@ -455,7 +645,7 @@
 							</div>
 						</div>
 						<div class="flex items-center gap-2.5">
-							{#if MENU_VERIFIED && AVAILABILITY_VERIFIED}
+							{#if MENU_VERIFIED && liveMenu.verified(cart.outletId)}
 								<span class="font-display text-sm font-bold text-brand-soft"
 									>Rp{cart.subtotal.toLocaleString('id-ID')}</span
 								>
@@ -465,39 +655,22 @@
 							<div
 								class="flex h-7 w-7 items-center justify-center rounded-full bg-brand text-white"
 							>
-								<svg
-									class="h-3.5 w-3.5"
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="2.5"
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									aria-hidden="true"
-								>
-									<path d="M5 12h14M12 5l7 7-7 7" />
-								</svg>
+								<ArrowIcon class="h-4 w-4" />
 							</div>
 						</div>
 					</a>
 				{:else}
 					<a
 						href="/menu"
-						class="tap-scale pointer-events-auto flex w-full items-center justify-center gap-2 rounded-2xl bg-brand px-5 py-3.5 text-sm font-bold text-white shadow-2xl shadow-brand/30"
+						class="tap-scale pointer-events-auto flex w-full items-center justify-center gap-2.5 rounded-2xl bg-brand px-5 py-3.5 text-sm font-bold text-white shadow-2xl shadow-brand/30"
 					>
-						Pesan Sekarang
-						<svg
-							class="h-4 w-4"
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="2.5"
-							stroke-linecap="round"
-							stroke-linejoin="round"
+						<span>Pesan Sekarang</span>
+						<span
+							class="flex h-6 w-6 items-center justify-center rounded-full bg-white/20"
 							aria-hidden="true"
 						>
-							<path d="M5 12h14M12 5l7 7-7 7" />
-						</svg>
+							<ArrowIcon class="h-3.5 w-3.5" />
+						</span>
 					</a>
 				{/if}
 			</aside>
@@ -520,7 +693,7 @@
 			{#snippet footerSocials()}
 				<div class="flex items-center gap-3">
 					<a
-						href="https://instagram.com/zatiarasjuice"
+						href="https://instagram.com/zatiaras_juice"
 						target="_blank"
 						rel="noopener noreferrer"
 						aria-label="Instagram Zatiaras Juice"
@@ -581,37 +754,46 @@
 				<div
 					class="flex flex-col items-center justify-center border-b border-white/25 pb-10 text-center sm:pb-12"
 				>
-					<img
-						src={lockupFooter}
-						alt="Zatiaras Juice"
-						class="h-10 w-auto brightness-0 invert sm:h-14 lg:h-18"
-					/>
-					<p class="mt-8 text-xl font-semibold text-white sm:text-2xl">Hubungi kami di WhatsApp</p>
 					<h2
-						class="mt-4 font-display text-4xl leading-tight font-extrabold sm:text-5xl lg:text-6xl"
+						class="text-4xl leading-tight font-extrabold tracking-tight normal-case sm:text-5xl lg:text-6xl"
+						style="font-family: 'ZJ Display', var(--font-sans);"
 					>
-						Pesan lewat WhatsApp
+						Pesan dari HP,<br />ambil di outlet
 					</h2>
-					<a
-						href="https://wa.me/6281349882015"
-						target="_blank"
-						rel="noopener noreferrer"
-						class="mt-8 inline-flex min-h-16 items-center justify-center gap-3 rounded-full border-2 border-white px-6 py-3 font-display text-2xl font-extrabold text-white transition-colors hover:bg-white hover:text-brand focus-visible:outline-white sm:px-8 sm:text-4xl"
-					>
-						<svg
-							class="h-7 w-7 shrink-0 sm:h-8 sm:w-8"
-							viewBox="0 0 24 24"
-							fill="currentColor"
-							aria-hidden="true"
+					<p class="mt-4 max-w-md text-base text-white/90 sm:text-lg">
+						Pilih menu, bayar lewat QRIS, lalu ambil saat pesanan siap.
+					</p>
+					<div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+						<a
+							href="/menu"
+							class="group tap-scale inline-flex min-h-12 items-center justify-center gap-2.5 rounded-full bg-white py-2 pr-3 pl-6 text-base font-extrabold text-brand transition-colors hover:bg-cream focus-visible:outline-white"
 						>
-							<path
-								d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"
-							/>
-						</svg>
-						Klik Disini
-					</a>
-					<div class="mt-8 [&_a]:h-12 [&_a]:w-12 [&_svg]:h-6 [&_svg]:w-6">
-						{@render footerSocials()}
+							<span>Pesan sekarang</span>
+							<span
+								class="flex h-7 w-7 items-center justify-center rounded-full bg-brand/12 text-brand transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5 group-hover:bg-brand group-hover:text-white"
+								aria-hidden="true"
+							>
+								<ArrowIcon class="h-4 w-4" />
+							</span>
+						</a>
+						<a
+							href="https://wa.me/6281349882015"
+							target="_blank"
+							rel="noopener noreferrer"
+							class="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-white/80 px-6 py-3 text-base font-bold text-white transition-colors hover:bg-white hover:text-brand focus-visible:outline-white"
+						>
+							<svg
+								class="h-5 w-5 shrink-0"
+								viewBox="0 0 24 24"
+								fill="currentColor"
+								aria-hidden="true"
+							>
+								<path
+									d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"
+								/>
+							</svg>
+							Tanya lewat WhatsApp
+						</a>
 					</div>
 				</div>
 
@@ -676,8 +858,10 @@
 						</div>
 						<a
 							href="/locations"
-							class="mt-2 inline-flex min-h-9 items-center font-semibold underline-offset-4 hover:underline focus-visible:outline-white"
-							>Semua Outlet →</a
+							class="group mt-2 inline-flex min-h-9 items-center gap-1.5 font-semibold underline-offset-4 hover:underline focus-visible:outline-white"
+							><span>Semua Outlet</span><ArrowIcon
+								class="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
+							/></a
 						>
 					</nav>
 

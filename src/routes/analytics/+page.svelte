@@ -35,8 +35,7 @@
 			class="flex flex-col gap-5 border-b border-black/10 pb-6 sm:flex-row sm:items-end sm:justify-between"
 		>
 			<div>
-				<p class="eyebrow">Ruang operasional · debug</p>
-				<h1 class="page-heading mt-2 text-ink">Analytics lokal</h1>
+				<h1 class="page-heading text-ink">Analytics lokal</h1>
 				<p class="mt-2 max-w-2xl text-sm leading-relaxed text-neutral-600">
 					Buffer 200 event terbaru dari browser ini. Bukan data server, laporan seluruh outlet, atau
 					kebenaran accounting.

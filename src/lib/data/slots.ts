@@ -11,12 +11,12 @@ export interface Slot {
 export const SLOTS: Slot[] = [
 	{ id: 'juanda-sekarang', outletId: 'juanda', label: 'Secepatnya (±20 mnt)' },
 	{ id: 'juanda-1jam', outletId: 'juanda', label: '+1 jam' },
-	{ id: 'slamet-sekarang', outletId: 'slamet-riyadi', label: 'Secepatnya (±20 mnt)' },
-	{ id: 'slamet-1jam', outletId: 'slamet-riyadi', label: '+1 jam' },
+	{ id: 'wahid-hasyim-sekarang', outletId: 'wahid-hasyim', label: 'Secepatnya (±20 mnt)' },
+	{ id: 'wahid-hasyim-1jam', outletId: 'wahid-hasyim', label: '+1 jam' },
 	{ id: 'merah-delima-sekarang', outletId: 'merah-delima', label: 'Secepatnya (±20 mnt)' },
 	{ id: 'merah-delima-1jam', outletId: 'merah-delima', label: '+1 jam' },
-	{ id: 'mt-haryono-sekarang', outletId: 'mt-haryono', label: 'Secepatnya (±20 mnt)' },
-	{ id: 'mt-haryono-1jam', outletId: 'mt-haryono', label: '+1 jam' }
+	{ id: 'kutilang-sekarang', outletId: 'kutilang', label: 'Secepatnya (±20 mnt)' },
+	{ id: 'kutilang-1jam', outletId: 'kutilang', label: '+1 jam' }
 ];
 
 export function slotsFor(outletId: string): Slot[] {

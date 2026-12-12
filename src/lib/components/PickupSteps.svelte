@@ -98,7 +98,7 @@
 			</li>
 			<li class="pickup-step pickup-step-final">
 				<div class="pickup-step-copy">
-					<h3>Siap? Tinggal ambil.</h3>
+					<h3>Siap? Tinggal ambil</h3>
 					<p>Cek status pesanan. Setelah siap, tunjukkan kode pesanan di outlet.</p>
 				</div>
 				<svg

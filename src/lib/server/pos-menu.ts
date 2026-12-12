@@ -2,7 +2,14 @@
 // Sumber kebenaran tetap POS; di sini hanya pembaca dengan cache supaya bacaan D1 POS hemat:
 // satu pengambilan per outlet tiap FRESH_MS, dan hasil lama boleh dipakai sampai STALE_MS bila POS
 // tidak terjangkau. Lewat STALE_MS tanpa data = null, dan pemesanan ditutup (kasir pun tak bisa Terima).
-import { menuKey, type LiveMenu, type PosMenuItem } from '$lib/core/live-menu';
+import {
+	isPosImageKey,
+	menuKey,
+	type LiveMenu,
+	type PosCatalogItem,
+	type PosMenuItem
+} from '$lib/core/live-menu';
+import { isValidOutletId } from '$lib/core/outlets';
 
 export { menuKey };
 export type { LiveMenu, PosMenuItem };
@@ -26,7 +33,7 @@ export function clearMenuCache(): void {
 	memory.clear();
 }
 
-function config(env: MenuEnv | undefined): { base: string; token: string } | null {
+export function posMenuConfig(env: MenuEnv | undefined): { base: string; token: string } | null {
 	const token = env?.POS_API_TOKEN?.trim() ?? '';
 	if (!env?.POS_MENU_URL || token.length < MIN_TOKEN) return null;
 	try {
@@ -41,9 +48,11 @@ function config(env: MenuEnv | undefined): { base: string; token: string } | nul
 
 function parse(outletId: string, payload: unknown, now: number): LiveMenu | null {
 	if (typeof payload !== 'object' || payload === null) return null;
-	const raw = (payload as { items?: unknown }).items;
-	if (!Array.isArray(raw)) return null;
+	const { ok, outletId: actualOutlet, items: raw } = payload as Record<string, unknown>;
+	if (ok !== true || actualOutlet !== outletId || !Array.isArray(raw)) return null;
 	const items = new Map<string, PosMenuItem | null>();
+	const catalog = new Map<string, PosCatalogItem>();
+	let completeCatalog = true;
 	for (const entry of raw) {
 		if (typeof entry !== 'object' || entry === null) continue;
 		const e = entry as Record<string, unknown>;
@@ -51,19 +60,31 @@ function parse(outletId: string, payload: unknown, now: number): LiveMenu | null
 		if (typeof e.name !== 'string' || !Number.isFinite(price) || price <= 0) continue;
 		const jumbo = Number(e.jumboPrice);
 		const key = menuKey(e.name);
-		items.set(
-			key,
-			items.has(key)
-				? null
-				: {
-						name: e.name,
-						price,
-						jumboPrice: Number.isFinite(jumbo) && jumbo > 0 ? jumbo : null,
-						available: e.available === true
-					}
-		);
+		if (!key) continue;
+		const item = {
+			name: e.name,
+			price,
+			jumboPrice: Number.isFinite(jumbo) && jumbo > 0 ? jumbo : null,
+			available: e.available === true
+		};
+		items.set(key, items.has(key) ? null : item);
+		if (typeof e.id !== 'string' || !e.id.trim() || catalog.has(e.id)) {
+			completeCatalog = false;
+			continue;
+		}
+		catalog.set(e.id, {
+			...item,
+			id: e.id,
+			...(isPosImageKey(e.imageKey) ? { imageKey: e.imageKey } : {}),
+			category: typeof e.category === 'string' ? e.category.trim() || null : null
+		});
 	}
-	return { outletId, fetchedAt: now, items };
+	return {
+		outletId,
+		fetchedAt: now,
+		items,
+		catalog: completeCatalog ? [...catalog.values()] : undefined
+	};
 }
 
 /** Menu hidup outlet, atau null bila belum tersambung / POS tak terjangkau dan cache sudah basi. */
@@ -72,7 +93,8 @@ export async function getLiveMenu(
 	outletId: string,
 	opts: { fetchImpl?: FetchLike; now?: number } = {}
 ): Promise<LiveMenu | null> {
-	const cfg = config(env);
+	if (!isValidOutletId(outletId)) return null;
+	const cfg = posMenuConfig(env);
 	if (!cfg) return null;
 	const now = opts.now ?? Date.now();
 	const cached = memory.get(outletId);

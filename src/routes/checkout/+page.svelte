@@ -4,18 +4,20 @@
 	import { cart } from '$lib/stores/cart.svelte';
 	import { MENU_VERIFIED } from '$lib/data/menu';
 	import { liveMenu } from '$lib/stores/live-menu.svelte';
-	import { getOutlet } from '$lib/core/outlets';
+	import { canAcceptWebOrders, getOutlet } from '$lib/core/outlets';
 	import { outlet } from '$lib/stores/outlet.svelte';
 	import { validateCheckout } from '$lib/core/checkout';
 	import { checkoutGate } from '$lib/core/checkout-gate';
 	import { optionSummary } from '$lib/core/options';
 	import { lineKey } from '$lib/stores/cart-logic';
-	import { PICKUP_CHOICES, pickupText, rupiah, witaClock } from '$lib/core/whatsapp-order';
+	import { PICKUP_CHOICES, pickupText, witaClock } from '$lib/core/whatsapp-order';
 	import { createDraft, listOrders, saveOrder } from '$lib/stores/orders';
+	import type { OrderItem } from '$lib/core/contracts';
 	import { track } from '$lib/analytics/events';
 	import { canonical } from '$lib/seo';
-	import { KERN_MAP } from '$lib/kern';
 	import zcup from '$lib/assets/brand/ZJ_CUP_STANDALONE.svg';
+	import ProductThumb from '$lib/components/ProductThumb.svelte';
+	import { flavourFor } from '$lib/data/flavours';
 
 	let name = $state('');
 	let pickupId = $state('now');
@@ -31,6 +33,7 @@
 	});
 	const gate = $derived(
 		checkoutGate({
+			outletOpen: currentOutlet ? canAcceptWebOrders(currentOutlet) : false,
 			menuVerified: MENU_VERIFIED,
 			availabilityVerified: liveMenu.verified(cart.outletId),
 			hasQris: Boolean(currentOutlet?.qrisImage)
@@ -80,7 +83,7 @@
 			isSubmitting = false;
 			return;
 		}
-		const live = { ...base, load: outlet.getLoad(base.id), acceptsWebOrders: true };
+		const live = { ...base, load: outlet.getLoad(base.id) };
 		const choice = PICKUP_CHOICES.find((c) => c.id === pickupId) ?? PICKUP_CHOICES[0];
 		const slotId = `${live.id}-${choice.id}`;
 
@@ -135,7 +138,7 @@
 				})
 			});
 			if (!res.ok) {
-				const e = await res.json().catch(() => ({}));
+				const e = (await res.json().catch(() => ({}))) as { error?: string };
 				sendError =
 					res.status === 429
 						? 'Terlalu banyak pesanan sekaligus. Coba lagi sebentar lagi.'
@@ -148,7 +151,15 @@
 				return;
 			}
 			// Pakai kode, harga, dan nominal QRIS dari server.
-			const s = await res.json();
+			const s = (await res.json()) as {
+				id: string;
+				total: number;
+				items: OrderItem[];
+				pickupNote: string;
+				uniqueCode: number;
+				payTotal: number;
+				expiresAt: number;
+			};
 			saveOrder({
 				...draft,
 				id: s.id,
@@ -170,74 +181,68 @@
 	}
 </script>
 
-{#snippet kerned(text: string)}
-	{#each text.split(' ') as word, wi}
-		{#if wi > 0}{' '}{/if}<span class="whitespace-nowrap" aria-hidden="true"
-			>{#each [...word] as ch}<span
-					class="inline-block"
-					style:transform={`translateY(${KERN_MAP[ch] ?? 0}em)`}>{ch}</span
-				>{/each}</span
-		>
-	{/each}
-{/snippet}
-
 <svelte:head>
 	<title>Checkout Tamu | Zatiaras Juice</title>
 	<link rel="canonical" href={canonical('/checkout')} />
 </svelte:head>
 
-<div class="bg-cream py-8 sm:py-14">
+<div class="commerce-canvas min-h-[100dvh] py-8 sm:py-12">
 	<div class="mx-auto max-w-5xl px-4 sm:px-6">
-		<div class="mb-8 border-b border-black/[0.06] pb-6">
-			<a
-				href="/cart"
-				class="tap-scale inline-flex items-center gap-1.5 text-xs font-bold text-neutral-500 transition-colors hover:text-brand"
-			>
-				<svg
-					class="h-4 w-4"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2.5"
-					stroke-linecap="round"
-					stroke-linejoin="round"
+		<header class="mb-7 flex flex-col gap-3 border-b border-ink/[0.08] pb-6">
+			<div class="flex flex-wrap items-center justify-between gap-3">
+				<a
+					href="/cart"
+					class="tap-scale inline-flex min-h-10 w-fit items-center gap-1.5 text-xs font-bold text-muted transition-colors hover:text-berry"
 				>
-					<path d="m15 18-6-6 6-6" />
-				</svg>
-				<span>Kembali ke Keranjang</span>
-			</a>
-			<h1
-				class="mt-3 font-display text-3xl leading-tight font-extrabold text-ink sm:text-4xl"
-				aria-label="Checkout Tamu"
-			>
-				{@render kerned('Checkout Pesanan')}
+					<svg
+						class="h-4 w-4"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2.5"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+					>
+						<path d="m15 18-6-6 6-6" />
+					</svg>
+					<span>Kembali ke keranjang</span>
+				</a>
+				<div class="flex items-center gap-2 text-xs font-bold">
+					<span class="text-muted">1. Keranjang</span>
+					<span class="text-ink/25" aria-hidden="true">/</span>
+					<span class="text-berry">2. Data pickup</span>
+					<span class="text-ink/25" aria-hidden="true">/</span>
+					<span class="text-muted">3. Bayar QRIS</span>
+				</div>
+			</div>
+			<h1 class="font-editorial text-4xl leading-[0.98] font-extrabold text-ink sm:text-5xl">
+				{cart.empty ? 'Keranjang kosong' : 'Data pickup'}
 			</h1>
-			<div class="cup-lip-bar mt-3 w-12"></div>
-			<p class="mt-2 text-xs text-neutral-500 sm:text-sm">
-				Guest checkout cepat · Tanpa kewajiban registrasi atau login password
-			</p>
-			<nav
-				class="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs font-semibold"
-				aria-label="Kebijakan checkout"
-			>
-				<a class="text-brand underline underline-offset-4" href="/privacy">Kebijakan Privasi</a>
-				<a class="text-brand underline underline-offset-4" href="/terms">Syarat & Ketentuan</a>
-			</nav>
-		</div>
+		</header>
 
 		{#if cart.empty}
-			<div class="rounded-3xl border border-black/[0.08] bg-white p-12 text-center shadow-xs">
-				<p class="text-base font-bold text-ink">Keranjangmu kosong.</p>
-				<p class="mt-1 text-xs text-neutral-500">
-					Pilih jus segar terlebih dahulu sebelum checkout.
+			<div
+				class="rounded-[2rem] border border-ink/[0.08] bg-white px-6 py-12 text-center sm:px-12 sm:py-16"
+			>
+				<div
+					class="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl bg-brand-soft/80"
+				>
+					<span class="empty-cup block h-12 w-12" style:--cup={`url("${zcup}")`} aria-hidden="true"
+					></span>
+				</div>
+				<h2 class="mt-5 font-editorial text-2xl font-extrabold text-ink sm:text-3xl">
+					Keranjang masih kosong
+				</h2>
+				<p class="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
+					Pilih jus dulu dari menu sebelum checkout.
 				</p>
 				<a
 					href="/menu"
-					class="tap-scale mt-6 inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3 text-xs font-bold text-white shadow-md shadow-brand/25"
+					class="tap-scale mt-7 inline-flex min-h-12 items-center gap-2 rounded-full bg-brand px-8 py-3 text-sm font-bold text-white transition hover:bg-berry"
 				>
-					<span>Buka Menu</span>
+					<span>Lihat menu</span>
 					<svg
-						class="h-3.5 w-3.5"
+						class="h-4 w-4"
 						viewBox="0 0 24 24"
 						fill="none"
 						stroke="currentColor"
@@ -249,129 +254,105 @@
 			</div>
 		{:else if !checkoutAvailable}
 			<section
-				class="mx-auto max-w-2xl rounded-3xl border border-amber-200 bg-white p-6 shadow-sm sm:p-8"
+				class="mx-auto max-w-2xl rounded-[1.75rem] border border-amber-300 bg-white p-6 sm:p-8"
 				role="status"
 			>
-				<span class="eyebrow">Checkout sementara belum tersedia</span>
-				<h2 class="mt-2 font-display text-2xl font-bold text-ink">Pemesanan online belum aktif</h2>
-				<p class="mt-2 text-sm leading-relaxed text-neutral-600">
-					{#if gate.reason === 'no_whatsapp_number'}
-						Menu tetap bisa dijelajahi. Nomor WhatsApp pesanan outlet ini belum tersambung.
-					{:else}
-						Menu tetap bisa dijelajahi. Checkout dibuka setelah harga dan ketersediaan outlet
-						terverifikasi.
-					{/if}
+				<h2 class="font-editorial text-2xl font-extrabold text-ink">Belum bisa pesan online</h2>
+				<p class="mt-2 text-sm leading-relaxed text-muted">
+					{gate.reason === 'outlet_closed'
+						? `Outlet ${currentOutlet?.name ?? 'ini'} belum menerima pesanan online. Pilih outlet lain di keranjang.`
+						: 'Pesan online di outlet ini belum bisa dipakai sekarang. Coba lagi nanti, atau pesan langsung di kasir.'}
 				</p>
 				<a
-					href="/menu"
-					class="mt-5 inline-flex min-h-11 items-center rounded-full bg-brand px-6 py-3 text-sm font-bold text-white"
+					href="/cart"
+					class="tap-scale mt-5 inline-flex min-h-12 items-center rounded-full bg-brand px-6 text-sm font-bold text-white hover:bg-berry"
 				>
-					Kembali ke menu
+					Kembali ke keranjang
 				</a>
 			</section>
 		{:else}
-			<div class="grid gap-8 lg:grid-cols-12">
+			<div class="grid items-start gap-6 md:grid-cols-12 lg:gap-7">
 				<!-- FORM SECTION -->
-				<div class="space-y-6 lg:col-span-7">
+				<div class="space-y-5 md:col-span-7">
 					<!-- STEP 1: CONTACT INFO -->
-					<div class="rounded-3xl border border-black/[0.08] bg-white p-6 shadow-xs sm:p-7">
+					<div class="rounded-[1.75rem] border border-ink/[0.08] bg-white p-6 sm:p-7">
 						<div class="flex items-center gap-3">
 							<span
-								class="flex h-7 w-7 items-center justify-center rounded-full bg-brand text-xs font-bold text-white shadow-xs"
+								class="flex h-7 w-7 items-center justify-center rounded-full bg-ink text-xs font-extrabold text-white"
 							>
 								1
 							</span>
-							<h2 class="text-base font-bold text-ink">Nama pemesan</h2>
+							<label for="cust-name" class="text-base font-bold text-ink">Nama kamu</label>
 						</div>
-
-						<div class="mt-5 space-y-4">
-							<div>
-								<label
-									for="cust-name"
-									class="block text-xs font-bold tracking-wider text-neutral-600 uppercase"
-								>
-									Nama atau panggilan <span class="text-brand">*</span>
-								</label>
-								<input
-									id="cust-name"
-									bind:value={name}
-									type="text"
-									placeholder="Contoh: Budi Santoso"
-									class="mt-1.5 w-full rounded-2xl border border-black/15 bg-neutral-50/50 px-4 py-3 text-sm text-ink placeholder:text-neutral-400 focus:border-brand focus:bg-white"
-								/>
-								<p class="mt-1 text-[11px] text-neutral-500">
-									Untuk dipanggil kasir saat jus sudah siap.
-								</p>
-							</div>
-						</div>
+						<input
+							id="cust-name"
+							bind:value={name}
+							oninput={() => {
+								if (errors.length) errors = [];
+							}}
+							type="text"
+							autocomplete="given-name"
+							enterkeyhint="done"
+							placeholder="Contoh: Budi"
+							aria-describedby="cust-name-hint"
+							class="form-control mt-4 min-h-12 text-base"
+						/>
+						<p id="cust-name-hint" class="mt-2 text-xs text-muted sm:text-sm">
+							Kasir memanggil nama ini saat jus siap diambil. Tidak perlu daftar akun.
+						</p>
 					</div>
 
 					<!-- STEP 2: PICKUP SLOT -->
-					<div class="rounded-3xl border border-black/10 bg-white p-6 shadow-sm sm:p-7">
-						<div class="flex items-center justify-between">
-							<div class="flex items-center gap-3">
-								<span
-									class="flex h-7 w-7 items-center justify-center rounded-full bg-brand text-xs font-bold text-white"
-								>
-									2
-								</span>
-								<h2 class="text-base font-bold text-ink">Diambil kapan</h2>
-							</div>
+					<div class="rounded-[1.75rem] border border-ink/[0.08] bg-white p-6 sm:p-7">
+						<div class="flex items-center gap-3">
+							<span
+								class="flex h-7 w-7 items-center justify-center rounded-full bg-ink text-xs font-extrabold text-white"
+							>
+								2
+							</span>
+							<h2 class="text-base font-bold text-ink">
+								Kapan kamu datang ke {currentOutlet?.name ?? 'outlet'}?
+							</h2>
 						</div>
-
-						<p class="mt-2 text-xs text-neutral-600">
-							Pilih perkiraan kedatanganmu di outlet <strong class="text-ink"
-								>{currentOutlet?.name ?? 'Juanda'}</strong
-							>:
-						</p>
 
 						<div class="mt-4 grid grid-cols-2 gap-2.5">
 							{#each PICKUP_CHOICES as c}
+								{@const on = pickupId === c.id}
 								<button
 									type="button"
-									aria-pressed={pickupId === c.id}
+									aria-pressed={on}
 									onclick={() => {
 										pickupId = c.id;
 										track('pickup_slot_selected', { outlet: cart.outletId, slot: c.id });
 									}}
-									class="tap-scale min-h-14 rounded-2xl border p-3.5 text-left transition {pickupId ===
-									c.id
-										? 'border-brand bg-brand-soft/40 shadow-xs'
-										: 'border-black/10 bg-white hover:border-black/20'}"
+									class="tap-scale min-h-14 rounded-2xl border p-3.5 text-left transition {on
+										? 'border-ink bg-ink text-white'
+										: 'border-ink/[0.1] bg-white text-ink hover:border-ink/35'}"
 								>
-									<p class="text-xs font-bold text-ink">{c.label}</p>
-									<p class="text-[11px] text-neutral-500">
-										{c.minutes
-											? `sekitar ${witaClock(now, c.minutes)} WITA`
-											: 'Jam siap dikonfirmasi kasir'}
-									</p>
+									<p class="text-sm font-bold">{c.label}</p>
+									{#if c.minutes}
+										<p class="mt-0.5 text-xs tabular-nums {on ? 'text-white/75' : 'text-muted'}">
+											sekitar {witaClock(now, c.minutes)} WITA
+										</p>
+									{/if}
 								</button>
 							{/each}
 						</div>
 					</div>
 
-					<!-- CATATAN + PEMBAYARAN -->
-					<div class="rounded-3xl border border-black/10 bg-white p-6 shadow-sm sm:p-7">
-						<label
-							for="cust-note"
-							class="block text-xs font-bold tracking-wider text-neutral-600 uppercase"
-						>
-							Catatan (boleh kosong)
+					<!-- CATATAN -->
+					<div class="rounded-[1.75rem] border border-ink/[0.08] bg-white p-6 sm:p-7">
+						<label for="cust-note" class="text-base font-bold text-ink">
+							Catatan <span class="font-normal text-muted">(boleh kosong)</span>
 						</label>
 						<input
 							id="cust-note"
 							bind:value={note}
 							type="text"
 							maxlength="120"
-							class="mt-1.5 w-full rounded-2xl border border-black/15 bg-neutral-50/50 px-4 py-3 text-sm text-ink focus:border-brand focus:bg-white"
+							placeholder="Contoh: es dipisah"
+							class="form-control mt-3 min-h-12 text-base"
 						/>
-						<div class="mt-5 rounded-2xl bg-neutral-50 p-4">
-							<p class="text-xs font-bold text-ink">Pembayaran</p>
-							<p class="mt-1 text-xs leading-relaxed text-neutral-600">
-								Bayar lewat QRIS setelah pesanan dibuat. Nominalnya ditambah kode unik beberapa
-								rupiah agar kasir bisa mencocokkan pembayaranmu. Tidak perlu kirim bukti bayar.
-							</p>
-						</div>
 					</div>
 
 					{#if sendError}
@@ -388,7 +369,7 @@
 						<div
 							class="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs font-semibold text-rose-700"
 						>
-							<p class="font-bold">Mohon perbaiki data sebelum melanjutkan:</p>
+							<p class="font-bold">Periksa lagi:</p>
 							<ul class="mt-2 list-inside list-disc space-y-1">
 								{#each errors as err}
 									<li>{getErrorMessage(err)}</li>
@@ -399,42 +380,36 @@
 				</div>
 
 				<!-- SUMMARY SIDEBAR -->
-				<div class="lg:col-span-5">
-					<div
-						class="sticky top-24 rounded-3xl border border-black/10 bg-white p-6 shadow-sm sm:p-7"
-					>
-						<h2 class="text-base font-bold text-ink">Ringkasan Pesanan</h2>
-
-						<!-- OUTLET DETAIL -->
-						<div
-							class="mt-4 flex items-center gap-2.5 rounded-2xl border border-black/5 bg-neutral-50 p-3 text-xs"
-						>
-							<span class="h-2 w-2 rounded-full bg-green-500"></span>
-							<div class="flex-1">
-								<p class="font-bold text-ink">Outlet {currentOutlet?.name ?? 'Samarinda'}</p>
-								<p class="text-[11px] text-neutral-500">
-									Alamat: {currentOutlet?.address ?? 'Samarinda'}
-								</p>
-							</div>
-						</div>
+				<div class="md:sticky md:top-24 md:col-span-5">
+					<div class="rounded-[1.75rem] border border-ink/[0.08] bg-white p-6 sm:p-7">
+						<h2 class="font-editorial text-xl font-extrabold text-ink">Pesananmu</h2>
+						<p class="mt-1 text-sm text-muted">
+							Ambil di outlet <strong class="text-ink">{currentOutlet?.name ?? ''}</strong>
+						</p>
 
 						<!-- ITEMS LIST -->
-						<div class="mt-4 max-h-56 divide-y divide-black/5 overflow-y-auto pr-1 text-xs">
+						<div class="mt-4 max-h-72 divide-y divide-ink/[0.06] overflow-y-auto pr-1 text-sm">
 							{#each cart.lines as line (lineKey(line))}
-								<div class="flex items-center justify-between py-2.5">
-									<div class="flex items-center gap-2">
-										<img src={zcup} alt="" class="h-7 w-auto" />
-										<div>
-											<p class="font-bold text-ink">{line.name}</p>
+								{@const flavour = flavourFor(line.menuItemId)}
+								<div class="flex items-center justify-between gap-3 py-3">
+									<div class="flex min-w-0 items-center gap-3">
+										<div
+											class="h-12 w-12 shrink-0 overflow-hidden rounded-xl"
+											style:background={`color-mix(in srgb, ${flavour.field}, white 48%)`}
+										>
+											<ProductThumb slug={line.menuItemId} class="h-full w-full bg-transparent!" />
+										</div>
+										<div class="min-w-0">
+											<p class="truncate font-bold text-ink">{line.name}</p>
 											{#if optionSummary(line)}
-												<p class="text-[11px] text-neutral-500">{optionSummary(line)}</p>
+												<p class="truncate text-xs text-muted">{optionSummary(line)}</p>
 											{/if}
-											<p class="text-[11px] text-neutral-500">
+											<p class="text-xs text-muted tabular-nums">
 												{line.qty} × Rp{line.price.toLocaleString('id-ID')}
 											</p>
 										</div>
 									</div>
-									<span class="font-bold text-ink">
+									<span class="shrink-0 font-bold text-ink tabular-nums">
 										Rp{(line.price * line.qty).toLocaleString('id-ID')}
 									</span>
 								</div>
@@ -442,17 +417,12 @@
 						</div>
 
 						<!-- PRICE BREAKDOWN -->
-						<div class="mt-4 space-y-2 border-t border-black/10 pt-4 text-xs">
-							<div class="flex justify-between text-neutral-600">
-								<span>Subtotal Item</span>
-								<span class="font-semibold text-ink">Rp{cart.subtotal.toLocaleString('id-ID')}</span
-								>
-							</div>
-							<div
-								class="flex justify-between border-t border-black/10 pt-3 text-sm font-extrabold text-ink"
-							>
-								<span>Total</span>
-								<span class="text-xl text-brand">Rp{cart.subtotal.toLocaleString('id-ID')}</span>
+						<div class="mt-4 border-t border-ink/[0.08] pt-4">
+							<div class="flex items-baseline justify-between font-extrabold text-ink">
+								<span class="text-sm">Total</span>
+								<span class="font-editorial text-2xl text-brand tabular-nums">
+									Rp{cart.subtotal.toLocaleString('id-ID')}
+								</span>
 							</div>
 						</div>
 
@@ -461,22 +431,38 @@
 							type="button"
 							onclick={submit}
 							disabled={isSubmitting}
-							class="tap-scale mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-brand py-4 text-center text-sm font-bold text-white shadow-xl shadow-brand/25 transition hover:bg-brand-dark disabled:opacity-50"
+							class="tap-scale mt-6 flex min-h-13 w-full items-center justify-center gap-2 rounded-full bg-brand px-6 text-center text-sm font-bold text-white transition hover:bg-berry disabled:opacity-50 sm:text-base"
 						>
 							{#if isSubmitting}
-								<span>Memproses Pesanan...</span>
+								<span>Memproses…</span>
 							{:else}
-								<span>Buat pesanan · {rupiah(cart.subtotal)}</span>
+								<span>Pesan & bayar pakai QRIS</span>
 							{/if}
 						</button>
 
-						<div class="mt-4 space-y-1.5 text-center text-[11px] text-neutral-500">
-							<p>Setelah pesanan dibuat, kamu mendapat nominal QRIS yang persis.</p>
-							<p>Kasir memproses pesananmu begitu pembayaran QRIS masuk.</p>
-						</div>
+						<p class="mt-4 text-center text-xs leading-relaxed text-muted">
+							Dengan memesan, kamu setuju dengan
+							<a class="underline underline-offset-2 hover:text-berry" href="/terms">Syarat</a>
+							dan
+							<a class="underline underline-offset-2 hover:text-berry" href="/privacy">Privasi</a>.
+						</p>
 					</div>
 				</div>
 			</div>
 		{/if}
 	</div>
 </div>
+
+<style>
+	.empty-cup {
+		background: var(--color-brand);
+		mask: var(--cup) center / contain no-repeat;
+		-webkit-mask: var(--cup) center / contain no-repeat;
+		rotate: -6deg;
+	}
+	@media (forced-colors: active) {
+		.empty-cup {
+			background: CanvasText;
+		}
+	}
+</style>

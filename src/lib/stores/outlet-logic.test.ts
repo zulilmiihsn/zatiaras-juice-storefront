@@ -31,6 +31,6 @@ describe('outlet-logic', () => {
 	it('availability per outlet+menu', () => {
 		const m = setAvail({}, 'juanda', 'jus-mangga', 'SOLD_OUT');
 		expect(getAvail(m, 'juanda', 'jus-mangga')).toBe('SOLD_OUT');
-		expect(getAvail(m, 'slamet-riyadi', 'jus-mangga')).toBe('AVAILABLE');
+		expect(getAvail(m, 'wahid-hasyim', 'jus-mangga')).toBe('AVAILABLE');
 	});
 });

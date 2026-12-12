@@ -23,6 +23,12 @@ MT Haryono; per city: Samarinda, Berau, Balikpapan.
 
 ## Gates
 
+Homepage 3D assets: after updating `static/home/cup.glb` or `static/home/studio.hdr`,
+regenerate the lossless gzip files with `node scripts/pack-home-graphics.mjs`.
+Run `node scripts/pack-home-graphics.mjs --check` to verify that the unpacked files
+match their sources byte for byte. The print uses lossless WebP; preserve its original
+dimensions and RGBA values when replacing it.
+
 Homepage spacing: run `node scripts/qa-home-layout.mjs` against the dev server
 (default `http://127.0.0.1:5199`, override with `QA_BASE_URL`). Check all seven
 sections at the eight standard widths, a short landscape viewport, normal and

@@ -1,7 +1,15 @@
 <!-- OutletSelector: manual city/outlet selection. Selalu tersedia, cepat, plain Indonesian.
 Props: open, onselect(outletId), onclose. Akses: dialog modal, Escape tutup, fokus restore. -->
 <script lang="ts">
-	import { CITIES, OUTLETS, getCity, formatOutletHours } from '$lib/core/outlets';
+	import { onDestroy } from 'svelte';
+	import {
+		CITIES,
+		OUTLETS,
+		canAcceptWebOrders,
+		formatOutletHours,
+		getCity,
+		getOutlet
+	} from '$lib/core/outlets';
 	import { track } from '$lib/analytics/events';
 
 	interface Props {
@@ -32,7 +40,13 @@ Props: open, onselect(outletId), onclose. Akses: dialog modal, Escape tutup, fok
 
 	$effect(() => {
 		if (open) {
-			if (suggestedCityId) cityId = suggestedCityId;
+			const selectedCity = selectedId ? getOutlet(selectedId)?.cityId : undefined;
+			if (selectedCity) {
+				cityId = selectedCity;
+			} else if (suggestedCityId) {
+				cityId = suggestedCityId;
+			}
+			document.body.style.overflow = 'hidden';
 			track('outlet_selector_opened', {
 				suggested_city: suggestedCity?.name ?? 'none'
 			});
@@ -40,7 +54,16 @@ Props: open, onselect(outletId), onclose. Akses: dialog modal, Escape tutup, fok
 				track('location_suggested', { city: suggestedCity.name, source: 'ip' });
 			}
 			requestAnimationFrame(() => panel?.querySelector<HTMLElement>('button')?.focus());
+		} else {
+			document.body.style.overflow = '';
 		}
+		return () => {
+			document.body.style.overflow = '';
+		};
+	});
+
+	onDestroy(() => {
+		if (typeof document !== 'undefined') document.body.style.overflow = '';
 	});
 </script>
 
@@ -65,19 +88,24 @@ Props: open, onselect(outletId), onclose. Akses: dialog modal, Escape tutup, fok
 			class="absolute right-0 bottom-0 left-0 mx-auto max-h-[86dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-cream p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:top-1/2 sm:right-auto sm:bottom-auto sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl sm:p-6"
 		>
 			<div class="flex items-center justify-between">
-				<div>
-					<p class="text-xs font-bold tracking-wider text-neutral-500 uppercase">
-						Pilih outlet pickup
-					</p>
-					<h2 class="font-display text-2xl font-bold text-ink">Mau ambil di mana?</h2>
-				</div>
+				<h2 class="font-editorial text-2xl font-extrabold text-ink">Mau ambil di mana?</h2>
 				<button
 					type="button"
 					onclick={onclose}
 					aria-label="Tutup"
-					class="flex h-11 w-11 items-center justify-center rounded-full border border-black/10 bg-white font-bold"
+					class="tap-scale flex h-11 w-11 items-center justify-center rounded-full border border-black/10 bg-white text-ink transition hover:border-brand/40"
 				>
-					✕
+					<svg
+						class="h-4 w-4"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2.4"
+						stroke-linecap="round"
+						aria-hidden="true"
+					>
+						<path d="M6 6l12 12M18 6L6 18" />
+					</svg>
 				</button>
 			</div>
 
@@ -87,10 +115,10 @@ Props: open, onselect(outletId), onclose. Akses: dialog modal, Escape tutup, fok
 						type="button"
 						aria-pressed={cityId === c.id}
 						onclick={() => (cityId = c.id)}
-						class="min-h-11 flex-1 rounded-full px-3 py-2.5 text-xs font-bold transition {cityId ===
+						class="tap-scale min-h-11 flex-1 rounded-full px-3 py-2.5 text-sm font-bold transition {cityId ===
 						c.id
 							? 'bg-ink text-white'
-							: 'border border-black/10 bg-white text-neutral-600'}"
+							: 'bg-white text-ink ring-1 ring-ink/12 hover:ring-ink/35'}"
 					>
 						{c.name}
 					</button>
@@ -106,25 +134,31 @@ Props: open, onselect(outletId), onclose. Akses: dialog modal, Escape tutup, fok
 
 			<ul class="mt-4 space-y-2.5">
 				{#each OUTLETS.filter((o) => o.cityId === cityId) as o (o.id)}
+					{@const online = canAcceptWebOrders(o)}
 					<li>
 						<button
 							type="button"
 							onclick={() => pick(o.id)}
 							aria-current={selectedId === o.id ? 'true' : undefined}
-							class="flex w-full items-center justify-between rounded-2xl border p-4 text-left transition {selectedId ===
+							class="tap-scale flex w-full items-center justify-between gap-3 rounded-2xl border p-4 text-left transition {selectedId ===
 							o.id
-								? 'border-brand bg-white shadow-sm'
+								? 'border-brand bg-white shadow-xs'
 								: 'border-black/10 bg-white hover:border-brand/40'}"
 						>
 							<span>
-								<span class="block text-sm font-bold text-ink">Zatiaras {o.name}</span>
-								<span class="block text-xs text-neutral-500">
-									{o.city}{#if o.hours && !o.hours.startsWith('VERIFY')}
-										· {formatOutletHours(o.hours)}{/if}
-								</span>
+								<span class="block text-base font-bold text-ink">Zatiaras {o.name}</span>
+								<span class="mt-0.5 block text-sm text-neutral-600">{o.city}</span>
+								{#if o.hours && !o.hours.startsWith('VERIFY')}
+									<span class="block text-sm text-neutral-600">{formatOutletHours(o.hours)}</span>
+								{/if}
+								{#if !online}
+									<span class="mt-1 inline-block text-xs font-semibold text-amber-800">
+										Pesan langsung di outlet
+									</span>
+								{/if}
 							</span>
 							<span
-								class="rounded-full px-3 py-1.5 text-xs font-bold {selectedId === o.id
+								class="shrink-0 rounded-full px-3.5 py-1.5 text-sm font-bold {selectedId === o.id
 									? 'bg-brand text-white'
 									: 'bg-ink text-white'}"
 							>

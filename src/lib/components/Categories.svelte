@@ -93,10 +93,28 @@
 	class:reveal-in={seen}
 	aria-labelledby="cats-title"
 >
+	<svg class="pointer-events-none absolute h-0 w-0" aria-hidden="true" focusable="false">
+		<defs>
+			<filter
+				id="cats-letter-shine"
+				primitiveUnits="objectBoundingBox"
+				x="-10%"
+				y="-10%"
+				width="120%"
+				height="120%"
+			>
+				<feMorphology in="SourceAlpha" operator="erode" radius=".065 .025" result="inset" />
+				<feOffset in="inset" dx=".035" dy=".035" result="shifted" />
+				<feComposite in="inset" in2="shifted" operator="out" result="reflection" />
+				<feFlood flood-color="#fffdf9" />
+				<feComposite in2="reflection" operator="in" />
+			</filter>
+		</defs>
+	</svg>
 	<div class="cats-head reveal" style="--i: 0">
-		<h2 id="cats-title" class="font-display" aria-label="Jus Apa Aja Ada">
-			<KernedText text="Jus Apa Aja" {reveal} />
-			<span class="cats-hot"><KernedText text="Ada" {reveal} base={330} /></span>
+		<h2 id="cats-title" class="font-display" aria-label="Jus Apa Aja Ada Worth It!">
+			<span class="cats-title-line"><KernedText text="Jus Apa Aja Ada" {reveal} /></span>
+			<span class="cats-hot"><KernedText text="Worth It!" {reveal} base={420} /></span>
 		</h2>
 		<div class="cats-aside">
 			<p>Dari jus buah dan sayur sampai kocok dan baby. Pilih kategori, lihat isinya.</p>
@@ -206,7 +224,7 @@
 		scroll-margin-top: var(--home-header);
 	}
 
-	/* Kepala: judul merek satu baris di kiri, kalimat + tautan menu di kanan. */
+	/* Judul dua baris di kiri, kalimat + tautan menu di kanan. */
 	.cats-head {
 		display: grid;
 		gap: 16px;
@@ -219,8 +237,57 @@
 		letter-spacing: -0.005em;
 		color: var(--color-ink);
 	}
+	.cats-title-line {
+		display: block;
+		font-size: min(1em, 7.1vw);
+		white-space: nowrap;
+	}
 	.cats-hot {
+		display: block;
+		margin-top: 0.16em;
 		color: var(--color-brand);
+	}
+	.cats-head h2 :global(.kl) {
+		filter: drop-shadow(0.025em 0.045em 0 color-mix(in srgb, var(--color-ink) 22%, transparent));
+	}
+	.cats-head h2 .cats-hot :global(.kl) {
+		position: relative;
+		padding-block: 0.16em 0.3em;
+		margin-block: -0.16em -0.3em;
+		-webkit-text-stroke: 0.035em #fffdf9;
+		paint-order: stroke fill;
+		filter: drop-shadow(0.014em 0.028em 0 #c12f80);
+		--shine-y: 39%;
+	}
+	.cats-hot :global(.kl[data-letter='A']) {
+		--shine-y: 33%;
+	}
+	.cats-hot :global(.kl[data-letter='d']) {
+		--shine-y: 24%;
+	}
+	.cats-hot :global(.kl)::after {
+		content: attr(data-letter);
+		position: absolute;
+		inset: 0;
+		padding: inherit;
+		color: #fffdf9;
+		-webkit-text-stroke: 0;
+		filter: url(#cats-letter-shine);
+		mask-image: radial-gradient(ellipse 75% 13% at 38% var(--shine-y), #000 35%, transparent 95%);
+		pointer-events: none;
+	}
+	@media (forced-colors: active) {
+		.cats-hot {
+			color: CanvasText;
+		}
+		.cats-head h2 :global(.kl),
+		.cats-head h2 .cats-hot :global(.kl) {
+			-webkit-text-stroke: 0;
+			filter: none;
+		}
+		.cats-hot :global(.kl)::after {
+			content: none;
+		}
 	}
 	.cats-aside p {
 		max-width: 20rem;
@@ -529,8 +596,6 @@
 			flex-direction: column;
 			height: var(--home-stage-height);
 			padding-block: var(--home-stage-pad);
-			/* Ruang napas dari section Paling Laris; tidak mengurangi tinggi section. */
-			margin-top: var(--home-stage-gap);
 		}
 		.cats-head {
 			flex-shrink: 0;

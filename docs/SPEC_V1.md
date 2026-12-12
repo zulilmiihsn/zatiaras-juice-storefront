@@ -48,7 +48,7 @@ media failure retain a readable static illustration without the long sticky trac
 This owner-requested scene supersedes the original hero-only sequence restriction.
 No ingredient, hygiene, nutrition or operational claims are inferred from the footage.
 05 Temukan Zatiaras (multi-city grouping), answering outlet proximity before the full
-pickup explanation. 06 Pesan Dulu. Tinggal Ambil. (3 steps + Pesan Sekarang).
+pickup explanation. 06 `Pesan dulu` / `Tinggal ambil` (3 steps + Pesan Sekarang).
 07 Pesan Rame-Rame (a secondary, outlet-aware group request; approval before payment).
 08 Closing Pesan Sekarang, followed by support and the shared footer.
 
@@ -68,31 +68,25 @@ balanced closing-CTA padding. Keep desktop product/category viewport fitting and
 map geometry. Static/no-JavaScript heroes do not retain an empty scrub track;
 short-screen hero height follows content to keep actions accessible.
 
-Homepage section 05 uses `OutletFinder`: a 100dvh map composition with a wavy top edge,
-a compact city panel and a bounded, centered outlet-card row without a large outer shelf.
-Fruit decorations and logo/photo placeholders are omitted. The row shows actual branch count,
-card selection, address, local hours, `Pesan Sekarang`, and verified-coordinate directions.
-The map is always visible; no map/list switch or separate list mode. Mobile uses a compact
-header and outlet select to keep all branches available.
-No invented branch imagery,
-distance, nearest ranking or live-open status. Measured frame/overlay bounds reserve camera space.
-Short clear areas omit redundant marker labels and overview controls. No outlet-detail disclosure appears on the homepage; branch pages
-own extended information. Verified coordinates enable the direct directions link.
-Unverified-coordinate notices stay visible. Pin and label remain inside the map frame
-when resizing; page scrolling remains available over the map.
-Very short viewports below 520px, large text zoom and no-JavaScript links may grow the
-section to preserve readable, accessible content rather than clipping information.
-Preview selection does not change the cart or
-remembered outlet. Remembered context precedes the explicitly labeled IP city
-suggestion. The order link passes the validated outlet via `/menu?outlet=...`; the menu
+Homepage section 05 uses `OutletFinder`: “Mampir ke outlet” with a city selector
+and a vertical card list beside a rounded brand-map panel on desktop. On mobile,
+the list and map stack without a viewport height cap. Cards use the official cup mark
+instead of unverified branch photos, and show safe addresses, hours, real branch counts,
+detail links, and `Pesan Sekarang` where enabled. Verified coordinates enable direct
+directions; other branches show a clearly labeled city overview. No fabricated
+distances, nearest rankings, or live-open status. The map has no list/map toggle.
+The homepage finder uses manual city selection and restores a remembered outlet when
+available. It has no IP suggestion, browser location button, or separate map footer.
+Preview selection does not change the cart or remembered outlet. The order link passes
+the validated outlet via `/menu?outlet=...`; the menu
 owns applying this intent through its existing outlet-change handler. A populated cart
 requires confirmation and revalidation before changing outlet. Every viewport loads the map lazily near the section. Outlet navigation
 works without map/network/WebGL and no-JavaScript
 visitors receive direct links to all outlets. Missing branch coordinates resolve
 to a clearly labeled city overview, never a fake branch pin or distance.
 Map starts north-up with pitch fixed to zero, without a mode toggle. Source geography
-uses the Zatiaras Magenta 2D style: blush land, muted plum water, magenta arterial roads,
-and quieter rose local detail. Floating controls use cream/ink with a magenta CTA.
+uses the Zatiaras Cream 2D style: Fruit Cream land, gray-green water, taupe arterial roads,
+and quieter warm-neutral local detail. Floating controls use cream and ink; the pin and CTA use logo pink.
 Buildings fade in only on closer zoom; label density follows zoom level.
 Selected outlet labels gain an ink surface and `Outlet pilihan` caption. No extrusion
 layers or decorative building textures.

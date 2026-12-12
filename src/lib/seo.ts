@@ -7,11 +7,10 @@ export function canonical(path: string): string {
 	return `${SITE_URL}${path}`;
 }
 
-// Wrap a JSON-LD payload in its script tag. The closing tag is split so the
-// literal `</script>` never appears inside .svelte <script> blocks — HTML
-// treats `</script>` as the block terminator even inside JS strings.
+// Wrap a JSON-LD payload in its script tag and neutralize `<` so untrusted strings
+// can never break out of `<script>` inside HTML.
 export function jsonLdTag(json: string): string {
-	return `<script type="application/ld+json">${json}</` + 'script>';
+	return `<script type="application/ld+json">${json.replace(/</g, '\\u003c')}</` + 'script>';
 }
 
 export function orgJsonLd(): string {
@@ -34,7 +33,7 @@ export function localBusinessJsonLd(args: {
 	return JSON.stringify({
 		'@context': 'https://schema.org',
 		'@type': 'JuiceBar',
-		name: `Zatiaras Juice ${args.name}`,
+		name: args.name.startsWith(SITE_NAME) ? args.name : `${SITE_NAME} ${args.name}`,
 		url: args.url,
 		address: {
 			'@type': 'PostalAddress',

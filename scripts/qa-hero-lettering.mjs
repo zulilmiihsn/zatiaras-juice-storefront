@@ -138,7 +138,8 @@ export async function checkHeroMedia(page) {
 		});
 		await page.evaluate(() => {
 			const track = document.querySelector('.hero-scrub');
-			window.scrollTo({ top: (track.offsetHeight - innerHeight) * 0.2, behavior: 'instant' });
+			// Past the headline fade, but still before the video starts at progress 0.3.
+			window.scrollTo({ top: (track.offsetHeight - innerHeight) * 0.25, behavior: 'instant' });
 		});
 		await page.waitForFunction(() =>
 			Number(getComputedStyle(document.querySelector('h1 [data-s-base]')).opacity) < 0.8

@@ -13,12 +13,21 @@ describe('public outlet map truth', () => {
 		const outlet = { ...OUTLETS[0], coordinates: undefined, verified: true };
 		expect(outletMapPoint(outlet)).toBeNull();
 		expect(cityMapView('unknown')).toBeUndefined();
-		expect(OUTLETS.filter((item) => outletMapPoint(item))).toHaveLength(1);
+		expect(OUTLETS.filter((item) => outletMapPoint(item))).toHaveLength(4);
 	});
 	it('requires verified coordinates with provenance and valid bounds', () => {
 		const outlet = OUTLETS[0];
 		const coordinates = outlet.coordinates!;
 		expect(outletMapPoint(outlet)).toEqual([117.137484375, -0.4762375]);
+		expect(outletMapPoint(OUTLETS.find((o) => o.id === 'wahid-hasyim')!)).toEqual([
+			117.1501141, -0.4616335
+		]);
+		expect(outletMapPoint(OUTLETS.find((o) => o.id === 'merah-delima')!)).toEqual([
+			117.4966209, 2.1454542
+		]);
+		expect(outletMapPoint(OUTLETS.find((o) => o.id === 'kutilang')!)).toEqual([
+			116.8885731, -1.2430708
+		]);
 		for (const patch of [
 			{ verified: false },
 			{ source: '' },

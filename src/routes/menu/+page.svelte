@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import { CATEGORIES, MENU, MENU_VERIFIED, type PublicMenuItem } from '$lib/data/menu';
+	import { MENU_VERIFIED, type PublicMenuItem } from '$lib/data/menu';
+	import { posImagePath } from '$lib/core/live-menu';
+	import { filterMenuSections, menuSections } from '$lib/core/menu-sections';
 	import { liveMenu } from '$lib/stores/live-menu.svelte';
 	import { canonical, breadcrumbJsonLd, jsonLdTag } from '$lib/seo';
 	import { track } from '$lib/analytics/events';
@@ -13,9 +15,8 @@
 	import { optionSummary, type ItemOptions } from '$lib/core/options';
 	import type { OutletId } from '$lib/core/contracts';
 	import { revalidateForOutlet, type RevalidationResult } from '$lib/stores/cart-logic';
-	import { scrollStagger } from '$lib/motion/scroll';
-	import { KERN_MAP } from '$lib/kern';
-	import zcup from '$lib/assets/brand/ZJ_CUP_STANDALONE.svg';
+	import ProductThumb from '$lib/components/ProductThumb.svelte';
+	import { flavourFor } from '$lib/data/flavours';
 
 	const title = 'Menu Zatiaras Juice | Samarinda · Berau · Balikpapan';
 	const desc =
@@ -27,16 +28,55 @@
 	$effect(() => {
 		void liveMenu.ensure(activeOutlet);
 	});
+	$effect(() => {
+		if (pendingOutletId) void liveMenu.ensure(pendingOutletId);
+	});
 	let selectorOpen = $state(false);
 	let pendingOutletId = $state<OutletId | null>(null);
+	let searchQuery = $state('');
+	let availableOnly = $state(false);
 	let toastMessage = $state<string | null>(null);
 	let toastTimeout: ReturnType<typeof setTimeout> | undefined;
 
 	// Filter kategori lewat ?kategori= (tautan dari beranda "Jus Apa Aja Ada"); slug tak dikenal = semua.
+	const outletCatalog = $derived(liveMenu.catalogFor(activeOutlet));
+	const outletSections = $derived(menuSections(outletCatalog));
 	const category = $derived(
-		CATEGORIES.find((entry) => entry.slug === page.url.searchParams.get('kategori'))
+		outletSections.find((entry) => entry.slug === page.url.searchParams.get('kategori'))
 	);
-	const visibleMenu = $derived(category ? MENU.filter((m) => m.category === category.slug) : MENU);
+	const query = $derived(searchQuery.trim());
+	const stockFilterOn = $derived(outletCatalog !== undefined && availableOnly);
+	const sections = $derived(
+		filterMenuSections(outletSections, {
+			category: category?.slug,
+			query,
+			availableOnly: stockFilterOn
+		})
+	);
+	const totalMenus = $derived(
+		outletSections.reduce((count, section) => count + section.items.length, 0)
+	);
+	const visibleMenus = $derived(
+		sections.reduce((count, section) => count + section.items.length, 0)
+	);
+	const menuLoading = $derived(outletCatalog === undefined && liveMenu.isLoading(activeOutlet));
+
+	function resetMenuFilters(): void {
+		searchQuery = '';
+		availableOnly = false;
+	}
+
+	function menuHref(slug = ''): string {
+		return `/menu?outlet=${encodeURIComponent(activeOutlet)}${slug ? `&kategori=${encodeURIComponent(slug)}` : ''}`;
+	}
+	const qtyBySlug = $derived.by(() => {
+		const counts: Record<string, number> = {};
+		if (cart.outletId !== activeOutlet) return counts;
+		for (const line of cart.lines) {
+			counts[line.menuItemId] = (counts[line.menuItemId] ?? 0) + line.qty;
+		}
+		return counts;
+	});
 
 	const activeOutletInfo = $derived(getOutlet(activeOutlet));
 	const emptyRevalidation: RevalidationResult = {
@@ -46,7 +86,9 @@
 		unchanged: []
 	};
 	const outletPreview = $derived(
-		pendingOutletId ? revalidateForOutlet(cart.lines, pendingOutletId) : emptyRevalidation
+		pendingOutletId
+			? revalidateForOutlet(cart.lines, pendingOutletId, liveMenu.resolverFor(pendingOutletId))
+			: emptyRevalidation
 	);
 
 	// Saran kota just-in-time (hint di dalam selector, bukan interupsi global).
@@ -102,7 +144,10 @@
 		if (!pendingOutletId) return;
 		const targetOutlet = pendingOutletId;
 		track('cart_revalidation_started', { from: cart.outletId, to: targetOutlet });
-		const result = cart.switchOutletWithRevalidation(targetOutlet);
+		const result = cart.switchOutletWithRevalidation(
+			targetOutlet,
+			liveMenu.resolverFor(targetOutlet)
+		);
 		track('cart_revalidation_completed', {
 			to: targetOutlet,
 			kept: result.lines.length,
@@ -173,42 +218,16 @@
 		])
 	);
 
-	function getStatusBadge(status: string) {
-		if (!liveMenu.verified(activeOutlet)) {
-			return {
-				label: 'Cek di outlet',
-				class: 'border-neutral-200 bg-neutral-50 text-neutral-600'
-			};
-		}
-		switch (status) {
-			case 'AVAILABLE':
-				return { label: 'Tersedia', class: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
-			case 'LIMITED':
-				return { label: 'Stok Terbatas', class: 'bg-amber-50 text-amber-700 border-amber-200' };
-			case 'SOLD_OUT':
-			default:
-				return { label: 'Habis Hari Ini', class: 'bg-rose-50 text-rose-700 border-rose-200' };
-		}
-	}
-
-	function getProductBg(slug: string) {
-		if (slug.includes('alpukat')) return 'bg-lime-50/70 border-lime-100';
-		if (slug.includes('mangga')) return 'bg-amber-50/70 border-amber-100';
-		if (slug.includes('naga')) return 'bg-pink-50/70 border-pink-100';
-		return 'bg-cream border-black/5';
+	// Hanya keadaan yang perlu diperhatikan pelanggan yang diberi label; menu tersedia tidak diberi badge.
+	function getStatusBadge(status: string): { label: string; class: string } | null {
+		if (!liveMenu.verified(activeOutlet)) return null;
+		if (status === 'LIMITED')
+			return { label: 'Sisa sedikit', class: 'bg-amber-50 text-amber-800 border-amber-200' };
+		if (status === 'SOLD_OUT')
+			return { label: 'Habis', class: 'bg-rose-50 text-rose-700 border-rose-200' };
+		return null;
 	}
 </script>
-
-{#snippet kerned(text: string)}
-	{#each text.split(' ') as word, wi}
-		{#if wi > 0}{' '}{/if}<span class="whitespace-nowrap" aria-hidden="true"
-			>{#each [...word] as ch}<span
-					class="inline-block"
-					style:transform={`translateY(${KERN_MAP[ch] ?? 0}em)`}>{ch}</span
-				>{/each}</span
-		>
-	{/each}
-{/snippet}
 
 <svelte:head>
 	<title>{title}</title>
@@ -220,56 +239,69 @@
 <!-- TOAST ALERT -->
 {#if toastMessage}
 	<div
-		class="fixed top-20 right-4 z-50 flex items-center gap-2.5 rounded-2xl border border-white/10 bg-ink px-4 py-3 text-xs font-bold text-white shadow-2xl transition-all"
+		class="fixed right-4 left-4 z-50 mx-auto flex max-w-sm items-center justify-center gap-2.5 rounded-2xl border border-white/10 bg-ink px-4 py-3 text-xs font-bold text-white shadow-2xl transition-all sm:left-auto sm:mx-0 sm:justify-start {cart.count >
+		0
+			? 'bottom-[calc(5.25rem+env(safe-area-inset-bottom))]'
+			: 'bottom-[calc(1rem+env(safe-area-inset-bottom))]'}"
 		role="alert"
 	>
-		<span class="h-2 w-2 animate-pulse rounded-full bg-brand"></span>
+		<span class="h-2 w-2 rounded-full bg-brand"></span>
 		<span>{toastMessage}</span>
 	</div>
 {/if}
 
-<div class="bg-cream py-8 sm:py-14">
+<div class="commerce-canvas min-h-[100dvh] py-8 sm:py-12 {cart.count > 0 ? 'pb-32 sm:pb-28' : ''}">
 	<div class="mx-auto max-w-6xl px-4 sm:px-6">
 		<!-- HEADER SECTION -->
-		<div
-			class="flex flex-col justify-between gap-6 border-b border-black/[0.06] pb-8 md:flex-row md:items-end"
+		<header
+			class="flex flex-col gap-5 border-b border-ink/[0.08] pb-6 md:flex-row md:items-end md:justify-between"
 		>
 			<div>
-				<div
-					class="inline-flex items-center gap-2 rounded-full border border-black/[0.08] bg-white px-3.5 py-1 text-xs font-bold tracking-wider text-ink/80 uppercase shadow-xs"
-				>
-					<span class="h-2 w-2 rounded-full bg-brand"></span>
-					MENU RESMI 3 KOTA
-				</div>
 				<h1
-					class="mt-3 font-display text-4xl leading-tight font-extrabold text-ink sm:text-5xl"
-					aria-label="Menu Zatiaras Juice"
+					class="font-editorial text-4xl leading-[0.98] font-extrabold text-ink sm:text-5xl lg:text-[3.5rem]"
 				>
-					{@render kerned('Menu Jus Segar')}
+					Pilih jus segar <span class="text-brand">hari ini</span>
 				</h1>
-				<div class="cup-lip-bar mt-3.5 w-14"></div>
-				<p class="mt-3 max-w-lg text-sm text-neutral-600 sm:text-base">
-					Pilih outlet pickup terdekat. Seluruh pesanan diracik langsung dari buah segar berkualitas
-					saat pesanan terverifikasi.
-				</p>
 			</div>
 
-			<!-- OUTLET SWITCHER: modal kota/outlet -->
-			<div class="shrink-0 rounded-2xl border border-black/[0.08] bg-white p-3 shadow-xs">
-				<p class="px-1 text-[11px] font-bold tracking-wider text-neutral-500 uppercase">
-					Outlet pickup · {activeOutletInfo?.city ?? ''}
-				</p>
-				<button
-					type="button"
-					onclick={() => (selectorOpen = true)}
-					class="mt-1.5 flex w-full items-center justify-between gap-3 rounded-xl bg-neutral-50 px-3 py-2.5 text-left text-sm font-bold text-ink hover:bg-neutral-100"
-					aria-haspopup="dialog"
+			<!-- OUTLET SWITCHER: satu tombol, buka pilihan kota/outlet -->
+			<button
+				type="button"
+				onclick={() => (selectorOpen = true)}
+				class="tap-scale flex min-h-14 w-full items-center gap-3 rounded-2xl border border-ink/[0.09] bg-white px-3.5 py-2.5 text-left transition hover:border-ink/25 md:w-auto md:min-w-[20.5rem]"
+				aria-haspopup="dialog"
+			>
+				<span
+					class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-berry"
+					aria-hidden="true"
 				>
-					<span>Zatiaras {activeOutletInfo?.name ?? activeOutlet}</span>
-					<span class="text-xs font-semibold text-brand">Ganti →</span>
-				</button>
-			</div>
-		</div>
+					<svg
+						viewBox="0 0 24 24"
+						class="h-[18px] w-[18px]"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z" /><circle
+							cx="12"
+							cy="10"
+							r="2.5"
+						/></svg
+					>
+				</span>
+				<span class="min-w-0 flex-1">
+					<span class="block text-[11px] font-bold tracking-[0.04em] text-muted uppercase"
+						>Ambil di outlet</span
+					>
+					<span class="block truncate text-sm leading-tight font-bold text-ink sm:text-base"
+						>{activeOutletInfo?.name ?? activeOutlet}, {activeOutletInfo?.city ?? ''}</span
+					>
+				</span>
+				<span
+					class="shrink-0 rounded-full bg-ink px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-ink/90"
+					>Ganti</span
+				>
+			</button>
+		</header>
 
 		<OutletSelector
 			open={selectorOpen}
@@ -287,240 +319,378 @@
 				fromOutletId={cart.outletId}
 				toOutletId={pendingOutletId}
 				preview={outletPreview}
+				verified={MENU_VERIFIED && liveMenu.verified(pendingOutletId)}
 				onconfirm={confirmOutletSwitch}
 				oncancel={() => (pendingOutletId = null)}
 			/>
 		{/if}
 
-		<!-- OPERATIONAL NOTICE -->
-		<div
-			class="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-black/5 bg-white p-4 text-xs font-medium text-neutral-600 sm:text-sm"
-		>
-			<div class="flex items-center gap-2">
+		{#if (!MENU_VERIFIED || !liveMenu.verified(activeOutlet)) && !liveMenu.isLoading(activeOutlet)}
+			<div
+				class="mt-6 flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm leading-relaxed text-ink"
+				role="status"
+			>
 				<svg
-					class="h-4 w-4 text-brand"
+					class="mt-0.5 h-5 w-5 shrink-0 text-amber-700"
 					viewBox="0 0 24 24"
 					fill="none"
 					stroke="currentColor"
 					stroke-width="2"
 					stroke-linecap="round"
 					stroke-linejoin="round"
+					aria-hidden="true"
 				>
 					<circle cx="12" cy="12" r="10" />
-					<line x1="12" y1="8" x2="12" y2="12" />
-					<line x1="12" y1="16" x2="12.01" y2="16" />
+					<path d="M12 16v-4" />
+					<path d="M12 8h.01" />
 				</svg>
-				<span>
-					Menu untuk <strong class="text-ink"
-						>Zatiaras {activeOutletInfo?.name ?? activeOutlet}</strong
-					>.
-					{#if MENU_VERIFIED && liveMenu.verified(activeOutlet)}
-						Pesan di sini, bayar lewat QRIS.
-					{:else}
-						Harga dan ketersediaan dikonfirmasi sebelum order tersedia.
-					{/if}
-				</span>
+				<p>Pesan online di outlet ini belum bisa dipakai sekarang. Menu tetap bisa dilihat.</p>
 			</div>
-			{#if MENU_VERIFIED && liveMenu.verified(activeOutlet)}
-				<span class="rounded-md bg-neutral-100 px-2 py-1 text-[11px] font-semibold text-neutral-600"
-					>Data menu outlet terverifikasi</span
+		{/if}
+
+		<!-- FILTER BAR: kategori + pencarian instan -->
+		<div class="mt-6 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+			<nav
+				aria-label="Kategori menu"
+				class="-mx-4 flex [scrollbar-width:none] gap-2 overflow-x-auto [mask-image:linear-gradient(to_right,black_0,black_calc(100%-24px),transparent_100%)] px-4 pr-8 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:[mask-image:none] sm:px-0 sm:pr-0 [&::-webkit-scrollbar]:hidden"
+			>
+				{#each [{ slug: '', name: 'Semua' }, ...outletSections] as entry (entry.slug)}
+					{@const on = (category?.slug ?? '') === entry.slug}
+					<a
+						href={menuHref(entry.slug)}
+						aria-current={on ? 'page' : undefined}
+						class="tap-scale inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-bold whitespace-nowrap transition-colors {on
+							? 'bg-ink text-white'
+							: 'border border-ink/[0.1] bg-white text-ink hover:border-ink/30'}">{entry.name}</a
+					>
+				{/each}
+			</nav>
+
+			<div class="relative w-full lg:max-w-xs">
+				<label for="menu-search" class="sr-only">Cari menu</label>
+				<svg
+					class="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2.2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
 				>
+					<circle cx="11" cy="11" r="8" />
+					<path d="m21 21-4.3-4.3" />
+				</svg>
+				<input
+					id="menu-search"
+					type="search"
+					bind:value={searchQuery}
+					placeholder="Cari minuman atau camilan…"
+					class="min-h-11 w-full rounded-full border border-ink/[0.1] bg-white py-2 pr-10 pl-10 text-sm font-medium text-ink transition placeholder:text-muted/75 focus:border-ink/40 focus:outline-none"
+				/>
+				{#if searchQuery}
+					<button
+						type="button"
+						onclick={() => (searchQuery = '')}
+						class="tap-scale absolute top-1/2 right-2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-ink/[0.06] text-ink/70 hover:bg-ink/10 hover:text-ink"
+						aria-label="Hapus pencarian"
+					>
+						<svg
+							class="h-3.5 w-3.5"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2.5"
+							stroke-linecap="round"
+						>
+							<path d="M18 6 6 18M6 6l12 12" />
+						</svg>
+					</button>
+				{/if}
+			</div>
+		</div>
+
+		<div
+			class="mt-4 flex flex-wrap items-center justify-between gap-2 border-b border-ink/[0.08] pb-3"
+		>
+			<p class="text-sm text-muted" role="status">
+				{#if menuLoading}
+					Memuat menu outlet…
+				{:else if visibleMenus === totalMenus}
+					{totalMenus} menu
+				{:else}
+					{visibleMenus} dari {totalMenus} menu
+				{/if}
+			</p>
+			{#if outletCatalog !== undefined}
+				<button
+					type="button"
+					aria-pressed={stockFilterOn}
+					onclick={() => (availableOnly = !availableOnly)}
+					class="tap-scale inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-bold transition-colors sm:text-sm {stockFilterOn
+						? 'border-berry/35 bg-brand-soft text-berry'
+						: 'border-ink/[0.1] bg-white text-ink hover:border-ink/30'}"
+				>
+					<span
+						class="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-current"
+						aria-hidden="true"
+					>
+						{#if stockFilterOn}
+							<svg
+								viewBox="0 0 16 16"
+								class="h-3 w-3"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-linejoin="round"><path d="m4 8 2.5 2.5L12 5" /></svg
+							>
+						{/if}
+					</span>
+					Tersedia di outlet saja
+				</button>
 			{/if}
 		</div>
 
-		<!-- KATEGORI -->
-		<nav aria-label="Kategori menu" class="mt-6 flex flex-wrap gap-2">
-			<a
-				href="/menu"
-				aria-current={category ? undefined : 'page'}
-				class="inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold transition-colors {category
-					? 'border-black/10 bg-white text-ink hover:border-brand hover:text-brand'
-					: 'border-ink bg-ink text-white'}">Semua</a
-			>
-			{#each CATEGORIES as entry (entry.slug)}
-				<a
-					href={`/menu?kategori=${entry.slug}`}
-					aria-current={category?.slug === entry.slug ? 'page' : undefined}
-					class="inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold transition-colors {category?.slug ===
-					entry.slug
-						? 'border-ink bg-ink text-white'
-						: 'border-black/10 bg-white text-ink hover:border-brand hover:text-brand'}"
-					>{entry.name}</a
-				>
-			{/each}
-		</nav>
-
-		<!-- MENU GRID -->
-		<div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-			{#each visibleMenu as item}
-				{@const status = liveMenu.availabilityFor(item, activeOutlet)}
-				{@const badge = getStatusBadge(status)}
-				{@const isSoldOut = liveMenu.verified(activeOutlet) && status === 'SOLD_OUT'}
-
-				<div
-					class="group flex flex-col justify-between overflow-hidden rounded-3xl border border-black/10 bg-white shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-xl"
-				>
+		<!-- DAFTAR MENU: dikelompokkan per kategori -->
+		{#each sections as section (section.slug)}
+			<section class="mt-9 sm:mt-12" aria-labelledby={`kat-${section.slug}`}>
+				<div class="mb-4 flex flex-wrap items-baseline justify-between gap-2 sm:mb-5">
 					<div>
-						<!-- IMAGE CONTAINER -->
-						<div
-							class="relative flex items-center justify-center p-8 {getProductBg(
-								item.slug
-							)} border-b"
-						>
-							{#if item.hero}
-								<span
-									class="absolute top-4 left-4 rounded-full bg-brand px-3 py-1 text-[11px] font-bold tracking-wider text-white shadow-sm"
-								>
-									ANDALAN
-								</span>
-							{/if}
-
-							<span
-								class="absolute top-4 right-4 rounded-full border px-2.5 py-0.5 text-[10px] font-bold tracking-wide {badge.class}"
+						<div class="flex items-center gap-2.5">
+							<h2
+								id={`kat-${section.slug}`}
+								class="font-editorial text-2xl leading-none font-extrabold text-ink sm:text-3xl"
 							>
-								{badge.label}
-							</span>
-
-							<a href={`/menu/${item.slug}`} class="block" aria-label={`Detail ${item.name}`}>
-								<img
-									src={zcup}
-									alt=""
-									aria-hidden="true"
-									class="h-44 w-auto drop-shadow-md transition duration-300 group-hover:scale-105 {isSoldOut
-										? 'opacity-60 grayscale'
-										: ''}"
-									loading="lazy"
-								/>
-							</a>
+								{section.name}
+							</h2>
+							<span class="rounded-full bg-ink/[0.06] px-2.5 py-1 text-xs font-bold text-muted"
+								>{section.items.length} menu</span
+							>
 						</div>
-
-						<!-- CARD CONTENT -->
-						<div class="p-5">
-							<a href={`/menu/${item.slug}`} class="block hover:text-brand">
-								<h2 class="font-display text-2xl leading-tight" aria-label={item.name}>
-									{@render kerned(item.name)}
-								</h2>
-							</a>
-							<p class="mt-2 line-clamp-2 text-xs leading-relaxed text-neutral-600">
-								{item.description}
-							</p>
-						</div>
+						{#if section.blurb}
+							<p class="mt-1.5 text-sm text-muted">{section.blurb}</p>
+						{/if}
 					</div>
+				</div>
 
-					<!-- CARD FOOTER -->
-					<div class="border-t border-black/5 p-5 pt-3">
-						<div class="flex items-center justify-between gap-3">
-							<div class="min-w-0">
-								<span class="text-[11px] font-semibold tracking-wide text-neutral-500 uppercase"
-									>Harga</span
+				<ul class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
+					{#each section.items as row (row.key)}
+						{#if row.website}
+							{@const item = row.website}
+							{@const status = liveMenu.availabilityFor(item, activeOutlet)}
+							{@const badge = getStatusBadge(status)}
+							{@const isSoldOut = liveMenu.verified(activeOutlet) && status === 'SOLD_OUT'}
+							{@const canOrder = MENU_VERIFIED && liveMenu.verified(activeOutlet) && !isSoldOut}
+							{@const flavour = flavourFor(item.slug)}
+							{@const inCartQty = qtyBySlug[item.slug] ?? 0}
+							<li class="flex min-w-0">
+								<article
+									class="group flex w-full gap-3.5 overflow-hidden rounded-[1.5rem] border border-ink/[0.08] bg-white p-2.5 transition duration-300 hover:border-ink/20 motion-reduce:transition-none sm:flex-col sm:gap-0 sm:p-3 sm:hover:-translate-y-0.5 motion-reduce:sm:hover:translate-y-0"
 								>
-								<p class="text-sm font-bold text-ink sm:text-lg">
-									{MENU_VERIFIED
-										? `Rp${liveMenu.priceFor(item, activeOutlet).toLocaleString('id-ID')}`
-										: 'Belum dikonfirmasi'}
-								</p>
-							</div>
-
-							{#if isSoldOut}
-								<button
-									disabled
-									class="cursor-not-allowed rounded-full bg-neutral-100 px-4 py-2.5 text-xs font-bold text-neutral-400"
-								>
-									Habis
-								</button>
-							{:else if !MENU_VERIFIED || !liveMenu.verified(activeOutlet)}
-								<a
-									href={`/menu/${item.slug}`}
-									class="tap-scale rounded-full border border-black/15 bg-white px-3 py-2.5 text-xs font-bold text-ink transition hover:border-brand/40 hover:text-brand"
-								>
-									Lihat detail
-								</a>
-							{:else}
-								<div class="flex items-center gap-2">
+									<!-- FOTO di bidang warna lembut rasa buah -->
 									<a
 										href={`/menu/${item.slug}`}
-										class="tap-scale rounded-full border border-black/15 bg-white px-3 py-2 text-xs font-bold text-ink transition hover:bg-neutral-50"
+										class="relative block w-24 shrink-0 overflow-hidden rounded-[1.15rem] sm:w-auto"
+										style:background={`color-mix(in srgb, ${flavour.field}, white 48%)`}
 										aria-label={`Detail ${item.name}`}
+										tabindex="-1"
 									>
-										Detail
+										<ProductThumb
+											slug={item.slug}
+											imageSrc={posImagePath(row.pos?.imageKey)}
+											class="h-full min-h-24 bg-transparent! sm:aspect-[5/4] sm:h-auto"
+											dim={isSoldOut}
+										/>
+										{#if badge}
+											<span
+												class="absolute top-2 left-2 rounded-full border px-2 py-0.5 text-[11px] font-bold {badge.class}"
+											>
+												{badge.label}
+											</span>
+										{/if}
+										{#if inCartQty > 0}
+											<span
+												class="absolute top-2 right-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-brand px-1.5 text-[11px] font-extrabold text-white tabular-nums"
+												aria-label={`${inCartQty} di keranjang`}
+											>
+												{inCartQty}
+											</span>
+										{/if}
 									</a>
-									<button
-										onclick={() => quickAdd(item)}
-										class="tap-scale flex items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-xs font-bold text-white transition hover:bg-brand"
-										aria-label={`Tambah ${item.name} ke cart`}
-									>
-										<span>+ Order</span>
-									</button>
-								</div>
-							{/if}
-						</div>
-					</div>
-				</div>
-			{:else}
-				<p class="col-span-full rounded-3xl bg-brand-soft p-6 text-sm text-ink sm:text-base">
-					Menu {category?.name ?? 'ini'} sedang disiapkan.
-					<a
-						class="inline-flex min-h-11 items-center font-bold text-brand-dark underline"
-						href="/menu">Lihat semua menu</a
-					>
-				</p>
-			{/each}
-		</div>
 
-		<!-- BOTTOM CONTEXT INFO -->
-		<div class="mt-12 rounded-3xl border border-black/10 bg-white p-6 sm:p-8">
-			<div
-				use:scrollStagger={{ childSelector: ':scope > div', y: 25, stagger: 0.1 }}
-				class="grid gap-6 sm:grid-cols-3"
-			>
-				<div class="flex gap-3">
-					<div
-						class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-brand-soft font-bold text-brand"
+									<!-- NAMA, DESKRIPSI, HARGA, TOMBOL -->
+									<div
+										class="flex min-w-0 flex-1 flex-col gap-2 py-1 pr-1 sm:px-1.5 sm:pt-3.5 sm:pb-1"
+									>
+										<a href={`/menu/${item.slug}`} class="block min-w-0">
+											<h3
+												class="font-editorial text-lg leading-[1.08] font-bold text-ink transition-colors group-hover:text-berry sm:text-[1.22rem]"
+											>
+												{item.name}
+											</h3>
+											<p
+												class="mt-1 line-clamp-2 text-xs leading-relaxed text-muted sm:min-h-[2.4rem] sm:text-[13px]"
+											>
+												{item.description}
+											</p>
+										</a>
+										<div class="mt-auto flex items-center justify-between gap-2 pt-1">
+											<p class="text-[15px] font-extrabold text-ink tabular-nums sm:text-base">
+												{MENU_VERIFIED && liveMenu.verified(activeOutlet)
+													? `Rp${liveMenu.priceFor(item, activeOutlet).toLocaleString('id-ID')}`
+													: ''}
+											</p>
+											{#if canOrder}
+												<button
+													type="button"
+													onclick={() => quickAdd(item)}
+													class="tap-scale inline-flex min-h-10 shrink-0 items-center rounded-full bg-brand px-3.5 text-xs font-bold whitespace-nowrap text-white transition hover:bg-berry sm:min-h-11 sm:px-4 sm:text-sm"
+													aria-label={`Tambah ${item.name}`}
+												>
+													{inCartQty > 0 ? `+ Lagi` : '+ Tambah'}
+												</button>
+											{:else if isSoldOut}
+												<span class="text-xs font-bold text-ink/45">Habis</span>
+											{:else}
+												<a
+													href={`/menu/${item.slug}`}
+													class="tap-scale inline-flex min-h-10 shrink-0 items-center rounded-full border border-ink/12 px-3.5 text-xs font-bold text-ink transition hover:border-ink/35"
+												>
+													Detail
+												</a>
+											{/if}
+										</div>
+									</div>
+								</article>
+							</li>
+						{:else if row.pos}
+							<li class="flex min-w-0">
+								<article
+									class="flex w-full gap-3.5 overflow-hidden rounded-[1.5rem] border border-ink/[0.08] bg-white p-2.5 sm:flex-col sm:gap-0 sm:p-3"
+								>
+									<ProductThumb
+										slug=""
+										imageSrc={posImagePath(row.pos.imageKey)}
+										class="min-h-24 w-24 shrink-0 rounded-[1.15rem] sm:aspect-[5/4] sm:w-full"
+										dim={!row.pos.available}
+									/>
+									<div
+										class="flex min-w-0 flex-1 flex-col gap-2 py-1 pr-1 sm:px-1.5 sm:pt-3.5 sm:pb-1"
+									>
+										<h3
+											class="font-editorial text-lg leading-[1.08] font-bold text-ink sm:text-[1.22rem]"
+										>
+											{row.name}
+										</h3>
+										<div class="mt-auto pt-1">
+											<p class="text-[15px] font-extrabold text-ink tabular-nums sm:text-base">
+												Rp{row.pos.price.toLocaleString('id-ID')}
+											</p>
+											{#if row.pos.jumboPrice !== null}
+												<p class="text-xs text-muted">
+													Jumbo Rp{row.pos.jumboPrice.toLocaleString('id-ID')}
+												</p>
+											{/if}
+											<p class="mt-1 text-xs font-bold text-muted">
+												{row.pos.available ? 'Belum bisa dipesan online' : 'Habis'}
+											</p>
+										</div>
+									</div>
+								</article>
+							</li>
+						{/if}
+					{/each}
+				</ul>
+			</section>
+		{:else}
+			<div class="mt-8 rounded-[1.75rem] border border-ink/[0.08] bg-white p-8 text-center sm:p-10">
+				<p class="font-editorial text-xl font-bold text-ink">
+					{query
+						? `Tidak ada menu cocok untuk “${query}”`
+						: stockFilterOn
+							? 'Tidak ada menu tersedia di pilihan ini.'
+							: 'Menu sedang disiapkan.'}
+				</p>
+				<p class="mt-1.5 text-sm text-muted">
+					{query || stockFilterOn
+						? 'Coba kata kunci lain, ubah filter, atau lihat semua kategori.'
+						: 'Kembali ke daftar menu lengkap.'}
+				</p>
+				<div class="mt-5 flex flex-wrap justify-center gap-2">
+					{#if query || stockFilterOn}
+						<button
+							type="button"
+							onclick={resetMenuFilters}
+							class="tap-scale inline-flex min-h-11 items-center rounded-full bg-ink px-5 text-sm font-bold text-white"
+						>
+							Reset filter
+						</button>
+					{/if}
+					<a
+						class="tap-scale inline-flex min-h-11 items-center rounded-full border border-ink/15 bg-white px-5 text-sm font-bold text-ink hover:border-ink/35"
+						href={menuHref()}
+						onclick={resetMenuFilters}>Lihat semua menu</a
 					>
-						1
-					</div>
-					<div>
-						<h3 class="font-bold text-ink">Buahnya Berasa</h3>
-						<p class="mt-1 text-xs leading-relaxed text-neutral-600">
-							Tekstur kental dengan porsi buah asli tanpa perisa buatan.
-						</p>
-					</div>
-				</div>
-				<div class="flex gap-3">
-					<div
-						class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-brand-soft font-bold text-brand"
-					>
-						2
-					</div>
-					<div>
-						<h3 class="font-bold text-ink">Pilih waktu pickup</h3>
-						<p class="mt-1 text-xs leading-relaxed text-neutral-600">
-							Pilihan waktu mengikuti outlet yang kamu pilih dan dikonfirmasi kasir setelah
-							pembayaran masuk.
-						</p>
-					</div>
-				</div>
-				<div class="flex gap-3">
-					<div
-						class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-brand-soft font-bold text-brand"
-					>
-						3
-					</div>
-					<div>
-						<h3 class="font-bold text-ink">Guest Order Bebas Ribet</h3>
-						<p class="mt-1 text-xs leading-relaxed text-neutral-600">
-							Langsung pesan tanpa wajib install aplikasi atau registrasi password.
-						</p>
-					</div>
 				</div>
 			</div>
-		</div>
+		{/each}
 	</div>
 </div>
+
+{#if cart.count > 0}
+	<aside
+		class="pointer-events-none fixed right-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] left-0 z-30 px-4"
+		aria-label="Ringkasan keranjang"
+	>
+		<a
+			href="/cart"
+			class="tap-scale pointer-events-auto mx-auto flex max-w-md items-center justify-between gap-3 rounded-full bg-ink px-4 py-3 text-white shadow-2xl transition hover:bg-[#191216]"
+		>
+			<div class="flex min-w-0 items-center gap-3">
+				<span
+					class="flex h-8 min-w-8 shrink-0 items-center justify-center rounded-full bg-brand px-2 text-xs font-extrabold text-white tabular-nums"
+				>
+					{cart.count}
+				</span>
+				<div class="min-w-0 leading-tight">
+					<p class="truncate text-sm font-bold">Lihat keranjang</p>
+					<p class="truncate text-xs text-white/75">
+						Outlet {getOutlet(cart.outletId)?.name ?? cart.outletId}
+					</p>
+				</div>
+			</div>
+			<div class="flex shrink-0 items-center gap-2.5">
+				{#if MENU_VERIFIED && liveMenu.verified(cart.outletId)}
+					<span class="text-sm font-extrabold text-white tabular-nums">
+						Rp{cart.subtotal.toLocaleString('id-ID')}
+					</span>
+				{/if}
+				<span
+					class="flex h-8 w-8 items-center justify-center rounded-full bg-brand text-white"
+					aria-hidden="true"
+				>
+					<svg
+						class="h-4 w-4"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2.5"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+					>
+						<path d="M5 12h14M12 5l7 7-7 7" />
+					</svg>
+				</span>
+			</div>
+		</a>
+	</aside>
+{/if}
 
 <ItemOptionsSheet
 	item={sheetItem}
 	basePrice={sheetItem ? liveMenu.priceFor(sheetItem, activeOutlet) : 0}
+	jumboPrice={sheetItem ? liveMenu.jumboPriceFor(sheetItem, activeOutlet) : null}
 	onadd={addFromSheet}
 	onclose={() => (sheetItem = null)}
 />

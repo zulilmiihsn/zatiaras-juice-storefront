@@ -55,6 +55,16 @@ export type PriceResult =
 
 const fail = (error: PriceError): PriceResult => ({ ok: false, error });
 
+// Bersihkan karakter kontrol agar nama/catatan aman di log, struk POS, dan UI.
+function cleanText(raw: unknown, maxLen: number): string {
+	let out = '';
+	for (const ch of String(raw ?? '')) {
+		const code = ch.charCodeAt(0);
+		out += code < 32 || code === 127 ? ' ' : ch;
+	}
+	return out.replace(/\s+/g, ' ').trim().slice(0, maxLen);
+}
+
 // `live` = menu hidup dari POS untuk outlet ini. Bila ada, harga dan ketersediaan mengikuti POS
 // (menu yang tidak ada di POS, nonaktif, atau habis ditolak) dan pemesanan boleh dibuka tanpa
 // verifikasi manual. Tanpa `live`, perilaku lama berlaku.
@@ -64,9 +74,7 @@ export function priceOrder(req: OrderRequest, now: Date, live?: LiveMenu | null)
 	const outlet = getOutlet(String(req.outletId));
 	if (!outlet) return fail('outlet_invalid');
 	if (!canAcceptWebOrders(outlet)) return fail('outlet_paused');
-	const name = String(req.name ?? '')
-		.trim()
-		.slice(0, 40);
+	const name = cleanText(req.name, 40);
 	if (!name) return fail('name_required');
 	if (req.items.length === 0) return fail('cart_empty');
 	if (req.items.length > 30) return fail('bad_request');
@@ -76,6 +84,7 @@ export function priceOrder(req: OrderRequest, now: Date, live?: LiveMenu | null)
 	const items: OrderItem[] = [];
 	let total = 0;
 	for (const it of req.items) {
+		if (!it || typeof it !== 'object') return fail('bad_request');
 		const qty = it.qty;
 		if (!Number.isInteger(qty) || qty < 1 || qty > 20) return fail('bad_request');
 		const menu = getMenuItem(String(it.slug));
@@ -90,14 +99,13 @@ export function priceOrder(req: OrderRequest, now: Date, live?: LiveMenu | null)
 		if (!SIZES.includes(size) || !SWEETNESS.includes(sweet) || !ICE.includes(ice))
 			return fail('option_invalid');
 		if (size === 'JUMBO' && !jumboEligible(menu.category)) return fail('option_invalid');
+		if (size === 'JUMBO' && live && !pos?.jumboPrice) return fail('option_invalid');
 		const base = pos ? pos.price : priceFor(menu, outlet.id);
 		const unit = size === 'JUMBO' && pos?.jumboPrice ? pos.jumboPrice : unitPrice(base, size);
 		total += unit * qty;
 		items.push({ menuItemId: menu.slug, name: menu.name, qty, unitPrice: unit, size, sweet, ice });
 	}
-	const note = String(req.note ?? '')
-		.trim()
-		.slice(0, 120);
+	const note = cleanText(req.note, 120);
 	return {
 		ok: true,
 		items,
