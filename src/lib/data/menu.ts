@@ -47,7 +47,7 @@ const OPEN: OutletAvailabilityMap = {
 	juanda: 'AVAILABLE',
 	'slamet-riyadi': 'AVAILABLE',
 	'merah-delima': 'AVAILABLE',
-	'mt-haryono': 'AVAILABLE'
+	kutilang: 'AVAILABLE'
 };
 
 export const MENU: PublicMenuItem[] = [

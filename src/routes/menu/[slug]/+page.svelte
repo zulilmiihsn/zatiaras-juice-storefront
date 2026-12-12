@@ -28,7 +28,9 @@
 	let confirmOutletSwitch = $state(false);
 
 	const url = $derived(canonical(`/menu/${item.slug}`));
-	const avail = $derived(liveMenu.availabilityFor(item, outlet) === 'SOLD_OUT' ? 'OutOfStock' : 'InStock');
+	const avail = $derived(
+		liveMenu.availabilityFor(item, outlet) === 'SOLD_OUT' ? 'OutOfStock' : 'InStock'
+	);
 
 	const currentStatus = $derived(liveMenu.availabilityFor(item, outlet));
 	const isSoldOut = $derived(liveMenu.verified(outlet) && currentStatus === 'SOLD_OUT');
@@ -85,6 +87,7 @@
 		cart.setOutlet(outlet);
 		cart.add({
 			menuItemId: item.slug,
+			posProductId: liveMenu.productIdFor(item, outlet),
 			name: item.name,
 			price: unitPrice,
 			qty,

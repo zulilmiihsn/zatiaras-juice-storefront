@@ -76,7 +76,7 @@ describe('cart-logic', () => {
 				availability: 'SOLD_OUT' as const
 			}
 		];
-		const r = revalidateForOutlet(lines, 'mt-haryono');
+		const r = revalidateForOutlet(lines, 'kutilang');
 		expect(r.lines.length).toBe(1);
 		expect(r.removed.length).toBe(0);
 	});
@@ -88,7 +88,7 @@ describe('cart-logic', () => {
 				name: 'Jus Alpukat',
 				price: 22000,
 				qty: 1,
-				outletId: 'mt-haryono',
+				outletId: 'kutilang',
 				availability: 'AVAILABLE' as const
 			}
 		];
@@ -100,7 +100,7 @@ describe('cart-logic', () => {
 					name: 'X',
 					price: 1,
 					qty: 1,
-					outletId: 'mt-haryono',
+					outletId: 'kutilang',
 					availability: 'AVAILABLE' as const
 				}
 			],

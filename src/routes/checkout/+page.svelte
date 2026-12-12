@@ -8,6 +8,7 @@
 	import { outlet } from '$lib/stores/outlet.svelte';
 	import { validateCheckout } from '$lib/core/checkout';
 	import { checkoutGate } from '$lib/core/checkout-gate';
+	import type { OrderItem } from '$lib/core/contracts';
 	import { optionSummary } from '$lib/core/options';
 	import { lineKey } from '$lib/stores/cart-logic';
 	import { PICKUP_CHOICES, pickupText, rupiah, witaClock } from '$lib/core/whatsapp-order';
@@ -127,6 +128,7 @@
 					note,
 					items: cart.lines.map((l) => ({
 						slug: l.menuItemId,
+						posProductId: l.posProductId,
 						qty: l.qty,
 						size: l.size,
 						sweet: l.sweet,
@@ -135,20 +137,28 @@
 				})
 			});
 			if (!res.ok) {
-				const e = await res.json().catch(() => ({}));
+				const e = (await res.json().catch(() => null)) as { error?: string } | null;
 				sendError =
 					res.status === 429
 						? 'Terlalu banyak pesanan sekaligus. Coba lagi sebentar lagi.'
 						: res.status === 503
 							? 'Pemesanan online sedang tidak tersedia. Coba lagi sebentar atau pesan langsung di outlet.'
-							: e.error === 'item_sold_out'
+							: e?.error === 'item_sold_out'
 								? 'Ada item yang habis di outlet ini. Periksa keranjang.'
 								: 'Pesanan belum bisa dikirim. Periksa data lalu coba lagi.';
 				isSubmitting = false;
 				return;
 			}
 			// Pakai kode, harga, dan nominal QRIS dari server.
-			const s = await res.json();
+			const s = (await res.json()) as {
+				id: string;
+				total: number;
+				items: OrderItem[];
+				pickupNote: string;
+				uniqueCode: number;
+				payTotal: number;
+				expiresAt: number;
+			};
 			saveOrder({
 				...draft,
 				id: s.id,
@@ -255,8 +265,8 @@
 				<span class="eyebrow">Checkout sementara belum tersedia</span>
 				<h2 class="mt-2 font-display text-2xl font-bold text-ink">Pemesanan online belum aktif</h2>
 				<p class="mt-2 text-sm leading-relaxed text-neutral-600">
-					{#if gate.reason === 'no_whatsapp_number'}
-						Menu tetap bisa dijelajahi. Nomor WhatsApp pesanan outlet ini belum tersambung.
+					{#if gate.reason === 'no_qris'}
+						Menu tetap bisa dijelajahi. QRIS outlet ini belum tersedia.
 					{:else}
 						Menu tetap bisa dijelajahi. Checkout dibuka setelah harga dan ketersediaan outlet
 						terverifikasi.

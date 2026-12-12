@@ -6,7 +6,7 @@
 	import { goto } from '$app/navigation';
 	import { formatOutletHours, getOutlet } from '$lib/core/outlets';
 
-	const outlet = getOutlet('mt-haryono')!;
+	const outlet = getOutlet('kutilang')!;
 	const url = canonical('/balikpapan/mt-haryono');
 
 	const ldBusiness = jsonLdTag(
@@ -25,11 +25,11 @@
 			{ name: 'MT Haryono', url }
 		])
 	);
-	onMount(() => track('outlet_view', { outlet: 'mt-haryono', city: 'Balikpapan' }));
+	onMount(() => track('outlet_view', { outlet: 'kutilang', city: 'Balikpapan' }));
 
 	function orderHere() {
-		cart.setOutlet('mt-haryono');
-		track('outlet_selected', { outlet: 'mt-haryono', city: 'Balikpapan', source: 'outlet-page' });
+		cart.setOutlet('kutilang');
+		track('outlet_selected', { outlet: 'kutilang', city: 'Balikpapan', source: 'outlet-page' });
 		goto('/menu');
 	}
 </script>
@@ -70,10 +70,10 @@
 				Balikpapan, Kalimantan Timur
 			</p>
 			<p class="mt-3 text-sm leading-relaxed text-neutral-600">
-				<strong>Alamat:</strong> {outlet.address}.
-				{#if outlet.hours.startsWith('VERIFY')}Jam buka akan ditambahkan setelah dikonfirmasi.{:else}Jam operasional: {formatOutletHours(
-						outlet.hours
-					)}.{/if}
+				<strong>Alamat:</strong>
+				{outlet.address}.
+				{#if outlet.hours.startsWith('VERIFY')}Jam buka akan ditambahkan setelah dikonfirmasi.{:else}Jam
+					operasional: {formatOutletHours(outlet.hours)}.{/if}
 			</p>
 			<div class="mt-6 flex flex-wrap gap-3">
 				<button

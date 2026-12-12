@@ -137,6 +137,7 @@
 		cart.setOutlet(activeOutlet);
 		cart.add({
 			menuItemId: item.slug,
+			posProductId: liveMenu.productIdFor(item, activeOutlet),
 			name: item.name,
 			price: unit,
 			basePrice: liveMenu.priceFor(item, activeOutlet),

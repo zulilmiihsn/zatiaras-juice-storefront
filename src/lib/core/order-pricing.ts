@@ -23,6 +23,7 @@ import { menuKey, type LiveMenu } from './live-menu';
 
 export interface OrderRequestItem {
 	slug: string;
+	posProductId?: string;
 	qty: number;
 	size?: Size;
 	sweet?: Sweetness;
@@ -80,7 +81,19 @@ export function priceOrder(req: OrderRequest, now: Date, live?: LiveMenu | null)
 		if (!Number.isInteger(qty) || qty < 1 || qty > 20) return fail('bad_request');
 		const menu = getMenuItem(String(it.slug));
 		if (!menu) return fail('item_unknown');
-		const pos = live ? live.items.get(menuKey(menu.name)) : undefined;
+		if (
+			it.posProductId !== undefined &&
+			(typeof it.posProductId !== 'string' ||
+				!it.posProductId ||
+				it.posProductId !== it.posProductId.trim() ||
+				it.posProductId.length > 128)
+		)
+			return fail('bad_request');
+		const pos =
+			it.posProductId === undefined
+				? live?.items.get(menuKey(menu.name))
+				: live?.byId?.get(it.posProductId);
+		if (it.posProductId !== undefined && !pos) return fail('item_sold_out');
 		if (live) {
 			if (!pos || !pos.available) return fail('item_sold_out');
 		} else if (availabilityFor(menu, outlet.id) === 'SOLD_OUT') return fail('item_sold_out');
@@ -90,10 +103,20 @@ export function priceOrder(req: OrderRequest, now: Date, live?: LiveMenu | null)
 		if (!SIZES.includes(size) || !SWEETNESS.includes(sweet) || !ICE.includes(ice))
 			return fail('option_invalid');
 		if (size === 'JUMBO' && !jumboEligible(menu.category)) return fail('option_invalid');
+		if (size === 'JUMBO' && pos && !pos.jumboPrice) return fail('option_invalid');
 		const base = pos ? pos.price : priceFor(menu, outlet.id);
 		const unit = size === 'JUMBO' && pos?.jumboPrice ? pos.jumboPrice : unitPrice(base, size);
 		total += unit * qty;
-		items.push({ menuItemId: menu.slug, name: menu.name, qty, unitPrice: unit, size, sweet, ice });
+		items.push({
+			menuItemId: menu.slug,
+			...(pos?.id ? { posProductId: pos.id } : {}),
+			name: pos?.name ?? menu.name,
+			qty,
+			unitPrice: unit,
+			size,
+			sweet,
+			ice
+		});
 	}
 	const note = String(req.note ?? '')
 		.trim()

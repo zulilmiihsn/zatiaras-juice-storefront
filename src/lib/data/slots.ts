@@ -15,8 +15,8 @@ export const SLOTS: Slot[] = [
 	{ id: 'slamet-1jam', outletId: 'slamet-riyadi', label: '+1 jam' },
 	{ id: 'merah-delima-sekarang', outletId: 'merah-delima', label: 'Secepatnya (±20 mnt)' },
 	{ id: 'merah-delima-1jam', outletId: 'merah-delima', label: '+1 jam' },
-	{ id: 'mt-haryono-sekarang', outletId: 'mt-haryono', label: 'Secepatnya (±20 mnt)' },
-	{ id: 'mt-haryono-1jam', outletId: 'mt-haryono', label: '+1 jam' }
+	{ id: 'mt-haryono-sekarang', outletId: 'kutilang', label: 'Secepatnya (±20 mnt)' },
+	{ id: 'mt-haryono-1jam', outletId: 'kutilang', label: '+1 jam' }
 ];
 
 export function slotsFor(outletId: string): Slot[] {

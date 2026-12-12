@@ -22,7 +22,14 @@ const OUTLET_KEY = 'z-cart-outlet';
 function loadLines(): Line[] {
 	if (!browser) return [];
 	try {
-		return JSON.parse(localStorage.getItem(CART_KEY) ?? '[]');
+		const saved: Line[] = JSON.parse(localStorage.getItem(CART_KEY) ?? '[]');
+		return Array.isArray(saved)
+			? saved.map((line) =>
+					line.outletId === 'mt-haryono'
+						? { ...line, outletId: 'kutilang', posProductId: undefined }
+						: line
+				)
+			: [];
 	} catch {
 		return [];
 	}
@@ -32,6 +39,7 @@ function loadOutlet(): string {
 	if (!browser) return 'juanda';
 	try {
 		const v = localStorage.getItem(OUTLET_KEY) ?? localStorage.getItem('z-last-outlet') ?? 'juanda';
+		if (v === 'mt-haryono') return 'kutilang';
 		return isValidOutletId(v) ? v : 'juanda';
 	} catch {
 		return 'juanda';

@@ -19,6 +19,7 @@ export const GET: RequestHandler = async ({ url, platform }) => {
 		const pos = live.items.get(menuKey(menu.name));
 		return {
 			slug: menu.slug,
+			posProductId: pos?.id,
 			available: Boolean(pos?.available),
 			price: pos?.price ?? null,
 			jumboPrice: pos?.jumboPrice ?? null
