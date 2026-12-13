@@ -3,6 +3,7 @@
 	import { cart } from '$lib/stores/cart.svelte';
 	import { MENU_VERIFIED } from '$lib/data/menu';
 	import { liveMenu } from '$lib/stores/live-menu.svelte';
+	import { posImagePath } from '$lib/core/live-menu';
 	import { canAcceptWebOrders, isValidOutletId, getOutlet } from '$lib/core/outlets';
 	import OutletSelector from '$lib/components/OutletSelector.svelte';
 	import CartRevalidationDialog from '$lib/components/CartRevalidationDialog.svelte';
@@ -29,7 +30,7 @@
 	const cartOutletName = $derived(cartOutlet?.name ?? cart.outletId);
 
 	$effect(() => {
-		void liveMenu.ensure(cart.outletId);
+		void liveMenu.ensure(cart.outletId, page.url.searchParams.get('refresh') === '1');
 	});
 	let selectorOpen = $state(false);
 	let pendingOutletId = $state<OutletId | null>(null);
@@ -46,6 +47,14 @@
 		pendingOutletId
 			? revalidateForOutlet(cart.lines, pendingOutletId, liveMenu.resolverFor(pendingOutletId))
 			: emptyRevalidation
+	);
+	const currentPreview = $derived(
+		cartOutlet && liveMenu.verified(cartOutlet.id)
+			? revalidateForOutlet(cart.lines, cartOutlet.id, liveMenu.resolverFor(cartOutlet.id))
+			: emptyRevalidation
+	);
+	const needsConfirmation = $derived(
+		currentPreview.removed.length > 0 || currentPreview.priceChanged.length > 0
 	);
 
 	const ldCrumb = jsonLdTag(
@@ -67,7 +76,7 @@
 			outletOpen: ((o) => (o ? canAcceptWebOrders(o) : false))(getOutlet(cart.outletId)),
 			menuVerified: MENU_VERIFIED,
 			availabilityVerified: liveMenu.verified(cart.outletId),
-			hasQris: hasQrisOrSim(getOutlet(cart.outletId)?.qrisImage, Boolean(page.data.qrisSim))
+			hasQris: page.data.qrisGateway || hasQrisOrSim(undefined, page.data.qrisSim)
 		})
 	);
 
@@ -93,6 +102,11 @@
 	function confirmOutletSwitch(): void {
 		if (!pendingOutletId) return;
 		const target = pendingOutletId;
+		if (target === cart.outletId) {
+			cart.switchOutletWithRevalidation(target, liveMenu.resolverFor(target));
+			pendingOutletId = null;
+			return;
+		}
 		track('cart_revalidation_started', { from: cart.outletId, to: target });
 		const result = cart.switchOutletWithRevalidation(target, liveMenu.resolverFor(target));
 		track('cart_revalidation_completed', {
@@ -229,7 +243,16 @@
 										class="h-20 w-20 shrink-0 overflow-hidden rounded-2xl"
 										style:background={`color-mix(in srgb, ${flavour.field}, white 48%)`}
 									>
-										<ProductThumb slug={line.menuItemId} class="h-full w-full bg-transparent!" />
+										<ProductThumb
+											slug={line.menuItemId}
+											imageSrc={posImagePath(
+												cartOutlet &&
+													liveMenu
+														.catalogFor(cartOutlet.id)
+														?.find((product) => product.id === line.posProductId)?.imageKey
+											)}
+											class="h-full w-full bg-transparent!"
+										/>
 									</div>
 
 									<div class="min-w-0">
@@ -339,7 +362,28 @@
 						{/if}
 
 						<div class="mt-6 flex flex-col gap-2.5">
-							{#if gate.open}
+							{#if liveMenu.isLoading(cart.outletId)}
+								<p role="status" class="text-sm text-muted">Memeriksa harga dan ketersediaan…</p>
+							{:else if liveMenu.refreshFailedFor(cart.outletId)}
+								<p role="status" class="text-sm text-muted">
+									Harga terbaru belum bisa dimuat. Coba lagi sebentar.
+								</p>
+								<button
+									type="button"
+									class="tap-scale min-h-13 w-full rounded-full bg-brand px-7 text-sm font-bold text-white transition hover:bg-berry"
+									onclick={() => liveMenu.ensure(cart.outletId, true)}>Periksa ulang menu</button
+								>
+							{:else if needsConfirmation && cartOutlet}
+								<p role="status" class="text-sm text-muted">
+									Harga atau ketersediaan produk berubah.
+								</p>
+								<button
+									type="button"
+									class="tap-scale min-h-13 w-full rounded-full bg-brand px-7 text-sm font-bold text-white transition hover:bg-berry"
+									onclick={() => (pendingOutletId = cartOutlet?.id ?? null)}
+									>Periksa perubahan</button
+								>
+							{:else if gate.open}
 								<a
 									href="/checkout"
 									class="tap-scale flex min-h-13 w-full items-center justify-center gap-2 rounded-full bg-brand px-7 text-sm font-bold text-white transition hover:bg-berry sm:text-base"

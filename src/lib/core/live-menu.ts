@@ -14,6 +14,11 @@ export interface PosCatalogItem extends PosMenuItem {
 	imageKey?: string;
 }
 
+/** ID lokal keranjang untuk produk POS tanpa slug editorial. */
+export function posLineId(productId: string): string {
+	return `pos:${encodeURIComponent(productId)}`;
+}
+
 export const isPosImageKey = (value: unknown): value is string =>
 	typeof value === 'string' && /^produk\/[a-z0-9_-]+\/[0-9a-f-]+\.(?:jpg|png|webp)$/i.test(value);
 

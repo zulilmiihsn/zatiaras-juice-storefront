@@ -2,19 +2,36 @@
 import { describe, expect, it, vi } from 'vitest';
 import { GET as getMenu } from '../../routes/api/menu/+server';
 import { POST as postOrder } from '../../routes/api/orders/+server';
+import { POST as webhook } from '../../routes/api/payment/webhook/+server';
 import { GET as getPosOrders } from '../../routes/api/pos/orders/+server';
 import { POST as postPosState } from '../../routes/api/pos/orders/[id]/state/+server';
 import { clearMenuCache } from './pos-menu';
+import { gatewayConfig, simulationEnabled } from './qris';
 import { createRequire } from 'node:module';
 const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite');
 import { readFileSync } from 'node:fs';
-import { createOrder, getPublicOrder, listActive, moveState, staffCanMove } from './orders-db';
+import {
+	createOrder,
+	getPublicOrder,
+	listActive,
+	listAwaiting,
+	listReconciliation,
+	moveState,
+	staffCanMove
+} from './orders-db';
 import { signSession, verifySession, safeEqual } from './staff-session';
 
 // Shim D1 minimal di atas node:sqlite, cukup untuk menguji SQL sungguhan.
 function d1() {
 	const db = new DatabaseSync(':memory:');
-	for (const file of ['0001_orders.sql', '0002_unique_code.sql', '0003_queue_number.sql']) {
+	for (const file of [
+		'0001_orders.sql',
+		'0002_unique_code.sql',
+		'0003_queue_number.sql',
+		'0004_pos_product_binding.sql',
+		'0005_checkout_idempotency.sql',
+		'0006_qris_confirmation.sql'
+	]) {
 		db.exec(readFileSync(new URL(`../../../migrations/${file}`, import.meta.url), 'utf8'));
 	}
 	const stmt = (sql: string, args: unknown[] = []) => ({
@@ -24,19 +41,243 @@ function d1() {
 		run: async () => ({
 			meta: { changes: Number(db.prepare(sql).run(...(args as never[])).changes) }
 		}),
-		_run: () => db.prepare(sql).run(...(args as never[]))
+		_run: () => ({ meta: { changes: Number(db.prepare(sql).run(...(args as never[])).changes) } })
 	});
 	return {
 		prepare: (sql: string) => stmt(sql),
-		batch: async (list: { _run: () => unknown }[]) => list.map((s) => s._run())
+		batch: async (list: { _run: () => unknown }[]) => {
+			db.exec('BEGIN');
+			try {
+				const results = list.map((s) => s._run());
+				db.exec('COMMIT');
+				return results;
+			} catch (error) {
+				db.exec('ROLLBACK');
+				throw error;
+			}
+		}
 	} as unknown as D1Database;
 }
 
 const items = [{ menuItemId: 'jus-alpukat', name: 'Jus Alpukat', qty: 1, unitPrice: 22000 }];
+
+it('memisahkan kredensial dan simulasi pembayaran antar lingkungan', () => {
+	const production = new URL('https://shop.example.test');
+	const staging = new URL('https://zatiarasjuice-staging.zulilmiihsn.workers.dev');
+	const env = {
+		MIDTRANS_ENVIRONMENT: 'production',
+		MIDTRANS_SERVER_KEY: 'production-fixture',
+		MIDTRANS_MERCHANT_ID: 'test',
+		POS_MENU_URL: 'https://zatiaraspos.pages.dev',
+		PAYMENT_PUBLIC_ORIGIN: production.origin
+	};
+	expect(gatewayConfig(env, staging)).toBeNull();
+	expect(
+		gatewayConfig(
+			{ ...env, MIDTRANS_ENVIRONMENT: 'sandbox', MIDTRANS_SERVER_KEY: 'SB-fixture' },
+			production
+		)
+	).toBeNull();
+	expect(gatewayConfig({ ...env, STAGING_QRIS_SIM: '1' }, production)).toBeNull();
+	expect(simulationEnabled({ STAGING_QRIS_SIM: '1' }, production.hostname)).toBe(false);
+	expect(simulationEnabled({ STAGING_QRIS_SIM: '1' }, staging.hostname)).toBe(true);
+});
+
+it('QRIS: checkout ID POS, pembayaran server, notifikasi palsu, dan pengiriman ulang', async () => {
+	const db = d1();
+	const env = {
+		DB: db,
+		POS_API_TOKEN: 'fixture-token-for-local-integration',
+		POS_MENU_URL: 'https://pos.test',
+		MIDTRANS_ENVIRONMENT: 'sandbox',
+		MIDTRANS_SERVER_KEY: 'SB-fixture-only',
+		MIDTRANS_MERCHANT_ID: 'merchant-test'
+	};
+	const platform = { env };
+	const event = {
+		order_id: '',
+		transaction_id: 'sandbox-transaction-1',
+		status_code: '200',
+		merchant_id: env.MIDTRANS_MERCHANT_ID,
+		transaction_status: 'settlement',
+		gross_amount: '10000.00',
+		currency: 'IDR',
+		payment_type: 'qris',
+		fraud_status: 'accept'
+	};
+	let statusAmount = '10000.00';
+	let charges = 0;
+	vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+		if (url === 'https://pos.test/api/public/menu?outlet=juanda')
+			return Response.json({
+				ok: true,
+				outletId: 'juanda',
+				items: [{ id: 'juice', name: 'Jus Uji', price: 10000, available: true }]
+			});
+		expect(new Headers(init?.headers).get('authorization')).toBe(
+			'Basic ' + btoa(env.MIDTRANS_SERVER_KEY + ':')
+		);
+		if (url === 'https://api.sandbox.midtrans.com/v2/charge') {
+			charges++;
+			const charge = JSON.parse(String(init?.body));
+			expect(charge.payment_type).toBe('qris');
+			expect(charge.transaction_details.gross_amount).toBe(10000);
+			event.order_id = charge.transaction_details.order_id;
+			return Response.json({ ...event, transaction_status: 'pending', status_code: '201' });
+		}
+		expect(url).toBe('https://api.sandbox.midtrans.com/v2/' + event.order_id + '/status');
+		return Response.json({ ...event, gross_amount: statusAmount });
+	});
+	const key = crypto.randomUUID();
+	const send = () =>
+		postOrder({
+			platform,
+			request: new Request('http://localhost/api/orders', {
+				method: 'POST',
+				headers: { 'idempotency-key': key },
+				body: JSON.stringify({
+					outletId: 'juanda',
+					name: 'Kasir Uji',
+					pickupChoiceId: 'now',
+					items: [{ posProductId: 'juice', qty: 1, expectedUnitPrice: 10000 }]
+				})
+			})
+		} as unknown as Parameters<typeof postOrder>[0]);
+	const notify = (signature: string) =>
+		webhook({
+			platform,
+			request: new Request('http://localhost/api/payment/webhook', {
+				method: 'POST',
+				body: JSON.stringify({ ...event, signature_key: signature })
+			})
+		} as unknown as Parameters<typeof webhook>[0]);
+	try {
+		const created = await send();
+		expect(created.status).toBe(200);
+		const order = (await created.json()) as { id: string };
+		expect(await (await send()).json()).toEqual(order);
+		expect(charges).toBe(1);
+		expect(await getPublicOrder(db, order.id)).toMatchObject({
+			state: 'PENDING_PAYMENT',
+			paymentMode: 'GATEWAY',
+			payTotal: 10000,
+			qrUrl: 'https://api.sandbox.midtrans.com/v2/qris/sandbox-transaction-1/qr-code'
+		});
+		expect((await notify('a'.repeat(128))).status).toBe(403);
+		const hash = await crypto.subtle.digest(
+			'SHA-512',
+			new TextEncoder().encode(
+				event.order_id + event.status_code + event.gross_amount + env.MIDTRANS_SERVER_KEY
+			)
+		);
+		const signature = Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join(
+			''
+		);
+		statusAmount = '9999.00';
+		expect((await notify(signature)).status).toBe(403);
+		expect(await listAwaiting(db, 'juanda', Date.now())).toHaveLength(0);
+		statusAmount = event.gross_amount;
+		expect(await (await notify(signature)).json()).toEqual({ result: 'applied' });
+		expect(await (await notify(signature)).json()).toEqual({ result: 'duplicate' });
+		expect(await listAwaiting(db, 'juanda', Date.now())).toMatchObject([
+			{ id: order.id, state: 'PAID', uniqueCode: 0 }
+		]);
+		expect(
+			await db.prepare("SELECT COUNT(*) AS n FROM order_events WHERE to_state='PAID'").first()
+		).toMatchObject({ n: 1 });
+		event.transaction_status = 'refund';
+		expect(await (await notify(signature)).json()).toEqual({ result: 'applied' });
+		expect(await listAwaiting(db, 'juanda', Date.now())).toHaveLength(0);
+		expect((await getPublicOrder(db, order.id))?.state).toBe('REFUNDED');
+		expect(await (await notify(signature)).json()).toEqual({ result: 'duplicate' });
+	} finally {
+		vi.unstubAllGlobals();
+		clearMenuCache();
+	}
+});
 const mk = (db: D1Database, now: number, outletId = 'juanda') =>
 	createOrder(db, { outletId, name: 'Iil', pickupNote: 'Secepatnya', total: 22000, items }, now);
 
 describe('orders-db (SQL sungguhan)', () => {
+	it('satu checkout paralel menghasilkan satu order dan satu event', async () => {
+		const db = d1();
+		const o = {
+			outletId: 'juanda',
+			name: 'Uji',
+			pickupNote: 'Ambil',
+			total: 22000,
+			items,
+			identity: { key: crypto.randomUUID(), fingerprint: 'first' }
+		};
+		const [first, second] = await Promise.all([createOrder(db, o, 1000), createOrder(db, o, 1500)]);
+		expect(first.ok).toBe(true);
+		expect(second).toEqual(first);
+		expect(await listAwaiting(db, o.outletId, 2000)).toHaveLength(1);
+		expect(await db.prepare('SELECT COUNT(*) AS n FROM order_events').first()).toMatchObject({
+			n: 1
+		});
+		expect(
+			await createOrder(
+				db,
+				{
+					...o,
+					outletId: 'kutilang',
+					identity: { ...o.identity, fingerprint: 'changed' }
+				},
+				3000
+			)
+		).toEqual({ ok: false, error: 'idempotency_conflict' });
+	});
+
+	it('gateway: hanya order PAID masuk antrean dan tak dapat dibatalkan sebagai pembayaran kasir', async () => {
+		const db = d1();
+		const made = await createOrder(
+			db,
+			{
+				outletId: 'juanda',
+				name: 'Uji',
+				pickupNote: 'Ambil',
+				total: 22000,
+				items,
+				paymentMode: 'GATEWAY'
+			},
+			1000
+		);
+		expect(made).toMatchObject({ ok: true, payTotal: 22000, uniqueCode: 0 });
+		if (!made.ok) throw new Error('Expected a gateway order');
+		expect(await listAwaiting(db, 'juanda', 1500)).toHaveLength(0);
+		expect(await moveState(db, made.id, 'juanda', 'CONFIRMED', 1600)).toBe('illegal');
+		await db.prepare("UPDATE orders SET state = 'PAID' WHERE id = ?").bind(made.id).run();
+		expect(await listAwaiting(db, 'juanda', 1700)).toMatchObject([{ id: made.id, state: 'PAID' }]);
+		expect(await moveState(db, made.id, 'juanda', 'CANCELLED', 1750)).toBe('illegal');
+		const results = await Promise.all([
+			moveState(db, made.id, 'juanda', 'CONFIRMED', 1800, 3),
+			moveState(db, made.id, 'juanda', 'CONFIRMED', 1800, 9)
+		]);
+		expect(results.sort()).toEqual(['illegal', 'ok']);
+		expect(
+			await db
+				.prepare("SELECT COUNT(*) AS n FROM order_events WHERE to_state = 'CONFIRMED'")
+				.first()
+		).toMatchObject({ n: 1 });
+		expect(await listReconciliation(db, 'juanda', 1900)).toMatchObject([
+			{ id: made.id, state: 'CONFIRMED' }
+		]);
+		expect(await listReconciliation(db, 'kutilang', 1900)).toHaveLength(0);
+	});
+
+	it('rekonsiliasi merotasi kelompok pesanan melebihi 100', async () => {
+		const db = d1();
+		await db
+			.prepare(
+				`WITH RECURSIVE ids(v) AS (VALUES(1) UNION ALL SELECT v+1 FROM ids WHERE v<101)
+			INSERT INTO orders(id,outlet_id,state,customer_name,total,items_json,created_at,updated_at)
+			SELECT 'test-'||v,'juanda','PREPARING','Uji',1,'[]',v,v FROM ids`
+			)
+			.run();
+		expect(await listReconciliation(db, 'juanda', 0)).toHaveLength(100);
+		expect(await listReconciliation(db, 'juanda', 30000)).toMatchObject([{ id: 'test-101' }]);
+	});
 	it('alur kasir penuh dan status publik tanpa nama', async () => {
 		const db = d1();
 		const r = await mk(db, 1000);
@@ -117,9 +358,59 @@ describe('orders-db (SQL sungguhan)', () => {
 	});
 });
 
+it('mengembalikan respons checkout yang hilang sebelum membaca ulang POS dan menolak perubahan payload', async () => {
+	const platform = {
+		env: {
+			DB: d1(),
+			POS_API_TOKEN: 'fixture-token-for-local-integration',
+			POS_MENU_URL: 'https://pos.test',
+			STAGING_QRIS_SIM: '1'
+		}
+	};
+	const key = crypto.randomUUID();
+	const posFetch = vi.fn(async () =>
+		Response.json({
+			ok: true,
+			outletId: 'juanda',
+			items: [{ id: 'p-avocado', name: 'Jus Alpukat', price: 24500, available: true }]
+		})
+	);
+	vi.stubGlobal('fetch', posFetch);
+	const send = (qty: number) =>
+		postOrder({
+			platform,
+			request: new Request('http://localhost/api/orders', {
+				method: 'POST',
+				headers: { 'idempotency-key': key },
+				body: JSON.stringify({
+					outletId: 'juanda',
+					name: 'Pelanggan Uji',
+					pickupChoiceId: 'now',
+					items: [{ slug: 'jus-alpukat', qty }]
+				})
+			})
+		} as unknown as Parameters<typeof postOrder>[0]);
+	try {
+		const first = await send(1);
+		expect(first.status).toBe(200);
+		clearMenuCache();
+		posFetch.mockRejectedValue(new Error('POS sedang offline'));
+		const retry = await send(1);
+		expect(retry.status).toBe(200);
+		expect(await retry.json()).toEqual(await first.json());
+		expect((await send(2)).status).toBe(409);
+		expect(posFetch).toHaveBeenCalledTimes(1);
+	} finally {
+		vi.unstubAllGlobals();
+		clearMenuCache();
+	}
+});
+
 it('mengalirkan harga menu Juanda ke checkout, antrean POS, dan status pickup', async () => {
 	const token = 'fixture-token-for-local-integration';
-	const platform = { env: { DB: d1(), POS_API_TOKEN: token, POS_MENU_URL: 'https://pos.test' } };
+	const platform = {
+		env: { DB: d1(), POS_API_TOKEN: token, POS_MENU_URL: 'https://pos.test', STAGING_QRIS_SIM: '1' }
+	};
 	const auth = { authorization: `Bearer ${token}` };
 	const posFetch = vi.fn(async () =>
 		Response.json({
@@ -149,7 +440,7 @@ it('mengalirkan harga menu Juanda ke checkout, antrean POS, dan status pickup', 
 			expect.objectContaining({ headers: expect.objectContaining(auth) })
 		);
 		const created = await postOrder({
-			request: new Request('https://web.test/api/orders', {
+			request: new Request('http://localhost/api/orders', {
 				method: 'POST',
 				body: JSON.stringify({
 					outletId: 'juanda',

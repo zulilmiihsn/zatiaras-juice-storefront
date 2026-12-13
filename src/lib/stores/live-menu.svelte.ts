@@ -26,25 +26,30 @@ let byOutlet = $state<
 	Record<string, { items: Record<string, LiveItem>; catalog?: PosCatalogItem[] }>
 >({});
 let loadingOutlets = $state<Record<string, boolean>>({});
+const refreshFailed = $state<Record<string, boolean>>({});
 const fetchedAt: Record<string, number> = {};
 const inflight: Record<string, true> = {};
 
 export const liveMenu = {
 	/** Ambil (atau segarkan bila >60 dtk) menu hidup outlet. Aman dipanggil berulang. */
-	async ensure(outletId: string | null | undefined): Promise<void> {
+	async ensure(outletId: string | null | undefined, refresh = false): Promise<void> {
 		if (!browser || !outletId || inflight[outletId]) return;
-		if (Date.now() - (fetchedAt[outletId] ?? 0) < REFRESH_MS) return;
+		if (!refresh && Date.now() - (fetchedAt[outletId] ?? 0) < REFRESH_MS) return;
 		inflight[outletId] = true;
 		loadingOutlets = { ...loadingOutlets, [outletId]: true };
 		try {
-			const response = await fetch(`/api/menu?outlet=${encodeURIComponent(outletId)}`);
-			if (!response.ok) return;
+			const query = `outlet=${encodeURIComponent(outletId)}${refresh ? '&refresh=1' : ''}`;
+			const response = await fetch(`/api/menu?${query}`, {
+				cache: refresh ? 'no-store' : 'default'
+			});
+			if (!response.ok) throw new Error(`Menu HTTP ${response.status}`);
 			const body = (await response.json()) as {
 				live: boolean;
 				items: Array<{ slug: string } & LiveItem>;
 				catalog?: PosCatalogItem[];
 			};
 			fetchedAt[outletId] = Date.now();
+			refreshFailed[outletId] = !body.live;
 			if (body.live) {
 				byOutlet = {
 					...byOutlet,
@@ -59,6 +64,7 @@ export const liveMenu = {
 				byOutlet = rest;
 			}
 		} catch (error) {
+			refreshFailed[outletId] = true;
 			console.warn('[live-menu] gagal memuat menu hidup', error);
 		} finally {
 			delete inflight[outletId];
@@ -70,12 +76,17 @@ export const liveMenu = {
 	isLoading(outletId: string | null | undefined): boolean {
 		return Boolean(outletId && loadingOutlets[outletId]);
 	},
+	refreshFailedFor(outletId: string): boolean {
+		return Boolean(refreshFailed[outletId]);
+	},
 	catalogFor(outletId: OutletId): PosCatalogItem[] | undefined {
 		return byOutlet[outletId]?.catalog;
 	},
 	/** True bila data outlet ini bisa dipercaya: statis terverifikasi atau menu hidup POS tersedia. */
 	verified(outletId: string | null | undefined): boolean {
-		return AVAILABILITY_VERIFIED || Boolean(outletId && byOutlet[outletId]);
+		return (
+			AVAILABILITY_VERIFIED || Boolean(outletId && byOutlet[outletId] && !refreshFailed[outletId])
+		);
 	},
 	availabilityFor(item: PublicMenuItem, outletId: OutletId): Availability {
 		const live = byOutlet[outletId];
@@ -85,9 +96,9 @@ export const liveMenu = {
 	priceFor(item: PublicMenuItem, outletId: OutletId): number {
 		return byOutlet[outletId]?.items[item.slug]?.price ?? staticPrice(item, outletId);
 	},
-	jumboPriceFor(item: PublicMenuItem, outletId: OutletId): number {
-		const posJumbo = byOutlet[outletId]?.items[item.slug]?.jumboPrice;
-		if (typeof posJumbo === 'number' && posJumbo > 0) return posJumbo;
+	jumboPriceFor(item: PublicMenuItem, outletId: OutletId): number | null {
+		const live = byOutlet[outletId];
+		if (live) return live.items[item.slug]?.jumboPrice ?? null;
 		return unitPrice(this.priceFor(item, outletId), 'JUMBO');
 	},
 	resolverFor(outletId: OutletId): LiveOutletResolver {
@@ -95,7 +106,10 @@ export const liveMenu = {
 			verified: this.verified(outletId),
 			availabilityFor: (item) => this.availabilityFor(item, outletId),
 			priceFor: (item) => this.priceFor(item, outletId),
-			jumboPriceFor: (item) => this.jumboPriceFor(item, outletId)
+			jumboPriceFor: (item) => this.jumboPriceFor(item, outletId),
+			productIdFor: (item) => this.productIdFor(item, outletId),
+			nameFor: (item) => this.nameFor(item, outletId),
+			productById: (id) => this.catalogFor(outletId)?.find((product) => product.id === id)
 		};
 	},
 	/** Nama tampilan: nama POS bila cocok (ikut ganti nama di POS), selain itu nama web. */

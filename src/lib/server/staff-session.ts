@@ -52,6 +52,11 @@ export async function verifySession(
 
 export interface ServerEnv {
 	DB?: D1Database;
+	STAGING_QRIS_SIM?: string;
+	MIDTRANS_ENVIRONMENT?: string;
+	MIDTRANS_SERVER_KEY?: string;
+	MIDTRANS_MERCHANT_ID?: string;
+	PAYMENT_PUBLIC_ORIGIN?: string;
 	POS_API_TOKEN?: string; // rahasia bersama dengan ZatiarasPOS (server ke server)
 	POS_MENU_URL?: string; // alamat HTTPS ZatiarasPOS untuk menu hidup
 	OUTLET_PINS?: string; // JSON: {"juanda":"123456",...}

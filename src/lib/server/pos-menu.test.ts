@@ -18,6 +18,16 @@ const ok = (outletId = 'juanda') => Response.json({ ...payload, outletId });
 beforeEach(() => clearMenuCache());
 
 describe('getLiveMenu', () => {
+	it('checkout memeriksa POS lagi dan menolak cache saat POS gagal', async () => {
+		const fetchImpl = vi.fn(async () => ok());
+		await getLiveMenu(env, 'juanda', { fetchImpl, now: 1000 });
+		fetchImpl.mockResolvedValueOnce(new Response(null, { status: 503 }));
+		expect(
+			await getLiveMenu(env, 'juanda', { fetchImpl, now: 1001, forCheckout: true })
+		).toBeNull();
+		expect(fetchImpl).toHaveBeenCalledTimes(2);
+	});
+
 	it('null bila belum tersambung atau URL bukan HTTPS', async () => {
 		expect(await getLiveMenu(undefined, 'juanda')).toBeNull();
 		expect(await getLiveMenu({ ...env, POS_API_TOKEN: 'pendek' }, 'juanda')).toBeNull();

@@ -7,13 +7,12 @@
 	import { MENU_VERIFIED } from '$lib/data/menu';
 	import { posImagePath } from '$lib/core/live-menu';
 	import { liveMenu } from '$lib/stores/live-menu.svelte';
-	import { getOutlet, isValidOutletId } from '$lib/core/outlets';
+	import { canAcceptWebOrders, getOutlet, isValidOutletId } from '$lib/core/outlets';
 	import type { OutletId } from '$lib/core/contracts';
 	import {
 		DEFAULT_OPTIONS,
 		ICE,
 		ICE_LABEL,
-		JUMBO_UPCHARGE,
 		SIZE_LABEL,
 		SIZES,
 		SWEET_LABEL,
@@ -64,7 +63,7 @@
 		void liveMenu.ensure(outlet);
 	});
 	$effect(() => {
-		if (!jumboEligible(item.category) && opts.size !== 'REG') {
+		if (!canJumbo && opts.size !== 'REG') {
 			opts.size = 'REG';
 		}
 	});
@@ -73,7 +72,6 @@
 	let confirmOutletSwitch = $state(false);
 
 	const activeOutletInfo = $derived(getOutlet(outlet));
-	const canJumbo = $derived(jumboEligible(item.category));
 	const url = $derived(canonical(`/menu/${item.slug}`));
 	const avail = $derived(
 		liveMenu.availabilityFor(item, outlet) === 'SOLD_OUT' ? 'OutOfStock' : 'InStock'
@@ -86,14 +84,21 @@
 	});
 	const currentStatus = $derived(liveMenu.availabilityFor(item, outlet));
 	const isSoldOut = $derived(liveMenu.verified(outlet) && currentStatus === 'SOLD_OUT');
-	const canOrder = $derived(MENU_VERIFIED && liveMenu.verified(outlet) && !isSoldOut);
+	const canOrder = $derived(
+		MENU_VERIFIED &&
+			liveMenu.verified(outlet) &&
+			!isSoldOut &&
+			activeOutletInfo &&
+			canAcceptWebOrders(activeOutletInfo)
+	);
 	const badge = $derived(getStatusBadge(currentStatus));
 	const flavour = $derived(flavourFor(item.slug));
 	const basePrice = $derived(liveMenu.priceFor(item, outlet));
 	const jumboPrice = $derived(liveMenu.jumboPriceFor(item, outlet));
-	const jumboDiff = $derived(Math.max(0, jumboPrice - basePrice));
+	const canJumbo = $derived(jumboEligible(item.category) && jumboPrice !== null);
+	const jumboDiff = $derived((jumboPrice ?? basePrice) - basePrice);
 	const unitPrice = $derived(
-		canJumbo && opts.size === 'JUMBO' ? jumboPrice : calcUnitPrice(basePrice, 'REG')
+		canJumbo && opts.size === 'JUMBO' ? (jumboPrice ?? basePrice) : calcUnitPrice(basePrice, 'REG')
 	);
 	const emptyRevalidation: RevalidationResult = {
 		lines: [],
@@ -168,6 +173,7 @@
 			name: liveMenu.nameFor(item, outlet),
 			price: unitPrice,
 			basePrice,
+			jumboPrice,
 			category: item.category,
 			size: finalOpts.size,
 			sweet: finalOpts.sweet,
@@ -338,9 +344,11 @@
 								<fieldset class="min-w-0">
 									<legend class="mb-2.5 text-sm font-bold text-ink">
 										Ukuran
-										<span class="ml-1.5 text-xs font-semibold text-muted tabular-nums"
-											>Jumbo +{rupiah(jumboDiff || JUMBO_UPCHARGE)}</span
-										>
+										{#if jumboDiff > 0}
+											<span class="ml-1.5 text-xs font-semibold text-muted tabular-nums"
+												>Jumbo +{rupiah(jumboDiff)}</span
+											>
+										{/if}
 									</legend>
 									<div class="grid grid-cols-2 gap-2.5 sm:max-w-md">
 										{#each SIZES as s (s)}
@@ -359,7 +367,7 @@
 														? 'text-white/80'
 														: 'text-muted'}"
 												>
-													{rupiah(s === 'JUMBO' ? jumboPrice : basePrice)}
+													{rupiah(s === 'JUMBO' ? (jumboPrice ?? basePrice) : basePrice)}
 												</span>
 											</button>
 										{/each}

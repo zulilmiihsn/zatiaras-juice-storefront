@@ -1,5 +1,5 @@
 // Lapisan D1 untuk pesanan jalur kasir. Server adalah otoritas status; browser hanya membaca.
-import type { OrderItem, OrderState } from '$lib/core/contracts';
+import type { OrderItem, OrderState, PaymentMode } from '$lib/core/contracts';
 import { ALLOWED_ORDER_TRANSITIONS } from '$lib/core/contracts';
 import { makeOrderCode } from '$lib/stores/orders';
 
@@ -40,6 +40,8 @@ export interface StoredOrder {
 
 interface Row {
 	id: string;
+	payment_mode: PaymentMode;
+	gateway_qr_url: string | null;
 	outlet_id: string;
 	state: OrderState;
 	customer_name: string;
@@ -67,9 +69,50 @@ const fromRow = (r: Row): StoredOrder => ({
 	createdAt: r.created_at
 });
 
+export interface CheckoutIdentity {
+	key: string;
+	fingerprint: string;
+}
+
 export type CreateResult =
-	| { ok: true; id: string; uniqueCode: number; payTotal: number; expiresAt: number }
-	| { ok: false; error: 'rate_limited' | 'busy' };
+	| (Pick<
+			StoredOrder,
+			'id' | 'uniqueCode' | 'payTotal' | 'total' | 'items' | 'pickupNote' | 'note' | 'name'
+	  > & {
+			ok: true;
+			expiresAt: number;
+			paymentMode: PaymentMode;
+	  })
+	| { ok: false; error: 'rate_limited' | 'busy' | 'idempotency_conflict' };
+
+// A retry must recover the original quote and pickup window even after POS prices change.
+export async function findCheckout(
+	db: D1Database,
+	identity: CheckoutIdentity
+): Promise<CreateResult | null> {
+	const row = await db
+		.prepare('SELECT * FROM orders WHERE checkout_key = ?')
+		.bind(identity.key)
+		.first<Row & { checkout_fingerprint: string; payment_mode: PaymentMode }>();
+	if (!row) return null;
+	if (row.checkout_fingerprint !== identity.fingerprint) {
+		return { ok: false, error: 'idempotency_conflict' };
+	}
+	const { id, uniqueCode, payTotal, total, items, pickupNote, note, name } = fromRow(row);
+	return {
+		ok: true,
+		id,
+		uniqueCode,
+		payTotal,
+		total,
+		items,
+		pickupNote,
+		note,
+		name,
+		paymentMode: row.payment_mode,
+		expiresAt: row.created_at + AWAITING_TTL_MS
+	};
+}
 
 function pickFree(used: Set<number>): number | null {
 	const free: number[] = [];
@@ -87,6 +130,8 @@ export async function createOrder(
 		note?: string;
 		total: number;
 		items: OrderItem[];
+		paymentMode?: PaymentMode;
+		identity?: CheckoutIdentity;
 	},
 	now: number
 ): Promise<CreateResult> {
@@ -94,7 +139,13 @@ export async function createOrder(
 		.prepare('SELECT COUNT(*) AS n FROM orders WHERE outlet_id = ? AND created_at > ?')
 		.bind(o.outletId, now - 60_000)
 		.first<{ n: number }>();
-	if ((recent?.n ?? 0) >= MAX_PER_MINUTE) return { ok: false, error: 'rate_limited' };
+	if ((recent?.n ?? 0) >= MAX_PER_MINUTE) {
+		if (o.identity) {
+			const prior = await findCheckout(db, o.identity);
+			if (prior) return prior;
+		}
+		return { ok: false, error: 'rate_limited' };
+	}
 
 	// Masa simpan 60 hari (Kebijakan Privasi): setiap pesanan baru ikut membersihkan data lama.
 	await purgeOld(db, now);
@@ -102,24 +153,40 @@ export async function createOrder(
 	// Bebaskan kode unik milik pesanan yang sudah lewat batas waktu sebelum memilih kode baru.
 	await expireStale(db, o.outletId, now);
 
+	const mode = o.paymentMode ?? 'CASHIER';
+	const initial = mode === 'GATEWAY' ? 'PENDING_PAYMENT' : 'AWAITING_CASHIER';
 	for (let attempt = 0; attempt < 8; attempt++) {
-		const { results } = await db
-			.prepare(`SELECT unique_code FROM orders WHERE outlet_id = ? AND state = 'AWAITING_CASHIER'`)
-			.bind(o.outletId)
-			.all<{ unique_code: number }>();
-		const code = pickFree(new Set((results ?? []).map((r) => r.unique_code)));
-		if (code === null) return { ok: false, error: 'busy' };
+		let code = 0;
+		if (mode === 'CASHIER') {
+			const { results } = await db
+				.prepare(
+					`SELECT unique_code FROM orders WHERE outlet_id = ? AND state = 'AWAITING_CASHIER'`
+				)
+				.bind(o.outletId)
+				.all<{ unique_code: number }>();
+			const free = pickFree(new Set((results ?? []).map((r) => r.unique_code)));
+			if (free === null) {
+				if (o.identity) {
+					const prior = await findCheckout(db, o.identity);
+					if (prior) return prior;
+				}
+				return { ok: false, error: 'busy' };
+			}
+			code = free;
+		}
 		const id = makeOrderCode();
 		try {
 			await db.batch([
 				db
 					.prepare(
-						`INSERT INTO orders (id, outlet_id, state, payment_mode, customer_name, pickup_note, note, total, unique_code, items_json, created_at, updated_at)
-						 VALUES (?, ?, 'AWAITING_CASHIER', 'CASHIER', ?, ?, ?, ?, ?, ?, ?, ?)`
+						`INSERT INTO orders (id, outlet_id, state, payment_mode, customer_name, pickup_note, note, total, unique_code, items_json, created_at, updated_at, checkout_key, checkout_fingerprint)
+						 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 					)
 					.bind(
 						id,
 						o.outletId,
+						initial,
+						mode,
 						o.name,
 						o.pickupNote,
 						o.note ?? null,
@@ -127,23 +194,41 @@ export async function createOrder(
 						code,
 						JSON.stringify(o.items),
 						now,
-						now
+						now,
+						o.identity?.key ?? null,
+						o.identity?.fingerprint ?? null
 					),
 				db
 					.prepare(
-						`INSERT INTO order_events (order_id, from_state, to_state, at) VALUES (?, 'DRAFT', 'AWAITING_CASHIER', ?)`
+						`INSERT INTO order_events (order_id, from_state, to_state, at) VALUES (?, 'DRAFT', ?, ?)`
 					)
-					.bind(id, now)
+					.bind(id, initial, now)
 			]);
 			return {
 				ok: true,
 				id,
+				paymentMode: mode,
+				name: o.name,
+				note: o.note ?? null,
+				pickupNote: o.pickupNote,
+				total: o.total,
+				items: o.items,
 				uniqueCode: code,
 				payTotal: o.total + code,
 				expiresAt: now + AWAITING_TTL_MS
 			};
-		} catch {
+		} catch (error) {
+			if (o.identity) {
+				const prior = await findCheckout(db, o.identity);
+				if (prior) return prior;
+			}
 			// kode pesanan atau kode unik bentrok (dua pelanggan bersamaan): ulangi dengan pilihan baru
+			if (
+				!(error instanceof Error) ||
+				!/UNIQUE constraint failed: orders\.(id|outlet_id)\b/i.test(error.message)
+			) {
+				throw error;
+			}
 		}
 	}
 	return { ok: false, error: 'busy' };
@@ -173,6 +258,8 @@ export async function purgeOld(db: D1Database, now: number): Promise<void> {
 // Status publik: tanpa nama pelanggan dan catatan.
 export interface PublicOrder {
 	id: string;
+	paymentMode: PaymentMode;
+	qrUrl?: string;
 	outletId: string;
 	state: OrderState;
 	total: number;
@@ -196,6 +283,10 @@ export async function getPublicOrder(
 	}
 	return {
 		id: r.id,
+		paymentMode: r.payment_mode,
+		...(r.state === 'PENDING_PAYMENT' && r.gateway_qr_url && now < r.created_at + AWAITING_TTL_MS
+			? { qrUrl: r.gateway_qr_url }
+			: {}),
 		outletId: r.outlet_id,
 		state: r.state,
 		total: r.total,
@@ -216,11 +307,27 @@ export async function listAwaiting(
 	await expireStale(db, outletId, now);
 	const { results } = await db
 		.prepare(
-			`SELECT * FROM orders WHERE outlet_id = ? AND state = 'AWAITING_CASHIER' ORDER BY created_at ASC LIMIT 100`
+			`SELECT * FROM orders WHERE outlet_id = ? AND state IN ('AWAITING_CASHIER','PAID') ORDER BY created_at ASC LIMIT 100`
 		)
 		.bind(outletId)
 		.all<Row>();
 	return (results ?? []).map(fromRow);
+}
+
+// Rotate through outstanding status updates so an old order cannot block later ones.
+export async function listReconciliation(db: D1Database, outletId: string, now = Date.now()) {
+	const { results } = await db
+		.prepare(
+			`WITH active AS (
+				SELECT id, outlet_id AS outletId, state, created_at FROM orders
+				WHERE outlet_id = ? AND state IN ('CONFIRMED', 'PREPARING')
+			)
+			SELECT id, outletId, state FROM active ORDER BY created_at, id
+			LIMIT 100 OFFSET (? % MAX(1, (SELECT (COUNT(*) + 99) / 100 FROM active))) * 100`
+		)
+		.bind(outletId, Math.floor(now / 30_000))
+		.all<{ id: string; outletId: string; state: 'CONFIRMED' | 'PREPARING' }>();
+	return results ?? [];
 }
 
 // Daftar kerja panel kasir web lama (/outlet/kasir). Pesanan kini dikelola di antrean ZatiarasPOS;
@@ -260,17 +367,20 @@ export async function moveState(
 	}
 	if (!staffCanMove(r.state, to)) return 'illegal';
 	// Simpan nomor bersama konfirmasi, supaya transisi yang ditolak tidak mengubah antrean.
-	const res = await db
-		.prepare(
-			`UPDATE orders SET state = ?, updated_at = ?, queue_number = COALESCE(queue_number, ?)
-			 WHERE id = ? AND outlet_id = ? AND state = ?`
-		)
-		.bind(to, now, to === 'CONFIRMED' ? (queueNumber ?? null) : null, id, outletId, r.state)
-		.run();
+	const [, res] = await db.batch([
+		db
+			.prepare(
+				`INSERT INTO order_events (order_id, from_state, to_state, at)
+				 SELECT id, state, ?, ? FROM orders WHERE id = ? AND outlet_id = ? AND state = ?`
+			)
+			.bind(to, now, id, outletId, r.state),
+		db
+			.prepare(
+				`UPDATE orders SET state = ?, updated_at = ?, queue_number = COALESCE(queue_number, ?)
+				 WHERE id = ? AND outlet_id = ? AND state = ?`
+			)
+			.bind(to, now, to === 'CONFIRMED' ? (queueNumber ?? null) : null, id, outletId, r.state)
+	]);
 	if (!res.meta?.changes) return 'illegal';
-	await db
-		.prepare('INSERT INTO order_events (order_id, from_state, to_state, at) VALUES (?, ?, ?, ?)')
-		.bind(id, r.state, to, now)
-		.run();
 	return 'ok';
 }

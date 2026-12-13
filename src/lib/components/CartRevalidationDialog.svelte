@@ -24,6 +24,7 @@
 
 	const fromOutlet = $derived(getOutlet(fromOutletId));
 	const toOutlet = $derived(getOutlet(toOutletId));
+	const sameOutlet = $derived(fromOutletId === toOutletId);
 	const changedDataVerified = $derived(
 		verified !== undefined ? verified : MENU_VERIFIED && AVAILABILITY_VERIFIED
 	);
@@ -94,17 +95,28 @@
 				Periksa ulang pesananmu
 			</h2>
 			<p id="revalidate-description" class="mt-2 text-sm leading-relaxed text-muted">
-				Keranjangmu dibuat untuk <strong class="text-ink">{fromOutlet?.name ?? fromOutletId}</strong
-				>. Harga atau ketersediaan bisa berbeda di
-				<strong class="text-ink">{toOutlet?.name ?? toOutletId}</strong>.
+				{#if sameOutlet}
+					Harga atau ketersediaan di {toOutlet?.name ?? toOutletId} berubah. Periksa perubahan sebelum
+					melanjutkan.
+				{:else}
+					Keranjangmu dibuat untuk <strong class="text-ink"
+						>{fromOutlet?.name ?? fromOutletId}</strong
+					>. Harga atau ketersediaan bisa berbeda di
+					<strong class="text-ink">{toOutlet?.name ?? toOutletId}</strong>.
+				{/if}
 			</p>
 
 			{#if !changedDataVerified}
 				<div
 					class="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-relaxed text-ink"
 				>
-					Data harga dan ketersediaan outlet belum terverifikasi. Item keranjang tetap ditampilkan;
-					konfirmasi harga sebelum pembayaran.
+					Data harga dan ketersediaan outlet belum terverifikasi.
+					{#if preview.removed.length}
+						Produk khusus outlet berikut akan dikeluarkan dari keranjang jika kamu pindah:
+						{preview.removed.map((line) => line.name).join(', ')}.
+					{:else}
+						Item keranjang tetap ditampilkan. Konfirmasi harga sebelum pembayaran.
+					{/if}
 				</div>
 			{:else}
 				<ul class="mt-4 space-y-2 text-sm">
@@ -153,14 +165,14 @@
 					onclick={oncancel}
 					class="tap-scale min-h-11 rounded-full border border-ink/15 bg-white px-5 py-2.5 text-sm font-bold text-ink hover:border-ink/35"
 				>
-					Tetap di outlet ini
+					{sameOutlet ? 'Kembali' : 'Tetap di outlet ini'}
 				</button>
 				<button
 					type="button"
 					onclick={onconfirm}
 					class="tap-scale min-h-11 rounded-full bg-brand px-5 py-2.5 text-sm font-bold text-white hover:bg-berry"
 				>
-					Ganti ke {toOutlet?.name ?? toOutletId}
+					{sameOutlet ? 'Perbarui keranjang' : `Ganti ke ${toOutlet?.name ?? toOutletId}`}
 				</button>
 			</div>
 		</div>

@@ -7,7 +7,7 @@ import {
 } from '$lib/data/menu';
 import { menuKey, type PosCatalogItem } from './live-menu';
 
-interface MenuCard {
+export interface MenuCard {
 	key: string;
 	name: string;
 	website: PublicMenuItem | undefined;
@@ -53,6 +53,7 @@ export function menuSections(catalog: PosCatalogItem[] | undefined): MenuSection
 	for (const item of catalog) {
 		const key = menuKey(item.name);
 		// Ambiguous POS names may be browsed individually but never get a website cart action.
+		// Such products can still be ordered directly by POS ID, without an editorial slug.
 		const website =
 			item.websiteSlug !== undefined
 				? item.websiteSlug === null
