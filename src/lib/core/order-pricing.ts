@@ -19,11 +19,12 @@ import {
 	getMenuItem,
 	priceFor
 } from '$lib/data/menu';
-import { matchPosItem, type LiveMenu, type PosMenuItem } from './live-menu';
+import { matchPosItem, posLineId, type LiveMenu, type PosMenuItem } from './live-menu';
 
 export interface OrderRequestItem {
-	slug: string;
+	slug?: string;
 	posProductId?: string;
+	expectedUnitPrice?: number;
 	qty: number;
 	size?: Size;
 	sweet?: Sweetness;
@@ -47,6 +48,7 @@ export type PriceError =
 	| 'cart_empty'
 	| 'item_unknown'
 	| 'item_sold_out'
+	| 'price_changed'
 	| 'option_invalid'
 	| 'pickup_invalid';
 
@@ -80,6 +82,7 @@ export function priceOrder(
 	if (!req || typeof req !== 'object' || !Array.isArray(req.items)) return fail('bad_request');
 	const outlet = getOutlet(String(req.outletId));
 	if (!outlet) return fail('outlet_invalid');
+	if (live && live.outletId !== outlet.id) return fail('outlet_invalid');
 	if (!canAcceptWebOrders(outlet)) return fail('outlet_paused');
 	const name = cleanText(req.name, 40);
 	if (!name) return fail('name_required');
@@ -94,8 +97,9 @@ export function priceOrder(
 		if (!it || typeof it !== 'object') return fail('bad_request');
 		const qty = it.qty;
 		if (!Number.isInteger(qty) || qty < 1 || qty > 20) return fail('bad_request');
-		const menu = getMenuItem(String(it.slug));
-		if (!menu) return fail('item_unknown');
+		const menu = typeof it.slug === 'string' ? getMenuItem(it.slug) : undefined;
+		if (!menu && (it.slug !== undefined || it.posProductId === undefined))
+			return fail('item_unknown');
 		if (
 			it.posProductId !== undefined &&
 			(typeof it.posProductId !== 'string' ||
@@ -104,36 +108,42 @@ export function priceOrder(
 				it.posProductId.length > 128)
 		)
 			return fail('bad_request');
-		const pos =
-			it.posProductId === undefined
-				? resolved?.has(menu.slug)
-					? resolved.get(menu.slug)
-					: live && matchPosItem(live, menu, menu.posProductIds?.[outlet.id])
-				: live?.byId?.get(it.posProductId);
-		if (it.posProductId !== undefined && !pos) return fail('item_sold_out');
-		if (
-			it.posProductId !== undefined &&
-			resolved &&
-			resolved.get(menu.slug)?.id !== it.posProductId
-		)
+		let pos: PosMenuItem | null | undefined;
+		if (it.posProductId !== undefined) {
+			pos = live?.byId?.get(it.posProductId);
+			if (!pos || pos.id !== it.posProductId) return fail('item_sold_out');
+			if (menu && resolved && resolved.get(menu.slug)?.id !== it.posProductId)
+				return fail('item_sold_out');
+		} else if (live && menu) {
+			pos = resolved?.has(menu.slug)
+				? resolved.get(menu.slug)
+				: matchPosItem(live, menu, menu.posProductIds?.[outlet.id]);
+		}
+		if (live && !pos?.available) return fail('item_sold_out');
+		if (!live && menu && availabilityFor(menu, outlet.id) === 'SOLD_OUT')
 			return fail('item_sold_out');
-		if (live) {
-			if (!pos || !pos.available) return fail('item_sold_out');
-		} else if (availabilityFor(menu, outlet.id) === 'SOLD_OUT') return fail('item_sold_out');
 		const size: Size = it.size ?? 'REG';
 		const sweet: Sweetness = it.sweet ?? 'NORMAL';
 		const ice: Ice = it.ice ?? 'NORMAL';
 		if (!SIZES.includes(size) || !SWEETNESS.includes(sweet) || !ICE.includes(ice))
 			return fail('option_invalid');
-		if (size === 'JUMBO' && !jumboEligible(menu.category)) return fail('option_invalid');
+		if (size === 'JUMBO' && menu && !jumboEligible(menu.category)) return fail('option_invalid');
 		if (size === 'JUMBO' && live && !pos?.jumboPrice) return fail('option_invalid');
-		const base = pos ? pos.price : priceFor(menu, outlet.id);
+		const base = pos?.price ?? (menu && priceFor(menu, outlet.id));
+		if (!base) return fail('item_unknown');
 		const unit = size === 'JUMBO' && pos?.jumboPrice ? pos.jumboPrice : unitPrice(base, size);
+		if (!Number.isSafeInteger(unit) || unit <= 0 || !Number.isSafeInteger(total + unit * qty))
+			return fail('item_sold_out');
+		if (it.expectedUnitPrice !== undefined && it.expectedUnitPrice !== unit)
+			return fail('price_changed');
+		const menuItemId = menu?.slug ?? (pos?.id && posLineId(pos.id));
+		const name = pos?.name ?? menu?.name;
+		if (!menuItemId || !name) return fail('item_unknown');
 		total += unit * qty;
 		items.push({
-			menuItemId: menu.slug,
+			menuItemId,
 			...(pos?.id ? { posProductId: pos.id } : {}),
-			name: pos?.name ?? menu.name,
+			name,
 			qty,
 			unitPrice: unit,
 			size,

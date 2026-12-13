@@ -58,7 +58,7 @@ function parse(outletId: string, payload: unknown, now: number): LiveMenu | null
 		if (typeof entry !== 'object' || entry === null) continue;
 		const e = entry as Record<string, unknown>;
 		const price = Number(e.price);
-		if (typeof e.name !== 'string' || !Number.isFinite(price) || price <= 0) continue;
+		if (typeof e.name !== 'string' || !Number.isSafeInteger(price) || price <= 0) continue;
 		const jumbo = Number(e.jumboPrice);
 		const key = menuKey(e.name);
 		if (!key) continue;
@@ -70,7 +70,7 @@ function parse(outletId: string, payload: unknown, now: number): LiveMenu | null
 			...(id ? { id } : {}),
 			name: e.name,
 			price,
-			jumboPrice: Number.isFinite(jumbo) && jumbo > 0 ? jumbo : null,
+			jumboPrice: Number.isSafeInteger(jumbo) && jumbo > 0 ? jumbo : null,
 			available: e.available === true
 		};
 		items.set(key, items.has(key) ? null : item);
@@ -102,19 +102,22 @@ function parse(outletId: string, payload: unknown, now: number): LiveMenu | null
 export async function getLiveMenu(
 	env: MenuEnv | undefined,
 	outletId: string,
-	opts: { fetchImpl?: FetchLike; now?: number } = {}
+	opts: { fetchImpl?: FetchLike; now?: number; forCheckout?: boolean; refresh?: boolean } = {}
 ): Promise<LiveMenu | null> {
 	if (!isValidOutletId(outletId)) return null;
 	const cfg = posMenuConfig(env);
 	if (!cfg) return null;
 	const now = opts.now ?? Date.now();
-	const cached = memory.get(outletId);
-	if (cached && now - cached.fetchedAt < FRESH_MS) return cached;
+	// Checkout always needs a new quote, including when the browsing cache is still fresh.
+	const cached = opts.forCheckout ? undefined : memory.get(outletId);
+	const freshFor = opts.refresh ? 10_000 : FRESH_MS;
+	if (cached && now - cached.fetchedAt < freshFor) return cached;
 	try {
 		const response = await (opts.fetchImpl ?? fetch)(
 			`${cfg.base}/api/public/menu?outlet=${encodeURIComponent(outletId)}`,
 			{
 				headers: { authorization: `Bearer ${cfg.token}`, accept: 'application/json' },
+				redirect: 'manual',
 				signal: AbortSignal.timeout(TIMEOUT_MS)
 			}
 		);
@@ -129,5 +132,5 @@ export async function getLiveMenu(
 	} catch (error) {
 		console.warn('[pos-menu] gagal mengambil menu POS', error);
 	}
-	return cached && now - cached.fetchedAt < STALE_MS ? cached : null;
+	return !opts.refresh && cached && now - cached.fetchedAt < STALE_MS ? cached : null;
 }

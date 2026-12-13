@@ -77,20 +77,61 @@ city-area reference for overview and coarse suggestions, not Merah Delima's pin.
   `POS_MENU_URL`. The browser reads the website's `/api/menu?outlet=<outletId>` and never
   receives the server token. When the POS feed provides product IDs, `/menu` shows the complete
   active outlet catalog, grouped by POS category (known labels retain the existing deep links).
-  A unique normalized-name match attaches website descriptions and the existing ordering flow.
+  The outlet-specific POS product ID identifies a purchase. Editorial slugs add descriptions
+  and detail pages, including for products renamed after the initial name match.
   POS products with an approved R2 image key show it on menu cards and linked detail pages via
   the website's `/api/menu/image` proxy; editorial images and the cup mark remain fallbacks.
-  Other POS products are browse-only. Without a complete feed, the editorial menu remains.
+  Available products without editorial data can be ordered directly by ID.
 - POS uses `WEB_ORDERS_URL` to list waiting orders (`GET /api/pos/orders`) and post progress
   (`POST /api/pos/orders/[id]/state`). Checkout writes one POS sale per web order code. The POS
   daily queue number is recorded together with `CONFIRMED` and exposed for customer tracking.
-- For Juanda staging, bind an isolated web `DB` with all `migrations/`, use an isolated POS
-  D1 with a matching active Juanda product, and set the same staging-only secret as
+- For staging, bind an isolated web `DB` with all `migrations/`, use isolated POS
+  D1 databases for Juanda, Merah Delima and Kutilang, and set the same staging-only secret as
   `POS_API_TOKEN` (web) and `WEB_ORDERS_TOKEN` (POS). Check catalog price, checkout total,
   retry of POS acceptance, and `READY` with the same queue number in tracking.
 - Do not enable public checkout from this staging setup: manual QRIS is not the production
   server-verified payment flow. The Balikpapan POS branch maps to the current `kutilang`
   web outlet; verify additional branch-to-outlet mappings before expanding.
+
+## Checkout and payment operations
+
+The menu may use a cached catalog. Checkout fetches the selected outlet's current POS catalog.
+Products without an editorial slug use `posProductId` directly. The server validates the product,
+quantity, variant and price. A stale quote requires cart review. The website sends one
+`Idempotency-Key` per checkout attempt, including retries. A reused key with a different request
+returns HTTP 409. Retain the original key after network errors.
+
+For staging, run `rtk bun run build` and `rtk powershell -NoProfile -File scripts/deploy-web-staging.ps1`.
+The script records the active Worker version and D1 recovery bookmark, applies additive migrations,
+and deploys with simulation enabled. Exercise checkout, repeat the same submission, confirm the
+order appears once in the correct branch, accept it, then check the queue number and pickup status.
+The POS poll can repair missed progress on confirmed or preparing orders.
+
+For a QRIS sandbox test use a separate test configuration with `MIDTRANS_ENVIRONMENT=sandbox`,
+`MIDTRANS_MERCHANT_ID` and a sandbox `MIDTRANS_SERVER_KEY` secret. Remove `STAGING_QRIS_SIM`.
+Register the HTTPS endpoint `/api/payment/webhook` with Midtrans. A gateway order stays pending
+until the server verifies the signed notification and transaction status, merchant, order reference,
+currency and total. Confirm successful payment, redelivery, expiry and refund in the merchant sandbox.
+Check the POS ledger manually for any refund after acceptance. A refund notification cannot void a
+committed sale automatically.
+
+For production, provision a dedicated Worker and D1, apply migrations in order and use a new
+POS bearer secret. Use the production POS gateway as `POS_MENU_URL`, configure the exact HTTPS
+storefront origin as `PAYMENT_PUBLIC_ORIGIN`, and keep simulation disabled. Activate
+`MIDTRANS_ENVIRONMENT=production` only for an approved merchant after the sandbox checks and
+production outlet mapping review. Configure the POS polling URL separately per backend.
+
+Monitor Worker errors and the authenticated `GET /api/pos/health` endpoint. It returns 503 for
+disabled payment configuration, overdue orders or unresolved partial refunds. Investigate the
+reported outlet and stage against the provider status and the POS sale before replaying anything.
+With the corresponding server token in the environment, run
+`rtk bun scripts/check-order-integration.mjs https://zatiarasjuice-staging.zulilmiihsn.workers.dev simulation`.
+For production use the configured origin and `production`. The check reports aggregate counts.
+
+If a release fails, stop new checkout traffic, record pending payment references, and roll back
+the Worker to the recorded version using the correct account and Worker name. Keep the additive
+schema. Reconcile payments and sales before reopening orders. Restore D1 only as a separate
+incident procedure after reconciling writes made after the bookmark.
 
 ## Open (do not invent)
 

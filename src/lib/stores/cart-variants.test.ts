@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { addLine, lineKey, setQty, upsizeGain, upsizeLine, type Line } from './cart-logic';
+import {
+	addLine,
+	lineKey,
+	revalidateForOutlet,
+	setQty,
+	upsizeGain,
+	upsizeLine,
+	type Line
+} from './cart-logic';
+import { posLineId } from '$lib/core/live-menu';
 
 const base: Line = {
 	menuItemId: 'jus-alpukat',
@@ -37,6 +46,57 @@ describe('cart varian', () => {
 		expect(out[0].price).toBe(30000);
 		expect(out[0].qty).toBe(2);
 		expect(upsizeGain({ ...base, qty: 2 })).toBe(16000);
+	});
+
+	it('memisahkan ID POS dan varian, serta memperbarui nama ketika ID yang sama ditambahkan', () => {
+		const first = { ...base, menuItemId: posLineId('a|b'), posProductId: 'a|b', name: 'Jus Uji' };
+		const second = { ...first, menuItemId: posLineId('c'), posProductId: 'c' };
+		const lines = addLine(addLine([first], second), { ...first, sweet: 'LESS' });
+		expect(lines).toHaveLength(3);
+		const added = addLine(lines, { ...first, name: 'Nama Baru' });
+		expect(added[0]).toMatchObject({ name: 'Nama Baru', qty: 2 });
+		expect(added[1]).toEqual(second);
+		expect(lineKey(first)).toBe('pos:a%7Cb|REG|NORMAL|NORMAL');
+	});
+
+	it('menolak Jumbo tanpa harga POS dan memakai harga cabang jika tersedia', () => {
+		const line = { ...base, menuItemId: posLineId('abc'), posProductId: 'abc', jumboPrice: null };
+		expect(upsizeGain(line)).toBe(0);
+		expect(upsizeLine([line], lineKey(line))).toEqual([line]);
+		const available = { ...line, category: undefined, jumboPrice: 29000 };
+		expect(upsizeGain(available)).toBe(7000);
+		expect(upsizeLine([available], lineKey(available))[0].price).toBe(29000);
+	});
+
+	it('memeriksa harga POS pada outlet yang sama dan memerlukan pemilihan ulang saat pindah cabang', () => {
+		const line = { ...base, menuItemId: posLineId('juice'), posProductId: 'juice' };
+		const live = {
+			verified: true,
+			priceFor: () => 22000,
+			availabilityFor: () => 'AVAILABLE' as const,
+			productById: (id: string) => ({
+				id,
+				name: 'Nama Baru',
+				price: 14000,
+				available: true,
+				category: null,
+				jumboPrice: null
+			})
+		};
+		const result = revalidateForOutlet([line], 'juanda', live);
+		expect(result.priceChanged[0]).toMatchObject({
+			name: 'Nama Baru',
+			price: 14000,
+			oldPrice: 22000
+		});
+		expect(revalidateForOutlet([{ ...line, size: 'JUMBO' }], 'juanda', live).removed).toHaveLength(
+			1
+		);
+		for (const verified of [true, false]) {
+			const changed = revalidateForOutlet([line], 'kutilang', { ...live, verified });
+			expect(changed.lines).toHaveLength(0);
+			expect(changed.removed).toHaveLength(1);
+		}
 	});
 
 	it('upsize digabung bila Jumbo dengan opsi sama sudah ada', () => {

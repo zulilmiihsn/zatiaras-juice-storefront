@@ -38,15 +38,27 @@ $config = @{
     d1_databases=@(@{ binding='DB'; database_name=$database; database_id=$dbId; migrations_dir='../migrations' })
     vars=@{ POS_MENU_URL=$origin; STAGING_QRIS_SIM='1' }
     workers_dev=$true; preview_urls=$false
+    observability=@{ enabled=$true; logs=@{ enabled=$true; invocation_logs=$false } }
 }
 [IO.File]::WriteAllText((Join-Path (Get-Location) $configPath), ($config | ConvertTo-Json -Depth 8), [Text.UTF8Encoding]::new($false))
 $env:CLOUDFLARE_API_TOKEN = $token
 try {
+    try {
+        $previous = (Invoke-RestMethod -Uri "$root/workers/scripts/$worker/deployments" -Headers $headers -TimeoutSec 20).result.deployments | Select-Object -First 1
+    } catch {
+        if ([int]$_.Exception.Response.StatusCode -ne 404) { throw }
+        $previous = $null
+    }
+    $bookmark = (Invoke-RestMethod -Uri "$root/d1/database/$dbId/time_travel/bookmark" -Headers $headers -TimeoutSec 20).result.bookmark
+    if (-not $bookmark) { throw 'Staging D1 recovery bookmark unavailable.' }
+    Write-Output "Previous staging worker version: $($previous.versions.version_id)"
+    Write-Output "Staging D1 recovery bookmark: $bookmark"
     rtk bun run wrangler d1 migrations apply $database --remote --config $configPath
     if ($LASTEXITCODE -ne 0) { throw 'Staging D1 migration failed.' }
     rtk bun run wrangler deploy --config $configPath --keep-vars
     if ($LASTEXITCODE -ne 0) { throw 'Staging Worker deploy failed.' }
-    $match.Groups[1].Value | rtk bun run wrangler secret put POS_API_TOKEN --config $configPath
-    if ($LASTEXITCODE -ne 0) { throw 'Staging Worker menu token setup failed.' }
+    $secret = @{ name='POS_API_TOKEN'; type='secret_text'; text=$match.Groups[1].Value } | ConvertTo-Json -Compress
+    $stored = Invoke-RestMethod -Method Put -Uri "$root/workers/scripts/$worker/secrets" -Headers $headers -ContentType 'application/json' -Body $secret -TimeoutSec 20
+    if (-not $stored.success) { throw 'Staging Worker menu token setup failed.' }
     Write-Output "STAGING_URL=https://$worker.$subdomain.workers.dev"
 } finally { Remove-Item Env:CLOUDFLARE_API_TOKEN }

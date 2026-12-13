@@ -1,6 +1,7 @@
 // Logika cart murni. FR-CART-001/002/003. Satu outlet per order.
 // ADR 2026-09-25: satu cart normal = satu outlet; pindah outlet wajib revalidasi.
 import type { Availability, OutletId } from '$lib/core/contracts';
+import { posLineId, type PosCatalogItem } from '$lib/core/live-menu';
 import { jumboEligible, unitPrice, type Ice, type Size, type Sweetness } from '$lib/core/options';
 import type { CategorySlug, PublicMenuItem } from '$lib/data/menu';
 import {
@@ -24,14 +25,18 @@ export interface Line {
 	sweet?: Sweetness;
 	ice?: Ice;
 	basePrice?: number; // harga Reguler, untuk menghitung ulang saat ukuran berubah
+	jumboPrice?: number | null;
 	category?: CategorySlug;
 }
 
 // Kunci baris: item yang sama dengan opsi berbeda adalah baris berbeda.
 // Tanpa opsi, kunci = menuItemId (kompatibel dengan pemakaian lama).
-export function lineKey(l: Pick<Line, 'menuItemId' | 'size' | 'sweet' | 'ice'>): string {
-	if (!l.size && !l.sweet && !l.ice) return l.menuItemId;
-	return [l.menuItemId, l.size ?? '', l.sweet ?? '', l.ice ?? ''].join('|');
+export function lineKey(
+	l: Pick<Line, 'menuItemId' | 'posProductId' | 'size' | 'sweet' | 'ice'>
+): string {
+	const id = l.posProductId ? posLineId(l.posProductId) : l.menuItemId;
+	if (!l.size && !l.sweet && !l.ice) return id;
+	return [id, l.size ?? '', l.sweet ?? '', l.ice ?? ''].join('|');
 }
 
 export function addLine(lines: Line[], next: Line): Line[] {
@@ -40,7 +45,7 @@ export function addLine(lines: Line[], next: Line): Line[] {
 	const i = lines.findIndex((l) => lineKey(l) === key);
 	if (i >= 0) {
 		const copy = [...lines];
-		copy[i] = { ...copy[i], qty: copy[i].qty + next.qty };
+		copy[i] = { ...next, qty: copy[i].qty + next.qty };
 		return copy;
 	}
 	return [...lines, next];
@@ -52,15 +57,22 @@ export function setQty(lines: Line[], key: string, qty: number): Line[] {
 	return lines.map((l) => (lineKey(l) === key ? { ...l, qty } : l));
 }
 
+function jumboForLine(line: Line): number | null {
+	if (line.size !== 'REG' || line.basePrice === undefined) return null;
+	if (line.posProductId || line.jumboPrice !== undefined) return line.jumboPrice ?? null;
+	return jumboEligible(line.category) ? unitPrice(line.basePrice, 'JUMBO') : null;
+}
+
 // Tawaran naik ukuran: Reguler jadi Jumbo. Baris yang sudah sama dengan Jumbo digabung.
 export function upsizeLine(lines: Line[], key: string): Line[] {
 	const target = lines.find((l) => lineKey(l) === key);
-	if (!target || target.size !== 'REG' || target.basePrice === undefined) return lines;
-	if (!jumboEligible(target.category)) return lines;
+	if (!target) return lines;
+	const price = jumboForLine(target);
+	if (!price) return lines;
 	const upsized: Line = {
 		...target,
 		size: 'JUMBO',
-		price: unitPrice(target.basePrice, 'JUMBO')
+		price
 	};
 	const rest = lines.filter((l) => lineKey(l) !== key);
 	const j = rest.findIndex((l) => lineKey(l) === lineKey(upsized));
@@ -78,9 +90,8 @@ export function upsizeLine(lines: Line[], key: string): Line[] {
 
 // Tambahan yang diperoleh bila baris dinaikkan ke Jumbo. 0 bila tidak memenuhi syarat.
 export function upsizeGain(line: Line): number {
-	if (line.size !== 'REG' || line.basePrice === undefined || !jumboEligible(line.category))
-		return 0;
-	return (unitPrice(line.basePrice, 'JUMBO') - line.price) * line.qty;
+	const price = jumboForLine(line);
+	return price ? Math.max(0, price - line.price) * line.qty : 0;
 }
 
 export function subtotal(lines: Line[]): number {
@@ -105,7 +116,10 @@ export interface LiveOutletResolver {
 	verified: boolean;
 	availabilityFor: (item: PublicMenuItem) => Availability;
 	priceFor: (item: PublicMenuItem) => number;
-	jumboPriceFor?: (item: PublicMenuItem) => number;
+	jumboPriceFor?: (item: PublicMenuItem) => number | null;
+	productIdFor?: (item: PublicMenuItem) => string | undefined;
+	nameFor?: (item: PublicMenuItem) => string;
+	productById?: (id: string) => PosCatalogItem | undefined;
 }
 
 // Pindah outlet: revalidasi harga + ketersediaan. Jangan diam-diam buang intent customer.
@@ -118,13 +132,23 @@ export function revalidateForOutlet(
 	// Without approved outlet data, never alter or drop customer items based on demo
 	// price/availability values. Keep intent and require operator verification later.
 	if (!dataVerified) {
-		const kept = lines.map((line) => ({
-			...line,
-			posProductId: line.outletId === targetOutlet ? line.posProductId : undefined,
-			outletId: targetOutlet,
-			status: 'unchanged' as const
-		}));
-		return { lines: kept, removed: [], priceChanged: [], unchanged: kept };
+		const kept: RevalidatedLine[] = [];
+		const removed: RevalidatedLine[] = [];
+		for (const line of lines) {
+			const switched = line.outletId !== targetOutlet;
+			if (switched && line.menuItemId.startsWith('pos:')) {
+				removed.push({ ...line, outletId: targetOutlet, status: 'unavailable' });
+				continue;
+			}
+			kept.push({
+				...line,
+				posProductId: switched ? undefined : line.posProductId,
+				jumboPrice: switched ? null : line.jumboPrice,
+				outletId: targetOutlet,
+				status: 'unchanged'
+			});
+		}
+		return { lines: kept, removed, priceChanged: [], unchanged: kept };
 	}
 
 	const kept: RevalidatedLine[] = [];
@@ -133,49 +157,62 @@ export function revalidateForOutlet(
 	const unchanged: RevalidatedLine[] = [];
 
 	for (const l of lines) {
-		const item = getMenuItem(l.menuItemId);
-		if (!item) {
-			const r: RevalidatedLine = { ...l, outletId: targetOutlet, status: 'unavailable' };
-			removed.push(r);
+		const match = resolveLine(l, targetOutlet, live);
+		if (!match || match.availability === 'SOLD_OUT') {
+			removed.push({
+				...l,
+				outletId: targetOutlet,
+				availability: 'SOLD_OUT',
+				status: 'unavailable'
+			});
 			continue;
 		}
-		const avail = live ? live.availabilityFor(item) : availabilityFor(item, targetOutlet);
-		if (avail === 'SOLD_OUT') {
-			removed.push({ ...l, outletId: targetOutlet, availability: avail, status: 'unavailable' });
+		const price = l.size === 'JUMBO' ? match.jumboPrice : match.basePrice;
+		if (!price) {
+			removed.push({ ...l, outletId: targetOutlet, status: 'unavailable' });
 			continue;
 		}
-		const base = live ? live.priceFor(item) : priceFor(item, targetOutlet);
-		const price =
-			l.size === 'JUMBO' && live?.jumboPriceFor
-				? live.jumboPriceFor(item)
-				: l.size
-					? unitPrice(base, l.size)
-					: base;
-		if (price !== l.price) {
-			const r: RevalidatedLine = {
-				...l,
-				posProductId: l.outletId === targetOutlet ? l.posProductId : undefined,
-				outletId: targetOutlet,
-				price,
-				basePrice: base,
-				availability: avail,
-				status: 'price-changed',
-				oldPrice: l.price
-			};
-			kept.push(r);
-			priceChanged.push(r);
-		} else {
-			const r: RevalidatedLine = {
-				...l,
-				posProductId: l.outletId === targetOutlet ? l.posProductId : undefined,
-				outletId: targetOutlet,
-				availability: avail,
-				status: 'unchanged'
-			};
-			kept.push(r);
-			unchanged.push(r);
-		}
+		const current: RevalidatedLine = {
+			...l,
+			...match,
+			outletId: targetOutlet,
+			price,
+			status: price === l.price ? 'unchanged' : 'price-changed'
+		};
+		kept.push(current);
+		if (current.status === 'price-changed') {
+			current.oldPrice = l.price;
+			priceChanged.push(current);
+		} else unchanged.push(current);
 	}
 
 	return { lines: kept, removed, priceChanged, unchanged };
+}
+
+function resolveLine(line: Line, target: OutletId, live?: LiveOutletResolver) {
+	if (line.menuItemId.startsWith('pos:')) {
+		// ID produk berlaku di satu cabang. Outlet lain bisa memakai ID yang sama untuk produk lain.
+		if (line.outletId !== target || !line.posProductId) return;
+		const pos = live?.productById?.(line.posProductId);
+		if (!pos?.available) return;
+		return {
+			name: pos.name,
+			basePrice: pos.price,
+			jumboPrice: pos.jumboPrice,
+			posProductId: pos.id,
+			availability: 'AVAILABLE' as const
+		};
+	}
+	const item = getMenuItem(line.menuItemId);
+	if (!item) return;
+	const basePrice = live ? live.priceFor(item) : priceFor(item, target);
+	const posProductId = live?.productIdFor?.(item);
+	if (line.outletId === target && line.posProductId && line.posProductId !== posProductId) return;
+	return {
+		name: live?.nameFor?.(item) ?? item.name,
+		basePrice,
+		jumboPrice: live?.jumboPriceFor ? live.jumboPriceFor(item) : unitPrice(basePrice, 'JUMBO'),
+		posProductId,
+		availability: live ? live.availabilityFor(item) : availabilityFor(item, target)
+	};
 }

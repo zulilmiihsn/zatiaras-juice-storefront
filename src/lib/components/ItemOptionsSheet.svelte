@@ -2,18 +2,14 @@
 	// Lembar pilihan cup: ukuran, manis, es, jumlah. Harga total selalu terlihat.
 	// Pilihan terakhir diingat di perangkat supaya pesan berikutnya cukup satu ketukan.
 	import { browser } from '$app/environment';
-	import type { PublicMenuItem } from '$lib/data/menu';
 	import {
 		DEFAULT_OPTIONS,
 		ICE,
 		ICE_LABEL,
-		JUMBO_UPCHARGE,
 		SIZE_LABEL,
 		SIZES,
 		SWEET_LABEL,
 		SWEETNESS,
-		jumboEligible,
-		unitPrice,
 		type Ice,
 		type ItemOptions,
 		type Size,
@@ -24,7 +20,7 @@
 	import { flavourFor } from '$lib/data/flavours';
 
 	interface Props {
-		item: PublicMenuItem | null;
+		item: { slug: string; name: string; imageSrc?: string } | null;
 		basePrice: number;
 		jumboPrice?: number | null;
 		onadd: (opts: ItemOptions, qty: number, unit: number) => void;
@@ -38,12 +34,9 @@
 	let qty = $state(1);
 
 	const flavour = $derived(flavourFor(item?.slug ?? ''));
-	const canJumbo = $derived(jumboEligible(item?.category));
-	const resolvedJumbo = $derived(
-		typeof jumboPrice === 'number' && jumboPrice > 0 ? jumboPrice : unitPrice(basePrice, 'JUMBO')
-	);
-	const jumboDiff = $derived(Math.max(0, resolvedJumbo - basePrice));
-	const unit = $derived(canJumbo && opts.size === 'JUMBO' ? resolvedJumbo : basePrice);
+	const canJumbo = $derived(jumboPrice !== null && jumboPrice > 0);
+	const jumboDiff = $derived((jumboPrice ?? basePrice) - basePrice);
+	const unit = $derived(canJumbo && opts.size === 'JUMBO' ? (jumboPrice ?? basePrice) : basePrice);
 
 	function loadPref(): ItemOptions {
 		if (!browser) return { ...DEFAULT_OPTIONS };
@@ -63,7 +56,7 @@
 	$effect(() => {
 		if (item && dialog && !dialog.open) {
 			opts = loadPref();
-			if (!jumboEligible(item.category)) opts.size = 'REG';
+			if (!canJumbo) opts.size = 'REG';
 			qty = 1;
 			dialog.showModal();
 		}
@@ -75,7 +68,7 @@
 		SIZES.map((s) => ({
 			value: s,
 			label: SIZE_LABEL[s],
-			sub: rupiah(s === 'JUMBO' ? resolvedJumbo : basePrice)
+			sub: rupiah(s === 'JUMBO' ? (jumboPrice ?? basePrice) : basePrice)
 		}))
 	);
 	const sweetChoices: Choice[] = SWEETNESS.map((s) => ({ value: s, label: SWEET_LABEL[s] }));
@@ -142,6 +135,7 @@
 			<div class="relative flex items-center gap-4 p-5" style:background={flavour.field}>
 				<ProductThumb
 					slug={item.slug}
+					imageSrc={item.imageSrc}
 					class="h-20 w-20 shrink-0 rounded-2xl ring-2 ring-white/70"
 				/>
 				<div class="min-w-0 flex-1 pr-10">
@@ -182,7 +176,7 @@
 						sizeChoices,
 						opts.size ?? 'REG',
 						(v) => (opts.size = v as Size),
-						`Jumbo +${rupiah(jumboDiff || JUMBO_UPCHARGE)}`
+						jumboDiff > 0 ? `Jumbo +${rupiah(jumboDiff)}` : undefined
 					)}
 				{/if}
 				{@render group(

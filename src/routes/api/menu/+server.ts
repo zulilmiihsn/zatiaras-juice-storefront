@@ -13,8 +13,9 @@ export const GET: RequestHandler = async ({ url, platform }) => {
 	const outlet = url.searchParams.get('outlet') ?? '';
 	if (!isValidOutletId(outlet)) return json({ error: 'outlet_invalid' }, { status: 400 });
 	const env = platform?.env as unknown as ServerEnv | undefined;
-	const live = await getLiveMenu(env, outlet);
-	const headers = { 'cache-control': 'public, max-age=30' };
+	const refresh = url.searchParams.get('refresh') === '1';
+	const live = await getLiveMenu(env, outlet, { refresh });
+	const headers = { 'cache-control': refresh ? 'no-store' : 'public, max-age=30' };
 	if (!live) return json({ live: false, items: [] }, { headers });
 	const resolved = await resolveMenu(env, live);
 	const items = MENU.map((menu) => {

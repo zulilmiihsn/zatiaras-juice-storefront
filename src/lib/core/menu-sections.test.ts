@@ -12,7 +12,7 @@ const offering = (id: string, name: string, category: string | null): PosCatalog
 });
 
 describe('menu sections by outlet catalog', () => {
-	it('keeps the bound checkout slug after a POS rename and leaves an explicitly unbound duplicate browse-only', () => {
+	it('keeps the editorial slug after a POS rename and preserves the independent ID of an unbound duplicate', () => {
 		const items = menuSections([
 			{ ...offering('original', 'Alpukat Segar', 'Jus'), websiteSlug: 'jus-alpukat' },
 			{ ...offering('other', 'Jus Alpukat', 'Jus'), websiteSlug: null }
@@ -42,7 +42,7 @@ describe('menu sections by outlet catalog', () => {
 		]);
 	});
 
-	it('combines search, category and confirmed POS availability without hiding browse-only items', () => {
+	it('combines search, category and confirmed availability for POS products without an editorial match', () => {
 		const sections = menuSections([
 			offering('a', 'Mangga Kering', 'Camilan'),
 			{ ...offering('b', 'Mangga Manis', 'Camilan'), available: false },

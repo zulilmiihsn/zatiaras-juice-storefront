@@ -9,7 +9,8 @@
 	import { validateCheckout } from '$lib/core/checkout';
 	import { checkoutGate, hasQrisOrSim } from '$lib/core/checkout-gate';
 	import { page } from '$app/state';
-	import type { OrderItem } from '$lib/core/contracts';
+	import type { OrderItem, PaymentMode } from '$lib/core/contracts';
+	import { beginCheckout, finishCheckout, readPendingCheckout } from '$lib/stores/pending-checkout';
 	import { optionSummary } from '$lib/core/options';
 	import { lineKey } from '$lib/stores/cart-logic';
 	import { PICKUP_CHOICES, pickupText, witaClock } from '$lib/core/whatsapp-order';
@@ -37,13 +38,23 @@
 			outletOpen: currentOutlet ? canAcceptWebOrders(currentOutlet) : false,
 			menuVerified: MENU_VERIFIED,
 			availabilityVerified: liveMenu.verified(cart.outletId),
-			hasQris: hasQrisOrSim(currentOutlet?.qrisImage, Boolean(page.data.qrisSim))
+			hasQris: page.data.qrisGateway || hasQrisOrSim(undefined, page.data.qrisSim)
 		})
 	);
 	const checkoutAvailable = $derived(gate.open);
 
 	onMount(() => {
 		now = new Date();
+		const pending = readPendingCheckout();
+		if (
+			pending &&
+			pending.outletId === cart.outletId &&
+			pending.lines === JSON.stringify(checkoutLines())
+		) {
+			name = pending.name;
+			note = pending.note;
+			pickupId = pending.pickupChoiceId;
+		}
 		if (!cart.empty && checkoutAvailable) {
 			track('checkout_started', { outlet: cart.outletId, value: cart.subtotal });
 		}
@@ -70,6 +81,19 @@
 	}
 
 	let sendError = $state('');
+	let reviewCart = $state(false);
+
+	function checkoutLines() {
+		return cart.lines.map((line) => ({
+			slug: line.posProductId && line.menuItemId.startsWith('pos:') ? undefined : line.menuItemId,
+			posProductId: line.posProductId,
+			qty: line.qty,
+			size: line.size,
+			sweet: line.sweet,
+			ice: line.ice,
+			expectedUnitPrice: line.price
+		}));
+	}
 
 	// Satu ketukan: server mencatat pesanan, menghitung harga, dan memberi kode unik QRIS.
 	// Pelanggan lalu membayar nominal persis itu lewat QRIS outlet; kasir mencocokkan uang masuk.
@@ -77,6 +101,7 @@
 	async function submit(): Promise<void> {
 		if (cart.empty || !checkoutAvailable || isSubmitting) return;
 		sendError = '';
+		reviewCart = false;
 		isSubmitting = true;
 
 		const base = getOutlet(cart.outletId);
@@ -121,40 +146,45 @@
 		});
 
 		try {
+			const payload = {
+				outletId: live.id,
+				name: name.trim(),
+				pickupChoiceId: choice.id,
+				note,
+				items: checkoutLines()
+			};
+			const key = beginCheckout(payload);
 			const res = await fetch('/api/orders', {
 				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({
-					outletId: live.id,
-					name: name.trim(),
-					pickupChoiceId: choice.id,
-					note,
-					items: cart.lines.map((l) => ({
-						slug: l.menuItemId,
-						posProductId: l.posProductId,
-						qty: l.qty,
-						size: l.size,
-						sweet: l.sweet,
-						ice: l.ice
-					}))
-				})
+				headers: { 'content-type': 'application/json', 'idempotency-key': key },
+				body: JSON.stringify(payload)
 			});
 			if (!res.ok) {
 				const e = (await res.json().catch(() => null)) as { error?: string } | null;
+				if (e?.error === 'payment_expired') {
+					finishCheckout(key);
+					sendError = 'Pembayaran sebelumnya kedaluwarsa. Kirim ulang untuk membuat pesanan baru.';
+					isSubmitting = false;
+					return;
+				}
+				reviewCart = e?.error === 'price_changed' || e?.error === 'item_sold_out';
 				sendError =
-					res.status === 429
-						? 'Terlalu banyak pesanan sekaligus. Coba lagi sebentar lagi.'
-						: res.status === 503
-							? 'Pemesanan online sedang tidak tersedia. Coba lagi sebentar atau pesan langsung di outlet.'
-							: e?.error === 'item_sold_out'
-								? 'Ada item yang habis di outlet ini. Periksa keranjang.'
-								: 'Pesanan belum bisa dikirim. Periksa data lalu coba lagi.';
+					e?.error === 'price_changed'
+						? 'Harga menu berubah. Periksa kembali total pesanan sebelum melanjutkan.'
+						: res.status === 429
+							? 'Terlalu banyak pesanan sekaligus. Coba lagi sebentar lagi.'
+							: res.status === 503
+								? 'Pemesanan online sedang tidak tersedia. Coba lagi sebentar atau pesan langsung di outlet.'
+								: e?.error === 'item_sold_out'
+									? 'Ada item yang habis di outlet ini. Periksa keranjang.'
+									: 'Pesanan belum bisa dikirim. Periksa data lalu coba lagi.';
 				isSubmitting = false;
 				return;
 			}
 			// Pakai kode, harga, dan nominal QRIS dari server.
 			const s = (await res.json()) as {
 				id: string;
+				paymentMode: PaymentMode;
 				total: number;
 				items: OrderItem[];
 				pickupNote: string;
@@ -168,13 +198,15 @@
 				total: s.total,
 				items: s.items,
 				pickupNote: s.pickupNote,
-				state: 'AWAITING_CASHIER',
+				paymentMode: s.paymentMode,
+				state: s.paymentMode === 'GATEWAY' ? 'PENDING_PAYMENT' : 'AWAITING_CASHIER',
 				uniqueCode: s.uniqueCode,
 				payTotal: s.payTotal,
 				expiresAt: s.expiresAt
 			});
 			track('order_placed_qris', { outlet: live.id, value: s.total, pickup: choice.id });
 			cart.clear();
+			finishCheckout(key);
 			goto(`/order/${s.id}`);
 		} catch {
 			sendError = 'Tidak ada koneksi ke server pesanan. Periksa internet lalu coba lagi.';
@@ -365,6 +397,9 @@
 							class="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs font-semibold text-rose-700"
 						>
 							{sendError}
+							{#if reviewCart}
+								<a class="ml-1 underline" href="/cart?refresh=1">Periksa keranjang</a>
+							{/if}
 						</p>
 					{/if}
 

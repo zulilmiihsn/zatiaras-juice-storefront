@@ -30,6 +30,40 @@ const item = (over: Partial<PosMenuItem> = {}): PosMenuItem => ({
 });
 
 describe('priceOrder dengan menu hidup POS', () => {
+	it('menerima produk POS tanpa slug dan menghitung harga dari ID walau namanya sama', () => {
+		const juice = item({ id: 'juice', name: 'Jus Uji', price: 10000, jumboPrice: 17500 });
+		const other = { ...juice, id: 'other', price: 5000 };
+		const menu = {
+			...live([null], ['Jus Uji']),
+			byId: new Map([
+				['juice', juice],
+				['other', other]
+			])
+		};
+		const order = { ...req, items: [{ posProductId: 'juice', qty: 2, expectedUnitPrice: 10000 }] };
+		expect(priceOrder(order, now, menu, new Map())).toMatchObject({
+			ok: true,
+			total: 20000,
+			items: [{ menuItemId: 'pos:juice', posProductId: 'juice', name: 'Jus Uji', unitPrice: 10000 }]
+		});
+		expect(
+			priceOrder({ ...req, items: [{ posProductId: 'juice', qty: 1, size: 'JUMBO' }] }, now, menu)
+		).toMatchObject({ ok: true, total: 17500 });
+		expect(priceOrder({ ...order, outletId: 'merah-delima' }, now, menu)).toMatchObject({
+			ok: false
+		});
+		expect(
+			priceOrder({ ...req, items: [{ ...order.items[0], expectedUnitPrice: 1 }] }, now, menu)
+		).toEqual({ ok: false, error: 'price_changed' });
+		for (const invalid of [null, undefined, { ...juice, available: false }]) {
+			const byId = invalid === undefined ? new Map() : new Map([['juice', invalid]]);
+			expect(priceOrder(order, now, { ...menu, byId })).toEqual({
+				ok: false,
+				error: 'item_sold_out'
+			});
+		}
+	});
+
 	it('tetap tertutup tanpa menu hidup (perilaku lama)', () => {
 		expect(priceOrder(req, now)).toEqual({ ok: false, error: 'ordering_closed' });
 		expect(priceOrder(req, now, null)).toEqual({ ok: false, error: 'ordering_closed' });

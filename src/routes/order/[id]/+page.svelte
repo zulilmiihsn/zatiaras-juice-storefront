@@ -14,6 +14,8 @@
 
 	interface PublicOrder {
 		id: string;
+		paymentMode: 'CASHIER' | 'GATEWAY';
+		qrUrl?: string;
 		outletId: string;
 		state: OrderState;
 		total: number;
@@ -31,6 +33,7 @@
 	let copiedCode = $state(false);
 	let refreshing = $state(false);
 	let clock = $state(Date.now());
+	let qrUrl = $state<string>();
 
 	const FINAL: OrderState[] = ['COMPLETED', 'CANCELLED', 'EXPIRED', 'REFUNDED'];
 
@@ -39,7 +42,7 @@
 		return {
 			id: p.id,
 			outletId: p.outletId as Order['outletId'],
-			paymentMode: 'CASHIER',
+			paymentMode: p.paymentMode,
 			state: p.state,
 			total: p.total,
 			uniqueCode: p.uniqueCode,
@@ -63,9 +66,10 @@
 	}
 
 	async function pollOrder(): Promise<void> {
-		if (order && (order.paymentMode !== 'CASHIER' || FINAL.includes(order.state))) return;
+		if (order && FINAL.includes(order.state)) return;
 		const p = await fetchPublic(data.id);
 		if (!p) return;
+		qrUrl = p.qrUrl;
 		if (!order) {
 			order = fromPublic(p);
 			return;
@@ -432,7 +436,23 @@
 				<section
 					class="mt-6 rounded-[1.75rem] border border-ink/[0.08] bg-white p-6 text-center sm:p-7"
 				>
-					<p class="text-sm text-ink">Pembayaran belum diterima.</p>
+					{#if timeUp}
+						<p class="text-sm text-ink">
+							Waktu bayar berakhir. Tunggu konfirmasi sebelum memesan lagi.
+						</p>
+					{:else if qrUrl}
+						<p class="font-bold text-ink">Bayar {rupiah(payTotal)} lewat QRIS</p>
+						<img
+							class="mx-auto my-4 w-full max-w-64"
+							src={qrUrl}
+							alt="QRIS pembayaran pesanan {order.id}"
+						/>
+						<p class="text-sm text-muted">
+							Pindai sebelum {deadline} WITA. Status diperbarui otomatis.
+						</p>
+					{:else}
+						<p class="text-sm text-ink">Menunggu QRIS dari penyedia pembayaran.</p>
+					{/if}
 				</section>
 			{:else}
 				<!-- Dibatalkan, gagal, atau refund -->

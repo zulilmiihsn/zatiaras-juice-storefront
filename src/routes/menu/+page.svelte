@@ -1,14 +1,20 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
-	import { MENU_VERIFIED, type PublicMenuItem } from '$lib/data/menu';
-	import { posImagePath } from '$lib/core/live-menu';
-	import { filterMenuSections, menuSections } from '$lib/core/menu-sections';
+	import { MENU_VERIFIED, type CategorySlug } from '$lib/data/menu';
+	import { posImagePath, posLineId } from '$lib/core/live-menu';
+	import { filterMenuSections, menuSections, type MenuCard } from '$lib/core/menu-sections';
 	import { liveMenu } from '$lib/stores/live-menu.svelte';
 	import { canonical, breadcrumbJsonLd, jsonLdTag } from '$lib/seo';
 	import { track } from '$lib/analytics/events';
 	import { cart } from '$lib/stores/cart.svelte';
-	import { getCity, getOutlet, isValidOutletId, suggestCityFromLabel } from '$lib/core/outlets';
+	import {
+		canAcceptWebOrders,
+		getCity,
+		getOutlet,
+		isValidOutletId,
+		suggestCityFromLabel
+	} from '$lib/core/outlets';
 	import OutletSelector from '$lib/components/OutletSelector.svelte';
 	import CartRevalidationDialog from '$lib/components/CartRevalidationDialog.svelte';
 	import ItemOptionsSheet from '$lib/components/ItemOptionsSheet.svelte';
@@ -166,33 +172,69 @@
 	}
 
 	// Ketukan "+ Order" membuka lembar pilihan (ukuran, manis, es); baris masuk keranjang saat "Tambah".
-	let sheetItem = $state<PublicMenuItem | null>(null);
+	const canOrderHere = $derived(
+		MENU_VERIFIED &&
+			liveMenu.verified(activeOutlet) &&
+			activeOutletInfo &&
+			canAcceptWebOrders(activeOutletInfo)
+	);
+	let sheetItem = $state<{
+		slug: string;
+		name: string;
+		category?: CategorySlug;
+		posProductId?: string;
+		imageSrc?: string;
+		price: number;
+		jumboPrice: number | null;
+		outletId: OutletId;
+	} | null>(null);
 
-	function quickAdd(item: PublicMenuItem) {
-		if (!MENU_VERIFIED || !liveMenu.verified(activeOutlet)) return;
-		if (liveMenu.availabilityFor(item, activeOutlet) === 'SOLD_OUT') return;
-		sheetItem = { ...item, name: liveMenu.nameFor(item, activeOutlet) };
+	function quickAdd({ website, pos }: MenuCard) {
+		if (!canOrderHere) return;
+		if (website) {
+			if (liveMenu.availabilityFor(website, activeOutlet) === 'SOLD_OUT') return;
+			sheetItem = {
+				slug: website.slug,
+				name: liveMenu.nameFor(website, activeOutlet),
+				category: website.category,
+				posProductId: liveMenu.productIdFor(website, activeOutlet),
+				imageSrc: posImagePath(pos?.imageKey),
+				price: liveMenu.priceFor(website, activeOutlet),
+				jumboPrice: liveMenu.jumboPriceFor(website, activeOutlet),
+				outletId: activeOutlet
+			};
+		} else if (pos?.available) {
+			sheetItem = {
+				slug: posLineId(pos.id),
+				name: pos.name,
+				posProductId: pos.id,
+				imageSrc: posImagePath(pos.imageKey),
+				price: pos.price,
+				jumboPrice: pos.jumboPrice,
+				outletId: activeOutlet
+			};
+		}
 	}
 
 	function addFromSheet(opts: ItemOptions, qty: number, unit: number) {
 		const item = sheetItem;
 		sheetItem = null;
-		if (!item) return;
-		const status = liveMenu.availabilityFor(item, activeOutlet);
+		if (!item || !canOrderHere || item.outletId !== activeOutlet) return;
 		cart.setOutlet(activeOutlet);
 		cart.add({
 			menuItemId: item.slug,
-			posProductId: liveMenu.productIdFor(item, activeOutlet),
-			name: liveMenu.nameFor(item, activeOutlet),
+			posProductId: item.posProductId,
+			name: item.name,
 			price: unit,
-			basePrice: liveMenu.priceFor(item, activeOutlet),
+			basePrice: item.price,
+			jumboPrice: item.jumboPrice,
 			category: item.category,
 			size: opts.size,
 			sweet: opts.sweet,
 			ice: opts.ice,
 			qty,
 			outletId: activeOutlet,
-			availability: status
+			availability: 'AVAILABLE'
 		});
 		track('add_to_cart', {
 			menu: item.slug,
@@ -201,7 +243,7 @@
 			value: unit * qty,
 			jumbo: opts.size === 'JUMBO'
 		});
-		showToast(`${liveMenu.nameFor(item, activeOutlet)} (${optionSummary(opts)}) masuk keranjang`);
+		showToast(`${item.name} (${optionSummary(opts)}) masuk keranjang`);
 	}
 
 	function showToast(msg: string) {
@@ -482,7 +524,7 @@
 							{@const status = liveMenu.availabilityFor(item, activeOutlet)}
 							{@const badge = getStatusBadge(status)}
 							{@const isSoldOut = liveMenu.verified(activeOutlet) && status === 'SOLD_OUT'}
-							{@const canOrder = MENU_VERIFIED && liveMenu.verified(activeOutlet) && !isSoldOut}
+							{@const canOrder = canOrderHere && !isSoldOut}
 							{@const flavour = flavourFor(item.slug)}
 							{@const inCartQty = qtyBySlug[item.slug] ?? 0}
 							<li class="flex min-w-0">
@@ -545,7 +587,7 @@
 											{#if canOrder}
 												<button
 													type="button"
-													onclick={() => quickAdd(item)}
+													onclick={() => quickAdd(row)}
 													class="tap-scale inline-flex min-h-10 shrink-0 items-center rounded-full bg-brand px-3.5 text-xs font-bold whitespace-nowrap text-white transition hover:bg-berry sm:min-h-11 sm:px-4 sm:text-sm"
 													aria-label={`Tambah ${row.name}`}
 												>
@@ -566,6 +608,7 @@
 								</article>
 							</li>
 						{:else if row.pos}
+							{@const inCartQty = qtyBySlug[posLineId(row.pos.id)] ?? 0}
 							<li class="flex min-w-0">
 								<article
 									class="flex w-full gap-3.5 overflow-hidden rounded-[1.5rem] border border-ink/[0.08] bg-white p-2.5 sm:flex-col sm:gap-0 sm:p-3"
@@ -593,9 +636,20 @@
 													Jumbo Rp{row.pos.jumboPrice.toLocaleString('id-ID')}
 												</p>
 											{/if}
-											<p class="mt-1 text-xs font-bold text-muted">
-												{row.pos.available ? 'Belum bisa dipesan online' : 'Habis'}
-											</p>
+											{#if canOrderHere && row.pos.available}
+												<button
+													type="button"
+													onclick={() => quickAdd(row)}
+													class="tap-scale mt-2 inline-flex min-h-10 items-center rounded-full bg-brand px-3.5 text-xs font-bold whitespace-nowrap text-white transition hover:bg-berry sm:min-h-11 sm:px-4 sm:text-sm"
+													aria-label={`Tambah ${row.name}`}
+												>
+													{inCartQty > 0 ? `+ Lagi (${inCartQty})` : '+ Tambah'}
+												</button>
+											{:else}
+												<p class="mt-1 text-xs font-bold text-muted">
+													{row.pos.available ? 'Belum bisa dipesan online' : 'Habis'}
+												</p>
+											{/if}
 										</div>
 									</div>
 								</article>
@@ -690,8 +744,8 @@
 
 <ItemOptionsSheet
 	item={sheetItem}
-	basePrice={sheetItem ? liveMenu.priceFor(sheetItem, activeOutlet) : 0}
-	jumboPrice={sheetItem ? liveMenu.jumboPriceFor(sheetItem, activeOutlet) : null}
+	basePrice={sheetItem?.price ?? 0}
+	jumboPrice={sheetItem?.jumboPrice ?? null}
 	onadd={addFromSheet}
 	onclose={() => (sheetItem = null)}
 />
