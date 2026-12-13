@@ -14,6 +14,8 @@ import {
 } from '$lib/data/menu';
 
 interface LiveItem {
+	posProductId?: string;
+	name?: string;
 	available: boolean;
 	price: number | null;
 	jumboPrice: number | null;
@@ -95,5 +97,12 @@ export const liveMenu = {
 			priceFor: (item) => this.priceFor(item, outletId),
 			jumboPriceFor: (item) => this.jumboPriceFor(item, outletId)
 		};
+	},
+	/** Nama tampilan: nama POS bila cocok (ikut ganti nama di POS), selain itu nama web. */
+	nameFor(item: PublicMenuItem, outletId: OutletId): string {
+		return byOutlet[outletId]?.items[item.slug]?.name ?? item.name;
+	},
+	productIdFor(item: PublicMenuItem, outletId: OutletId): string | undefined {
+		return byOutlet[outletId]?.items[item.slug]?.posProductId;
 	}
 };

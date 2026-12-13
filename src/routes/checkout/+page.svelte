@@ -7,12 +7,13 @@
 	import { canAcceptWebOrders, getOutlet } from '$lib/core/outlets';
 	import { outlet } from '$lib/stores/outlet.svelte';
 	import { validateCheckout } from '$lib/core/checkout';
-	import { checkoutGate } from '$lib/core/checkout-gate';
+	import { checkoutGate, hasQrisOrSim } from '$lib/core/checkout-gate';
+	import { page } from '$app/state';
+	import type { OrderItem } from '$lib/core/contracts';
 	import { optionSummary } from '$lib/core/options';
 	import { lineKey } from '$lib/stores/cart-logic';
 	import { PICKUP_CHOICES, pickupText, witaClock } from '$lib/core/whatsapp-order';
 	import { createDraft, listOrders, saveOrder } from '$lib/stores/orders';
-	import type { OrderItem } from '$lib/core/contracts';
 	import { track } from '$lib/analytics/events';
 	import { canonical } from '$lib/seo';
 	import zcup from '$lib/assets/brand/ZJ_CUP_STANDALONE.svg';
@@ -36,7 +37,7 @@
 			outletOpen: currentOutlet ? canAcceptWebOrders(currentOutlet) : false,
 			menuVerified: MENU_VERIFIED,
 			availabilityVerified: liveMenu.verified(cart.outletId),
-			hasQris: Boolean(currentOutlet?.qrisImage)
+			hasQris: hasQrisOrSim(currentOutlet?.qrisImage, Boolean(page.data.qrisSim))
 		})
 	);
 	const checkoutAvailable = $derived(gate.open);
@@ -130,6 +131,7 @@
 					note,
 					items: cart.lines.map((l) => ({
 						slug: l.menuItemId,
+						posProductId: l.posProductId,
 						qty: l.qty,
 						size: l.size,
 						sweet: l.sweet,
@@ -138,13 +140,13 @@
 				})
 			});
 			if (!res.ok) {
-				const e = (await res.json().catch(() => ({}))) as { error?: string };
+				const e = (await res.json().catch(() => null)) as { error?: string } | null;
 				sendError =
 					res.status === 429
 						? 'Terlalu banyak pesanan sekaligus. Coba lagi sebentar lagi.'
 						: res.status === 503
 							? 'Pemesanan online sedang tidak tersedia. Coba lagi sebentar atau pesan langsung di outlet.'
-							: e.error === 'item_sold_out'
+							: e?.error === 'item_sold_out'
 								? 'Ada item yang habis di outlet ini. Periksa keranjang.'
 								: 'Pesanan belum bisa dikirim. Periksa data lalu coba lagi.';
 				isSubmitting = false;
@@ -261,7 +263,9 @@
 				<p class="mt-2 text-sm leading-relaxed text-muted">
 					{gate.reason === 'outlet_closed'
 						? `Outlet ${currentOutlet?.name ?? 'ini'} belum menerima pesanan online. Pilih outlet lain di keranjang.`
-						: 'Pesan online di outlet ini belum bisa dipakai sekarang. Coba lagi nanti, atau pesan langsung di kasir.'}
+						: gate.reason === 'no_qris'
+							? 'QRIS outlet ini belum tersedia.'
+							: 'Pesan online di outlet ini belum bisa dipakai sekarang. Coba lagi nanti, atau pesan langsung di kasir.'}
 				</p>
 				<a
 					href="/cart"

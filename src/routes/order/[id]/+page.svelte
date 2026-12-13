@@ -3,6 +3,7 @@
 	// QRIS, langkah pendek, dan status yang berubah sendiri. Server adalah sumber status; salinan
 	// di browser hanya untuk menampilkan isi pesanan di perangkat yang sama.
 	import { onMount } from 'svelte';
+	import { page } from '$app/state';
 	import { getOrder, syncOrderState } from '$lib/stores/orders';
 	import type { Order, OrderState } from '$lib/core/contracts';
 	import { waLink } from '$lib/support';
@@ -272,13 +273,20 @@
 							{copied ? 'Nominal tersalin' : 'Salin nominal'}
 						</button>
 					</div>
-					{#if order.uniqueCode}
+					{#if order.uniqueCode && !page.data.qrisSim}
 						<p class="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-muted">
 							Bayar persis sampai rupiah terakhir supaya kasir langsung tahu ini pesananmu.
 						</p>
 					{/if}
 
-					{#if outlet?.qrisImage}
+					{#if page.data.qrisSim}
+						<div class="mt-6 rounded-2xl border border-ink/15 bg-cream p-5">
+							<p class="text-sm font-bold text-ink">SIMULASI STAGING</p>
+							<p class="mt-1 text-sm text-muted">
+								Jangan bayar. Kasir POS staging akan mengonfirmasi pesanan uji ini.
+							</p>
+						</div>
+					{:else if outlet?.qrisImage}
 						<div
 							class="mx-auto mt-6 max-w-64 rounded-[1.5rem] border border-ink/[0.08] bg-cream p-3"
 						>
@@ -379,6 +387,7 @@
 					{#if queueLabel}
 						<p class="text-sm font-semibold text-white/75">Nomor antrean</p>
 						<p
+							data-testid="queue-number"
 							class="mt-2 font-editorial text-8xl leading-none font-extrabold text-cream tabular-nums sm:text-9xl"
 						>
 							{queueLabel}

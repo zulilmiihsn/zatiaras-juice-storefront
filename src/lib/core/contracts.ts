@@ -171,6 +171,7 @@ export interface CustomerContact {
 
 export interface OrderItem {
 	menuItemId: string;
+	posProductId?: string;
 	name?: string;
 	variantId?: string;
 	qty: number;

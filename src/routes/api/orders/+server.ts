@@ -4,6 +4,7 @@ import { isValidOutletId } from '$lib/core/outlets';
 import { priceOrder, type OrderRequest } from '$lib/core/order-pricing';
 import { createOrder } from '$lib/server/orders-db';
 import { getLiveMenu } from '$lib/server/pos-menu';
+import { resolveMenu } from '$lib/server/pos-binding';
 import type { ServerEnv } from '$lib/server/staff-session';
 
 const MAX_BODY_BYTES = 16_384;
@@ -33,7 +34,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 
 	const now = new Date();
 	const live = await getLiveMenu(env, outletId);
-	const priced = priceOrder(body, now, live);
+	const priced = priceOrder(body, now, live, live ? await resolveMenu(env, live) : undefined);
 	if (!priced.ok) {
 		return json(
 			{ error: priced.error },

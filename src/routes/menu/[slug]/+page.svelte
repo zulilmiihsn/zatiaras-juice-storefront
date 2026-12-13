@@ -5,7 +5,7 @@
 	import { cart } from '$lib/stores/cart.svelte';
 	import { track } from '$lib/analytics/events';
 	import { MENU_VERIFIED } from '$lib/data/menu';
-	import { menuKey, posImagePath } from '$lib/core/live-menu';
+	import { posImagePath } from '$lib/core/live-menu';
 	import { liveMenu } from '$lib/stores/live-menu.svelte';
 	import { getOutlet, isValidOutletId } from '$lib/core/outlets';
 	import type { OutletId } from '$lib/core/contracts';
@@ -79,11 +79,10 @@
 		liveMenu.availabilityFor(item, outlet) === 'SOLD_OUT' ? 'OutOfStock' : 'InStock'
 	);
 
+	const displayName = $derived(liveMenu.nameFor(item, outlet));
 	const productImage = $derived.by(() => {
-		const matches = liveMenu
-			.catalogFor(outlet)
-			?.filter((row) => menuKey(row.name) === menuKey(item.name));
-		return matches?.length === 1 ? posImagePath(matches[0].imageKey) : undefined;
+		const id = liveMenu.productIdFor(item, outlet);
+		return posImagePath(liveMenu.catalogFor(outlet)?.find((row) => row.id === id)?.imageKey);
 	});
 	const currentStatus = $derived(liveMenu.availabilityFor(item, outlet));
 	const isSoldOut = $derived(liveMenu.verified(outlet) && currentStatus === 'SOLD_OUT');
@@ -165,7 +164,8 @@
 		cart.setOutlet(outlet);
 		cart.add({
 			menuItemId: item.slug,
-			name: item.name,
+			posProductId: liveMenu.productIdFor(item, outlet),
+			name: liveMenu.nameFor(item, outlet),
 			price: unitPrice,
 			basePrice,
 			category: item.category,
@@ -236,7 +236,7 @@
 				>Menu</a
 			>
 			<span class="text-ink/25" aria-hidden="true">/</span>
-			<span class="text-ink">{item.name}</span>
+			<span class="text-ink">{displayName}</span>
 		</nav>
 
 		<!-- 50/50 DETAIL GRID -->
@@ -252,7 +252,7 @@
 					<ProductThumb
 						imageSrc={productImage}
 						slug={item.slug}
-						alt={item.name}
+						alt={displayName}
 						class="aspect-[4/3] max-h-72 w-full bg-transparent! sm:max-h-none md:aspect-square"
 						dim={isSoldOut}
 					/>
@@ -277,7 +277,7 @@
 					<h1
 						class="font-editorial text-4xl leading-[0.98] font-extrabold text-ink sm:text-5xl lg:text-[3.5rem]"
 					>
-						{item.name}
+						{displayName}
 					</h1>
 
 					{#if MENU_VERIFIED && liveMenu.verified(outlet)}

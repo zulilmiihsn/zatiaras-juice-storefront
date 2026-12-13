@@ -124,7 +124,7 @@
 		<ul class="select-list" id="{id}-list" role="listbox" aria-labelledby="{id}-label">
 			{#each options as option, index (option.value)}
 				<!-- Keyboard handling lives on the combobox (activedescendant pattern). -->
-				<!-- svelte-ignore a11y_click_events_have_key_events, a11y_interactive_supports_focus -->
+				<!-- svelte-ignore a11y_click_events_have_key_events -->
 				<li
 					id="{id}-option-{index}"
 					role="option"

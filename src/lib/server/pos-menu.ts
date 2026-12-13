@@ -53,6 +53,7 @@ function parse(outletId: string, payload: unknown, now: number): LiveMenu | null
 	const items = new Map<string, PosMenuItem | null>();
 	const catalog = new Map<string, PosCatalogItem>();
 	let completeCatalog = true;
+	const byId = new Map<string, PosMenuItem | null>();
 	for (const entry of raw) {
 		if (typeof entry !== 'object' || entry === null) continue;
 		const e = entry as Record<string, unknown>;
@@ -61,28 +62,38 @@ function parse(outletId: string, payload: unknown, now: number): LiveMenu | null
 		const jumbo = Number(e.jumboPrice);
 		const key = menuKey(e.name);
 		if (!key) continue;
-		const item = {
+		const id =
+			typeof e.id === 'string' && e.id && e.id === e.id.trim() && e.id.length <= 128
+				? e.id
+				: undefined;
+		const item: PosMenuItem = {
+			...(id ? { id } : {}),
 			name: e.name,
 			price,
 			jumboPrice: Number.isFinite(jumbo) && jumbo > 0 ? jumbo : null,
 			available: e.available === true
 		};
 		items.set(key, items.has(key) ? null : item);
-		if (typeof e.id !== 'string' || !e.id.trim() || catalog.has(e.id)) {
+		if (id) byId.set(id, byId.has(id) ? null : item);
+		if (!id || catalog.has(id)) {
 			completeCatalog = false;
 			continue;
 		}
-		catalog.set(e.id, {
+		catalog.set(id, {
 			...item,
-			id: e.id,
+			id,
 			...(isPosImageKey(e.imageKey) ? { imageKey: e.imageKey } : {}),
 			category: typeof e.category === 'string' ? e.category.trim() || null : null
 		});
+	}
+	for (const [key, item] of items) {
+		if (item?.id && byId.get(item.id) === null) items.set(key, null);
 	}
 	return {
 		outletId,
 		fetchedAt: now,
 		items,
+		byId,
 		catalog: completeCatalog ? [...catalog.values()] : undefined
 	};
 }

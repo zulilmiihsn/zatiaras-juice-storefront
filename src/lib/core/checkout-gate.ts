@@ -19,3 +19,13 @@ export function checkoutGate(g: GateInput): { open: boolean; reason?: GateReason
 	if (!g.hasQris) return { open: false, reason: 'no_qris' };
 	return { open: true };
 }
+
+// Simulasi QRIS khusus staging: hanya aktif bila env server STAGING_QRIS_SIM persis "1".
+// Produksi tidak pernah mengisinya, jadi gerbang tetap menutup checkout (no_qris).
+export function qrisSimEnabled(flag: unknown): boolean {
+	return flag === '1';
+}
+
+export function hasQrisOrSim(qrisImage: string | undefined, simEnabled: boolean): boolean {
+	return Boolean(qrisImage) || simEnabled;
+}

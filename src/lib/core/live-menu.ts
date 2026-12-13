@@ -1,5 +1,6 @@
 // Bentuk menu hidup dari POS. Murni (tanpa I/O) agar dipakai perhitungan harga dan server sama-sama.
 export interface PosMenuItem {
+	id?: string;
 	name: string;
 	price: number;
 	jumboPrice: number | null;
@@ -8,6 +9,7 @@ export interface PosMenuItem {
 
 export interface PosCatalogItem extends PosMenuItem {
 	id: string;
+	websiteSlug?: string | null;
 	category: string | null;
 	imageKey?: string;
 }
@@ -25,9 +27,23 @@ export interface LiveMenu {
 	items: Map<string, PosMenuItem | null>;
 	/** Versi POS yang mengirim ID produk mendukung daftar lengkap, termasuk nama ganda. */
 	catalog?: PosCatalogItem[];
+	byId?: Map<string, PosMenuItem | null>;
 }
 
 /** Nama menu dibandingkan tanpa beda huruf besar/kecil dan spasi ganda. */
 export function menuKey(name: string): string {
 	return name.trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+/**
+ * Cocokkan item web ke produk POS. ID POS tetap (bila dipetakan) menang atas nama, jadi mengganti
+ * nama produk di POS tidak memutus kecocokan. Tanpa pemetaan ID: jatuh ke nama (perilaku lama).
+ * ID terpetakan tapi tak ada di menu hidup = tidak cocok (jangan diam-diam pindah ke nama).
+ */
+export function matchPosItem(
+	live: LiveMenu,
+	menu: { name: string },
+	posProductId?: string
+): PosMenuItem | null | undefined {
+	return posProductId ? live.byId?.get(posProductId) : live.items.get(menuKey(menu.name));
 }

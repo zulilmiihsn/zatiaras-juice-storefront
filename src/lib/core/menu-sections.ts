@@ -1,4 +1,10 @@
-import { CATEGORIES, MENU, type CategorySlug, type PublicMenuItem } from '$lib/data/menu';
+import {
+	CATEGORIES,
+	MENU,
+	getMenuItem,
+	type CategorySlug,
+	type PublicMenuItem
+} from '$lib/data/menu';
 import { menuKey, type PosCatalogItem } from './live-menu';
 
 interface MenuCard {
@@ -47,7 +53,14 @@ export function menuSections(catalog: PosCatalogItem[] | undefined): MenuSection
 	for (const item of catalog) {
 		const key = menuKey(item.name);
 		// Ambiguous POS names may be browsed individually but never get a website cart action.
-		const website = catalogCounts.get(key) === 1 ? websiteByName.get(key) : undefined;
+		const website =
+			item.websiteSlug !== undefined
+				? item.websiteSlug === null
+					? undefined
+					: getMenuItem(item.websiteSlug)
+				: catalogCounts.get(key) === 1
+					? websiteByName.get(key)
+					: undefined;
 		const category = item.category ?? 'Menu lainnya';
 		const categoryKey = menuKey(category);
 		const slug =

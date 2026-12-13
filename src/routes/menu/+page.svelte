@@ -171,7 +171,7 @@
 	function quickAdd(item: PublicMenuItem) {
 		if (!MENU_VERIFIED || !liveMenu.verified(activeOutlet)) return;
 		if (liveMenu.availabilityFor(item, activeOutlet) === 'SOLD_OUT') return;
-		sheetItem = item;
+		sheetItem = { ...item, name: liveMenu.nameFor(item, activeOutlet) };
 	}
 
 	function addFromSheet(opts: ItemOptions, qty: number, unit: number) {
@@ -182,7 +182,8 @@
 		cart.setOutlet(activeOutlet);
 		cart.add({
 			menuItemId: item.slug,
-			name: item.name,
+			posProductId: liveMenu.productIdFor(item, activeOutlet),
+			name: liveMenu.nameFor(item, activeOutlet),
 			price: unit,
 			basePrice: liveMenu.priceFor(item, activeOutlet),
 			category: item.category,
@@ -200,7 +201,7 @@
 			value: unit * qty,
 			jumbo: opts.size === 'JUMBO'
 		});
-		showToast(`${item.name} (${optionSummary(opts)}) masuk keranjang`);
+		showToast(`${liveMenu.nameFor(item, activeOutlet)} (${optionSummary(opts)}) masuk keranjang`);
 	}
 
 	function showToast(msg: string) {
@@ -493,7 +494,7 @@
 										href={`/menu/${item.slug}`}
 										class="relative block w-24 shrink-0 overflow-hidden rounded-[1.15rem] sm:w-auto"
 										style:background={`color-mix(in srgb, ${flavour.field}, white 48%)`}
-										aria-label={`Detail ${item.name}`}
+										aria-label={`Detail ${row.name}`}
 										tabindex="-1"
 									>
 										<ProductThumb
@@ -527,7 +528,7 @@
 											<h3
 												class="font-editorial text-lg leading-[1.08] font-bold text-ink transition-colors group-hover:text-berry sm:text-[1.22rem]"
 											>
-												{item.name}
+												{row.name}
 											</h3>
 											<p
 												class="mt-1 line-clamp-2 text-xs leading-relaxed text-muted sm:min-h-[2.4rem] sm:text-[13px]"
@@ -546,7 +547,7 @@
 													type="button"
 													onclick={() => quickAdd(item)}
 													class="tap-scale inline-flex min-h-10 shrink-0 items-center rounded-full bg-brand px-3.5 text-xs font-bold whitespace-nowrap text-white transition hover:bg-berry sm:min-h-11 sm:px-4 sm:text-sm"
-													aria-label={`Tambah ${item.name}`}
+													aria-label={`Tambah ${row.name}`}
 												>
 													{inCartQty > 0 ? `+ Lagi` : '+ Tambah'}
 												</button>

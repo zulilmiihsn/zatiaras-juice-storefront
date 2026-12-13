@@ -12,6 +12,16 @@ const offering = (id: string, name: string, category: string | null): PosCatalog
 });
 
 describe('menu sections by outlet catalog', () => {
+	it('keeps the bound checkout slug after a POS rename and leaves an explicitly unbound duplicate browse-only', () => {
+		const items = menuSections([
+			{ ...offering('original', 'Alpukat Segar', 'Jus'), websiteSlug: 'jus-alpukat' },
+			{ ...offering('other', 'Jus Alpukat', 'Jus'), websiteSlug: null }
+		]).flatMap((section) => section.items);
+		expect(items.map((item) => [item.key, item.name, item.website?.slug])).toEqual([
+			['original', 'Alpukat Segar', 'jus-alpukat'],
+			['other', 'Jus Alpukat', undefined]
+		]);
+	});
 	it('groups every POS item, preserving curated details only for an unambiguous match', () => {
 		const sections = menuSections([
 			offering('a', 'JuS Alpukat', 'Aneka Jus Buah dan Sayur'),

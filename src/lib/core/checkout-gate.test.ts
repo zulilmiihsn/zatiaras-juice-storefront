@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkoutGate } from './checkout-gate';
+import { checkoutGate, hasQrisOrSim, qrisSimEnabled } from './checkout-gate';
 
 const ready = { outletOpen: true, menuVerified: true, availabilityVerified: true, hasQris: true };
 
@@ -19,5 +19,25 @@ describe('checkoutGate', () => {
 			open: false,
 			reason: 'outlet_closed'
 		});
+	});
+});
+
+describe('simulasi QRIS staging', () => {
+	const base = { outletOpen: true, menuVerified: true, availabilityVerified: true };
+	it('flag absen => gerbang tetap no_qris', () => {
+		for (const f of [undefined, '', '0', 'true', 'yes']) {
+			const hasQris = hasQrisOrSim(undefined, qrisSimEnabled(f));
+			expect(checkoutGate({ ...base, hasQris })).toEqual({ open: false, reason: 'no_qris' });
+		}
+	});
+	it('flag "1" => gerbang terbuka', () => {
+		expect(
+			checkoutGate({ ...base, hasQris: hasQrisOrSim(undefined, qrisSimEnabled('1')) }).open
+		).toBe(true);
+	});
+	it('flag tidak melewati verifikasi menu', () => {
+		expect(checkoutGate({ ...base, menuVerified: false, hasQris: true }).reason).toBe(
+			'menu_unverified'
+		);
 	});
 });
