@@ -68,6 +68,16 @@ describe('getLiveMenu', () => {
 		expect(menu?.items.get('ganda')).toBeNull();
 	});
 
+	it('perubahan revisi melewati cache, pembacaan revisi sama tetap hemat', async () => {
+		const fetchImpl = vi.fn(async () => ok());
+		const opts = { fetchImpl, refresh: true, now: 1000, revision: 'first' };
+		await getLiveMenu(env, 'juanda', opts);
+		await getLiveMenu(env, 'juanda', { ...opts, now: 1100 });
+		expect(fetchImpl).toHaveBeenCalledTimes(1);
+		await getLiveMenu(env, 'juanda', { ...opts, now: 1200, revision: 'second' });
+		expect(fetchImpl).toHaveBeenCalledTimes(2);
+	});
+
 	it('cache: satu pengambilan dalam FRESH_MS, ambil ulang sesudahnya (hemat baca D1 POS)', async () => {
 		const fetchImpl = vi.fn(async (input: string) =>
 			ok(new URL(input).searchParams.get('outlet')!)

@@ -30,7 +30,7 @@
 	const cartOutletName = $derived(cartOutlet?.name ?? cart.outletId);
 
 	$effect(() => {
-		void liveMenu.ensure(cart.outletId, page.url.searchParams.get('refresh') === '1');
+		return liveMenu.watch(cart.outletId);
 	});
 	let selectorOpen = $state(false);
 	let pendingOutletId = $state<OutletId | null>(null);

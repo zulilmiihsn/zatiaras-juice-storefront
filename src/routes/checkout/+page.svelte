@@ -31,7 +31,7 @@
 	const currentOutlet = $derived(getOutlet(cart.outletId));
 
 	$effect(() => {
-		void liveMenu.ensure(cart.outletId);
+		return liveMenu.watch(cart.outletId);
 	});
 	const gate = $derived(
 		checkoutGate({

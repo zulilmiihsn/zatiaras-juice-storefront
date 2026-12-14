@@ -2,6 +2,8 @@
 // mengambil apa pun. Tanpa data hidup (POS belum tersambung / tak terjangkau) semua fungsi jatuh
 // ke data statis dan `verified` mengikuti AVAILABILITY_VERIFIED, jadi perilaku lama tetap utuh.
 import { browser } from '$app/environment';
+import { untrack } from 'svelte';
+import { watchMenu } from './order-updates';
 import type { PosCatalogItem } from '$lib/core/live-menu';
 import type { Availability, OutletId } from '$lib/core/contracts';
 import { unitPrice } from '$lib/core/options';
@@ -29,18 +31,28 @@ let loadingOutlets = $state<Record<string, boolean>>({});
 const refreshFailed = $state<Record<string, boolean>>({});
 const fetchedAt: Record<string, number> = {};
 const inflight: Record<string, true> = {};
+const pendingRefresh: Record<string, true> = {};
 
 export const liveMenu = {
+	watch(outletId: string | null | undefined) {
+		if (!browser || !outletId) return;
+		return untrack(() => watchMenu(outletId, () => liveMenu.ensure(outletId, true)).close);
+	},
 	/** Ambil (atau segarkan bila >60 dtk) menu hidup outlet. Aman dipanggil berulang. */
 	async ensure(outletId: string | null | undefined, refresh = false): Promise<void> {
-		if (!browser || !outletId || inflight[outletId]) return;
+		if (!browser || !outletId) return;
+		if (inflight[outletId]) {
+			if (refresh) pendingRefresh[outletId] = true;
+			return;
+		}
 		if (!refresh && Date.now() - (fetchedAt[outletId] ?? 0) < REFRESH_MS) return;
 		inflight[outletId] = true;
 		loadingOutlets = { ...loadingOutlets, [outletId]: true };
 		try {
 			const query = `outlet=${encodeURIComponent(outletId)}${refresh ? '&refresh=1' : ''}`;
 			const response = await fetch(`/api/menu?${query}`, {
-				cache: refresh ? 'no-store' : 'default'
+				cache: refresh ? 'no-store' : 'default',
+				signal: AbortSignal.timeout(10000)
 			});
 			if (!response.ok) throw new Error(`Menu HTTP ${response.status}`);
 			const body = (await response.json()) as {
@@ -71,6 +83,10 @@ export const liveMenu = {
 			const { [outletId]: _done, ...restLoading } = loadingOutlets;
 			void _done;
 			loadingOutlets = restLoading;
+			if (pendingRefresh[outletId]) {
+				delete pendingRefresh[outletId];
+				await liveMenu.ensure(outletId, true);
+			}
 		}
 	},
 	isLoading(outletId: string | null | undefined): boolean {

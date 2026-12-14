@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { watchOrder } from './order-updates';
+import { watchMenu, watchOrder } from './order-updates';
 
 class TestSocket {
 	static OPEN = 1;
@@ -26,6 +26,32 @@ function setup() {
 	vi.stubGlobal('navigator', { onLine: true });
 	vi.stubGlobal('location', new URL('https://store.test'));
 }
+
+it('menu hanya membaca outlet aktif, berhenti saat pindah dan pulih tanpa socket', async () => {
+	setup();
+	const read = vi.fn(async () => {});
+	const watcher = watchMenu('merah-delima', read);
+	const socket = TestSocket.sockets[0];
+	expect(socket.url.pathname).toBe('/api/menu/merah-delima/events');
+	await vi.advanceTimersByTimeAsync(0);
+	socket.onmessage?.({ data: 'changed' });
+	await vi.advanceTimersByTimeAsync(0);
+	expect(read).toHaveBeenCalledTimes(2);
+	vi.stubGlobal(
+		'WebSocket',
+		class extends TestSocket {
+			readyState = 0;
+		}
+	);
+	socket.onclose?.();
+	await vi.advanceTimersByTimeAsync(15000);
+	expect(read.mock.calls.length).toBeGreaterThan(2);
+	watcher.close();
+	const calls = read.mock.calls.length;
+	window.dispatchEvent(new Event('focus'));
+	await vi.advanceTimersByTimeAsync(60000);
+	expect(read).toHaveBeenCalledTimes(calls);
+});
 
 afterEach(() => {
 	vi.unstubAllGlobals();
