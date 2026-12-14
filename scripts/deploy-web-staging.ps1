@@ -32,7 +32,9 @@ if ($dbId -notmatch '^[a-f0-9-]{36}$' -or $databases[0].name -cne $database) { t
 $configPath = '.wrangler/juice-staging.json'
 New-Item -ItemType Directory -Path '.wrangler' -Force | Out-Null
 $config = @{
-    name=$worker; account_id=$account; main='../.svelte-kit/cloudflare/_worker.js'
+    name=$worker; account_id=$account; main='../worker/order-events.js'
+    durable_objects=@{ bindings=@(@{ name='ORDER_EVENTS'; class_name='OrderEvents' }) }
+    migrations=@(@{ tag='order-events-v1'; new_sqlite_classes=@('OrderEvents') })
     compatibility_date='2026-09-15'; compatibility_flags=@('nodejs_als')
     assets=@{ binding='ASSETS'; directory='../.svelte-kit/cloudflare' }
     d1_databases=@(@{ binding='DB'; database_name=$database; database_id=$dbId; migrations_dir='../migrations' })

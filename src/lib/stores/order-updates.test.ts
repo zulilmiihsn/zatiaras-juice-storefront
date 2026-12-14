@@ -1,0 +1,76 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { watchOrder } from './order-updates';
+
+class TestSocket {
+	static OPEN = 1;
+	static sockets: TestSocket[] = [];
+	readyState = 1;
+	onopen?: () => void;
+	onmessage?: (event: { data: string }) => void;
+	onclose?: () => void;
+	close = vi.fn();
+	constructor(readonly url: URL) {
+		TestSocket.sockets.push(this);
+	}
+}
+
+function setup() {
+	vi.useFakeTimers();
+	TestSocket.sockets = [];
+	vi.stubGlobal('WebSocket', TestSocket);
+	vi.stubGlobal(
+		'window',
+		Object.assign(new EventTarget(), { setInterval, clearInterval, WebSocket: TestSocket })
+	);
+	vi.stubGlobal('document', Object.assign(new EventTarget(), { visibilityState: 'visible' }));
+	vi.stubGlobal('navigator', { onLine: true });
+	vi.stubGlobal('location', new URL('https://store.test'));
+}
+
+afterEach(() => {
+	vi.unstubAllGlobals();
+	vi.useRealTimers();
+});
+
+it('coalesces pushes during a read and closes subscriptions on a final status', async () => {
+	setup();
+	let resolveFirst!: (terminal: boolean) => void;
+	const first = new Promise<boolean>((resolve) => {
+		resolveFirst = resolve;
+	});
+	const read = vi.fn(async () => true).mockReturnValueOnce(first);
+	const watcher = watchOrder('ZT-ABC234', read);
+	const socket = TestSocket.sockets[0];
+	expect(socket.url.href).toBe('wss://store.test/api/orders/ZT-ABC234/events');
+	socket.onopen?.();
+	socket.onmessage?.({ data: 'changed' });
+	socket.onmessage?.({ data: 'changed' });
+	expect(read).toHaveBeenCalledTimes(1);
+	resolveFirst(false);
+	await vi.advanceTimersByTimeAsync(0);
+	expect(read).toHaveBeenCalledTimes(2);
+	expect(socket.close).toHaveBeenCalledTimes(1);
+	window.dispatchEvent(new Event('focus'));
+	await vi.advanceTimersByTimeAsync(40000);
+	expect(read).toHaveBeenCalledTimes(2);
+	watcher.close();
+});
+
+it('reads again on reconnect and focus, then stops all activity after navigation', async () => {
+	setup();
+	const read = vi.fn(async () => false);
+	const watcher = watchOrder('ZT-ABC234', read);
+	await vi.advanceTimersByTimeAsync(0);
+	TestSocket.sockets[0].onclose?.();
+	await vi.advanceTimersByTimeAsync(1000);
+	expect(TestSocket.sockets).toHaveLength(2);
+	TestSocket.sockets[1].onopen?.();
+	await vi.advanceTimersByTimeAsync(0);
+	window.dispatchEvent(new Event('focus'));
+	await vi.advanceTimersByTimeAsync(0);
+	expect(read).toHaveBeenCalledTimes(3);
+	watcher.close();
+	window.dispatchEvent(new Event('online'));
+	await vi.advanceTimersByTimeAsync(40000);
+	expect(read).toHaveBeenCalledTimes(3);
+});

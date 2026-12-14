@@ -2,6 +2,7 @@ import { json } from '@sveltejs/kit';
 import { gatewayConfig, verifyQrisNotification } from '$lib/server/qris';
 import type { ServerEnv } from '$lib/server/staff-session';
 import type { RequestHandler } from './$types';
+import { notifyPayment } from '$lib/server/order-events';
 
 export const POST: RequestHandler = async ({ platform, request }) => {
 	const env = platform?.env as unknown as ServerEnv | undefined;
@@ -15,6 +16,10 @@ export const POST: RequestHandler = async ({ platform, request }) => {
 		return new Response(null, { status: 400 });
 	try {
 		const result = await verifyQrisNotification(env.DB, gateway, event as Record<string, unknown>);
+		if (result === 'applied') {
+			const id = String((event as Record<string, unknown>).order_id).slice(0, 9);
+			notifyPayment(platform, id);
+		}
 		return json({ result }, { status: result === 'rejected' ? 403 : 200 });
 	} catch {
 		console.error('[qris] Konfirmasi pembayaran belum dapat diproses');

@@ -12,13 +12,16 @@ import { getLiveMenu } from '$lib/server/pos-menu';
 import { resolveMenu } from '$lib/server/pos-binding';
 import type { ServerEnv } from '$lib/server/staff-session';
 import { gatewayConfig, simulationEnabled, startQris } from '$lib/server/qris';
+import { notifyCustomer, notifyPos } from '$lib/server/order-events';
 
 const MAX_BODY_BYTES = 16_384;
 
 async function checkoutResponse(
 	result: CreateResult,
 	env: ServerEnv,
-	config: ReturnType<typeof gatewayConfig>
+	config: ReturnType<typeof gatewayConfig>,
+	platform: App.Platform | undefined,
+	outletId: string
 ) {
 	if (!result.ok) {
 		const status = { busy: 503, rate_limited: 429, idempotency_conflict: 409 };
@@ -29,8 +32,12 @@ async function checkoutResponse(
 	if (paymentMode === 'GATEWAY') {
 		if (!config || !env.DB) return json({ error: 'payment_unavailable' }, { status: 503 });
 		try {
-			if ((await startQris(env.DB, config, id)) === 'expired')
-				return json({ error: 'payment_expired' }, { status: 409 });
+			const status = await startQris(env.DB, config, id);
+			if (status === 'paid') {
+				notifyCustomer(platform, id);
+				notifyPos(platform, outletId);
+			}
+			if (status === 'expired') return json({ error: 'payment_expired' }, { status: 409 });
 		} catch {
 			console.error('[qris] Pembuatan pembayaran belum terkonfirmasi', { id });
 			return json({ error: 'payment_unavailable' }, { status: 503 });
@@ -103,7 +110,7 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 			return json({ error: 'bad_request' }, { status: 400 });
 		identity = { key, fingerprint: await fingerprint(body) };
 		const replay = await findCheckout(env.DB, identity);
-		if (replay) return checkoutResponse(replay, env, gateway);
+		if (replay) return checkoutResponse(replay, env, gateway, platform, outletId);
 	}
 	const now = new Date();
 	const live = await getLiveMenu(env, outletId, { forCheckout: true });
@@ -131,5 +138,6 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 		},
 		now.getTime()
 	);
-	return checkoutResponse(made, env, gateway);
+	if (made.ok && made.paymentMode === 'CASHIER') notifyPos(platform, outletId);
+	return checkoutResponse(made, env, gateway, platform, outletId);
 };

@@ -107,6 +107,14 @@ and deploys with simulation enabled. Exercise checkout, repeat the same submissi
 order appears once in the correct branch, accept it, then check the queue number and pickup status.
 The POS poll can repair missed progress on confirmed or preparing orders.
 
+After a committed checkout or payment, the web Worker sends an authenticated, empty
+`POST /api/public/web-orders/notify?outlet=...` to POS. The branch publishes a `web_orders`
+signal. Cashiers reload their own authenticated queue, including while viewing other Antrean tabs.
+The customer page subscribes to `/api/orders/{id}/events` and fetches the authoritative order
+after each change and reconnect. Neither socket carries customer data. Periodic reads recover
+missed signals. Deploy the Cloudflare entry point `worker/order-events.js` with the
+`ORDER_EVENTS` Durable Object binding and SQLite migration from the staging deploy script.
+
 For a QRIS sandbox test use a separate test configuration with `MIDTRANS_ENVIRONMENT=sandbox`,
 `MIDTRANS_MERCHANT_ID` and a sandbox `MIDTRANS_SERVER_KEY` secret. Remove `STAGING_QRIS_SIM`.
 Register the HTTPS endpoint `/api/payment/webhook` with Midtrans. A gateway order stays pending

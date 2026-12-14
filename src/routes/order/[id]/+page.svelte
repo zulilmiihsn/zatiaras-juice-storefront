@@ -2,7 +2,8 @@
 	// Halaman pesanan pelanggan. Dibuat untuk orang yang jarang belanja online: satu nominal, satu
 	// QRIS, langkah pendek, dan status yang berubah sendiri. Server adalah sumber status; salinan
 	// di browser hanya untuk menampilkan isi pesanan di perangkat yang sama.
-	import { onMount } from 'svelte';
+	import { untrack } from 'svelte';
+	import { watchOrder } from '$lib/stores/order-updates';
 	import { page } from '$app/state';
 	import { getOrder, syncOrderState } from '$lib/stores/orders';
 	import type { Order, OrderState } from '$lib/core/contracts';
@@ -56,48 +57,55 @@
 		};
 	}
 
-	async function fetchPublic(id: string): Promise<PublicOrder | null> {
+	async function fetchPublic(id: string, signal: AbortSignal): Promise<PublicOrder | null> {
 		try {
-			const res = await fetch(`/api/orders/${encodeURIComponent(id)}`, { cache: 'no-store' });
+			const res = await fetch(`/api/orders/${encodeURIComponent(id)}`, {
+				cache: 'no-store',
+				signal: AbortSignal.any([signal, AbortSignal.timeout(8000)])
+			});
 			return res.ok ? ((await res.json()) as PublicOrder) : null;
 		} catch {
 			return null; // offline: tampilkan yang terakhir diketahui
 		}
 	}
 
-	async function pollOrder(): Promise<void> {
-		if (order && FINAL.includes(order.state)) return;
-		const p = await fetchPublic(data.id);
-		if (!p) return;
+	async function pollOrder(id: string, signal: AbortSignal): Promise<boolean> {
+		const p = await fetchPublic(id, signal);
+		if (signal.aborted || id !== data.id) return true;
+		loaded = true;
+		clock = Date.now();
+		if (!p || p.id !== id) return false;
 		qrUrl = p.qrUrl;
-		if (!order) {
-			order = fromPublic(p);
-			return;
+		try {
+			syncOrderState(id, p.state, p.queueNumber);
+		} catch {
+			// The live status must still render if local storage is unavailable.
 		}
-		const synced = syncOrderState(order.id, p.state, p.queueNumber) ?? {
-			...order,
-			state: p.state,
-			...(p.queueNumber ? { queueNumber: p.queueNumber } : {})
-		};
-		order = synced;
+		order = order
+			? { ...order, state: p.state, queueNumber: p.queueNumber ?? order.queueNumber }
+			: fromPublic(p);
+		return FINAL.includes(p.state);
 	}
 
+	let updates: ReturnType<typeof watchOrder> | undefined;
 	async function manualRefresh(): Promise<void> {
 		if (refreshing) return;
 		refreshing = true;
-		clock = Date.now();
-		await pollOrder();
-		refreshing = false;
+		try {
+			await updates?.refresh();
+		} finally {
+			refreshing = false;
+		}
 	}
 
-	onMount(() => {
-		order = getOrder(data.id);
-		void pollOrder().finally(() => (loaded = true));
-		const t = setInterval(() => {
-			clock = Date.now();
-			void pollOrder();
-		}, 15000);
-		return () => clearInterval(t);
+	$effect(() => {
+		const id = data.id;
+		loaded = false;
+		qrUrl = undefined;
+		order = untrack(() => getOrder(id));
+		const current = untrack(() => watchOrder(id, (signal) => pollOrder(id, signal)));
+		updates = current;
+		return current.close;
 	});
 
 	const outlet = $derived(order ? getOutlet(order.outletId) : undefined);
@@ -200,7 +208,10 @@
 			<!-- Kepala: outlet, lalu satu judul yang menjawab "sekarang aku harus apa" -->
 			<header class="text-center">
 				<p class="text-sm font-semibold text-muted">Outlet {outletName}</p>
-				<h1 class="mt-1 font-editorial text-3xl leading-[1.02] font-extrabold text-ink sm:text-5xl">
+				<h1
+					aria-live="polite"
+					class="mt-1 font-editorial text-3xl leading-[1.02] font-extrabold text-ink sm:text-5xl"
+				>
 					{#if order.state === 'AWAITING_CASHIER' && !timeUp}
 						Satu langkah lagi
 					{:else if order.state === 'AWAITING_CASHIER' || order.state === 'EXPIRED'}

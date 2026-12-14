@@ -408,8 +408,24 @@ it('mengembalikan respons checkout yang hilang sebelum membaca ulang POS dan men
 
 it('mengalirkan harga menu Juanda ke checkout, antrean POS, dan status pickup', async () => {
 	const token = 'fixture-token-for-local-integration';
+	const tasks: Promise<unknown>[] = [];
+	const notified: string[] = [];
 	const platform = {
-		env: { DB: d1(), POS_API_TOKEN: token, POS_MENU_URL: 'https://pos.test', STAGING_QRIS_SIM: '1' }
+		ctx: { waitUntil: (task: Promise<unknown>) => tasks.push(task) },
+		env: {
+			DB: d1(),
+			POS_API_TOKEN: token,
+			POS_MENU_URL: 'https://pos.test',
+			STAGING_QRIS_SIM: '1',
+			ORDER_EVENTS: {
+				getByName: (id: string) => ({
+					fetch: async () => {
+						notified.push(id);
+						return new Response(null, { status: 204 });
+					}
+				})
+			}
+		}
 	};
 	const auth = { authorization: `Bearer ${token}` };
 	const posFetch = vi.fn(async () =>
@@ -454,6 +470,11 @@ it('mengalirkan harga menu Juanda ke checkout, antrean POS, dan status pickup', 
 		expect(created.status).toBe(200);
 		const { id, total } = (await created.json()) as { id: string; total: number };
 		expect(total).toBe(49400);
+		await Promise.all(tasks);
+		expect(posFetch).toHaveBeenCalledWith(
+			new URL('https://pos.test/api/public/web-orders/notify?outlet=juanda'),
+			expect.objectContaining({ method: 'POST', headers: auth, redirect: 'manual' })
+		);
 		const queueUrl = new URL('https://web.test/api/pos/orders?outlet=juanda');
 		const queued = await getPosOrders({
 			url: queueUrl,
@@ -484,6 +505,8 @@ it('mengalirkan harga menu Juanda ke checkout, antrean POS, dan status pickup', 
 			state: 'READY',
 			queueNumber: 12
 		});
+		await Promise.all(tasks);
+		expect(notified).toEqual([id, id, id]);
 	} finally {
 		vi.unstubAllGlobals();
 		clearMenuCache();
