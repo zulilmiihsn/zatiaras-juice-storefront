@@ -60,7 +60,7 @@
 	let opts = $state<ItemOptions>(loadPref());
 
 	$effect(() => {
-		void liveMenu.ensure(outlet);
+		return liveMenu.watch(outlet);
 	});
 	$effect(() => {
 		if (!canJumbo && opts.size !== 'REG') {

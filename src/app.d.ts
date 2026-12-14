@@ -3,7 +3,7 @@
 declare global {
 	namespace App {
 		interface Platform {
-			env: Env;
+			env: Env & { ORDER_EVENTS?: DurableObjectNamespace };
 			ctx: ExecutionContext;
 			caches: CacheStorage;
 			cf?: IncomingRequestCfProperties;

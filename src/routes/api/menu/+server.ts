@@ -14,7 +14,21 @@ export const GET: RequestHandler = async ({ url, platform }) => {
 	if (!isValidOutletId(outlet)) return json({ error: 'outlet_invalid' }, { status: 400 });
 	const env = platform?.env as unknown as ServerEnv | undefined;
 	const refresh = url.searchParams.get('refresh') === '1';
-	const live = await getLiveMenu(env, outlet, { refresh });
+	let revision: string | undefined;
+	const rooms = platform?.env?.ORDER_EVENTS;
+	if (rooms && refresh) {
+		try {
+			const result = await rooms
+				.getByName('menu:' + outlet)
+				.fetch('https://events.internal/api/menu/revision', {
+					signal: AbortSignal.timeout(1500)
+				});
+			if (result.ok) revision = await result.text();
+		} catch {
+			// Keep the normal time-bounded refresh path during an event service outage.
+		}
+	}
+	const live = await getLiveMenu(env, outlet, { refresh, revision });
 	const headers = { 'cache-control': refresh ? 'no-store' : 'public, max-age=30' };
 	if (!live) return json({ live: false, items: [] }, { headers });
 	const resolved = await resolveMenu(env, live);

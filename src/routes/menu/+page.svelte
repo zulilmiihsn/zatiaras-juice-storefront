@@ -32,7 +32,7 @@
 	let activeOutlet = $state<OutletId>(initial as OutletId);
 
 	$effect(() => {
-		void liveMenu.ensure(activeOutlet);
+		return liveMenu.watch(activeOutlet);
 	});
 	$effect(() => {
 		if (pendingOutletId) void liveMenu.ensure(pendingOutletId);
@@ -215,6 +215,22 @@
 			};
 		}
 	}
+
+	$effect(() => {
+		const item = sheetItem;
+		if (!item?.posProductId) return;
+		const current = outletCatalog?.find((product) => product.id === item.posProductId);
+		if (
+			current?.available &&
+			item.outletId === activeOutlet &&
+			current.name === item.name &&
+			current.price === item.price &&
+			current.jumboPrice === item.jumboPrice
+		)
+			return;
+		sheetItem = null;
+		showToast('Menu berubah. Periksa kembali pilihanmu.');
+	});
 
 	function addFromSheet(opts: ItemOptions, qty: number, unit: number) {
 		const item = sheetItem;

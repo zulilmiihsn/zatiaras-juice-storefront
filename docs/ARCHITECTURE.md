@@ -115,6 +115,12 @@ after each change and reconnect. Neither socket carries customer data. Periodic 
 missed signals. Deploy the Cloudflare entry point `worker/order-events.js` with the
 `ORDER_EVENTS` Durable Object binding and SQLite migration from the staging deploy script.
 
+The same binding serves a separate room per outlet. After committing catalog or stock changes,
+POS sends an authenticated `POST /api/pos/menu?outlet=...`. Each room changes its revision
+before signaling browsers on `/api/menu/{outlet}/events`. Menu, cart and checkout pages
+refetch the catalog on a signal, reconnect or periodic check. A changed revision invalidates
+the short cache across Worker instances. Checkout still verifies prices directly with POS.
+
 For a QRIS sandbox test use a separate test configuration with `MIDTRANS_ENVIRONMENT=sandbox`,
 `MIDTRANS_MERCHANT_ID` and a sandbox `MIDTRANS_SERVER_KEY` secret. Remove `STAGING_QRIS_SIM`.
 Register the HTTPS endpoint `/api/payment/webhook` with Midtrans. A gateway order stays pending

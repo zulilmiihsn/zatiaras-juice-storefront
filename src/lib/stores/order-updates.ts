@@ -1,6 +1,25 @@
 // WebSocket messages only invalidate the current view. Fetch the authoritative order after
 // subscribing as well, to cover changes between opening the page and connecting.
 export function watchOrder(id: string, read: (signal: AbortSignal) => Promise<boolean>) {
+	return watchUpdates('/api/orders/' + encodeURIComponent(id) + '/events', read, 4000);
+}
+
+export function watchMenu(outlet: string, read: () => Promise<void>) {
+	return watchUpdates(
+		'/api/menu/' + encodeURIComponent(outlet) + '/events',
+		async () => {
+			await read();
+			return false;
+		},
+		15000
+	);
+}
+
+function watchUpdates(
+	path: string,
+	read: (signal: AbortSignal) => Promise<boolean>,
+	pollMs: number
+) {
 	let socket: WebSocket | undefined;
 	let retry: ReturnType<typeof setTimeout> | undefined;
 	let backoff = 1000;
@@ -11,7 +30,7 @@ export function watchOrder(id: string, read: (signal: AbortSignal) => Promise<bo
 	const poll = window.setInterval(() => {
 		if (document.visibilityState !== 'visible' || !navigator.onLine) return;
 		if (socket?.readyState !== WebSocket.OPEN || Date.now() - lastRead >= 30000) void refresh();
-	}, 4000);
+	}, pollMs);
 	let lastRead = 0;
 
 	async function drain() {
@@ -44,7 +63,7 @@ export function watchOrder(id: string, read: (signal: AbortSignal) => Promise<bo
 
 	function connect() {
 		if (signal.aborted || socket || !navigator.onLine || !('WebSocket' in window)) return;
-		const url = new URL('/api/orders/' + encodeURIComponent(id) + '/events', location.origin);
+		const url = new URL(path, location.origin);
 		url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
 		try {
 			const connection = new WebSocket(url);

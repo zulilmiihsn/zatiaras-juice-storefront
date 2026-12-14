@@ -27,7 +27,7 @@ const TIMEOUT_MS = 4000;
 const MIN_TOKEN = 24;
 
 // Cache per-isolate. Cukup untuk menahan lonjakan kunjungan; isolate baru hanya mengambil ulang.
-const memory = new Map<string, LiveMenu>();
+const memory = new Map<string, { menu: LiveMenu; revision?: string }>();
 
 export function clearMenuCache(): void {
 	memory.clear();
@@ -102,14 +102,22 @@ function parse(outletId: string, payload: unknown, now: number): LiveMenu | null
 export async function getLiveMenu(
 	env: MenuEnv | undefined,
 	outletId: string,
-	opts: { fetchImpl?: FetchLike; now?: number; forCheckout?: boolean; refresh?: boolean } = {}
+	opts: {
+		fetchImpl?: FetchLike;
+		now?: number;
+		forCheckout?: boolean;
+		refresh?: boolean;
+		revision?: string;
+	} = {}
 ): Promise<LiveMenu | null> {
 	if (!isValidOutletId(outletId)) return null;
 	const cfg = posMenuConfig(env);
 	if (!cfg) return null;
 	const now = opts.now ?? Date.now();
 	// Checkout always needs a new quote, including when the browsing cache is still fresh.
-	const cached = opts.forCheckout ? undefined : memory.get(outletId);
+	const entry = opts.forCheckout ? undefined : memory.get(outletId);
+	const cached =
+		opts.revision === undefined || opts.revision === entry?.revision ? entry?.menu : undefined;
 	const freshFor = opts.refresh ? 10_000 : FRESH_MS;
 	if (cached && now - cached.fetchedAt < freshFor) return cached;
 	try {
@@ -124,7 +132,8 @@ export async function getLiveMenu(
 		if (response.ok) {
 			const fresh = parse(outletId, await response.json().catch(() => null), now);
 			if (fresh) {
-				memory.set(outletId, fresh);
+				if ((memory.get(outletId)?.menu.fetchedAt ?? -1) <= now)
+					memory.set(outletId, { menu: fresh, revision: opts.revision });
 				return fresh;
 			}
 		}

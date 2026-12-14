@@ -26,8 +26,7 @@ export function notifyPos(platform: App.Platform | undefined, outletId: string) 
 }
 
 export function notifyCustomer(platform: App.Platform | undefined, id: string) {
-	const rooms = (platform?.env as unknown as { ORDER_EVENTS?: DurableObjectNamespace })
-		?.ORDER_EVENTS;
+	const rooms = platform?.env?.ORDER_EVENTS;
 	if (!rooms) return;
 	afterCommit(platform, async () => {
 		const response = await rooms.getByName(id).fetch('https://order.internal/change', {
