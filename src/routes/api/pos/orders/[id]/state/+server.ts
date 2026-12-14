@@ -5,6 +5,7 @@ import { isValidOutletId } from '$lib/core/outlets';
 import { moveState, STAFF_TARGETS } from '$lib/server/orders-db';
 import type { ServerEnv } from '$lib/server/staff-session';
 import { posAuthorized } from '../../../_auth';
+import { notifyCustomer, notifyPos } from '$lib/server/order-events';
 
 // POS mengubah status pesanan web: CONFIRMED (Terima, uang QRIS cocok), CANCELLED (Tolak),
 // lalu PREPARING / READY / COMPLETED mengikuti antrean POS. Body: { outletId, to, queueNumber? }.
@@ -49,5 +50,7 @@ export const POST: RequestHandler = async ({ request, params, platform }) => {
 	);
 	if (res === 'not_found') return json({ error: 'not_found' }, { status: 404 });
 	if (res === 'illegal') return json({ error: 'illegal_transition' }, { status: 409 });
+	notifyCustomer(platform, params.id);
+	if (to === 'CONFIRMED' || to === 'CANCELLED') notifyPos(platform, body.outletId);
 	return json({ ok: true }, { headers: { 'cache-control': 'no-store' } });
 };

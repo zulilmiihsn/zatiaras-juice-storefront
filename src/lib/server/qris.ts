@@ -108,7 +108,8 @@ export async function startQris(db: D1Database, config: Gateway, id: string) {
 			await recordPayment(db, order, null, 'EXPIRED');
 		} else {
 			if (!matches(order, config, status)) throw new Error('Unmatched expired QRIS');
-			await applyStatus(db, order, status);
+			const updated = await applyStatus(db, order, status);
+			if (updated === 'applied' && status.transaction_status === 'settlement') return 'paid';
 		}
 		const current = await getPayment(db, id);
 		if (current?.state === 'EXPIRED') return 'expired';
@@ -137,7 +138,8 @@ export async function startQris(db: D1Database, config: Gateway, id: string) {
 		result.status_code === '200' &&
 		result.fraud_status === 'accept'
 	) {
-		await recordPayment(db, order, String(result.transaction_id), 'PAID');
+		const updated = await recordPayment(db, order, String(result.transaction_id), 'PAID');
+		if (updated === 'applied') return 'paid';
 		return;
 	}
 	if (result.transaction_status !== 'pending') throw new Error('QRIS charge unavailable');
