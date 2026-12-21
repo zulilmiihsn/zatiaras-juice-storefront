@@ -1,0 +1,209 @@
+.zh .disc {
+	position: absolute;
+	inset: 6%;
+	border-radius: 50%;
+	background: var(--magenta);
+	transition: background-color 0.5s var(--ease);
+}
+.zh .stage .slot {
+	left: 27%;
+	right: 27%;
+	top: -6%;
+	bottom: 2%;
+}
+.zh .fact {
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+}
+.zh .fact .claim {
+	font: 800 var(--s-m)/1.05 var(--display);
+	color: var(--berry);
+	margin: 0;
+}
+.zh .fact .claim:empty {
+	display: none;
+}
+.zh .fact .jumbo {
+	font-size: var(--s-s);
+	font-weight: 600;
+	color: var(--muted);
+	margin-top: -6px;
+}
+.zh .fact p {
+	margin: 0;
+}
+.zh .fact-note {
+	font-size: 19px;
+	line-height: 1.5;
+	color: var(--ink);
+}
+.zh .fact .swap {
+	transition:
+		opacity 0.24s var(--ease),
+		transform 0.28s var(--ease);
+}
+.zh .fact.is-swapping .swap {
+	opacity: 0;
+	transform: translateY(5px);
+}
+@media (prefers-reduced-motion: reduce) {
+	.zh .fact .swap {
+		transition: none;
+		transform: none;
+	}
+}
+
+/* Cup-Lip Bar: lid over rim, the mark that opens a section */
+
+/* ───────── PROOF · the fruit is right there ───────── */
+.zh .proof-head {
+	display: grid;
+	grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+	gap: 32px;
+	align-items: end;
+}
+.zh .proof h2 {
+	margin: 0;
+	font: 800 var(--s-l)/0.96 var(--display);
+	letter-spacing: -0.02em;
+}
+.zh .proof-head p {
+	margin: 0;
+	max-width: 38ch;
+}
+.zh .steps {
+	list-style: none;
+	padding: 0;
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 32px;
+}
+.zh .steps h3 {
+	margin: 0 0 6px;
+	font: 700 22px/1.2 var(--text);
+}
+.zh .steps p {
+	margin: 0;
+	font-size: 17px;
+}
+
+/* ───────── BAND ───────── */
+.zh .band {
+	position: relative;
+	background: var(--magenta);
+	padding: clamp(70px, 11vw, 170px) 0;
+	overflow: hidden;
+	margin-top: calc(clamp(60px, 10vw, 140px) * -1 + var(--gap));
+}
+.zh .band .edge {
+	position: absolute;
+	left: 0;
+	width: 100%;
+	height: clamp(60px, 10vw, 140px);
+	fill: var(--cream);
+}
+.zh .band .edge.top {
+	top: -1px;
+	transform: scaleY(-1);
+}
+.zh .band .edge.bot {
+	bottom: -1px;
+	transform: scaleX(-1);
+}
+.zh .belt {
+	display: flex;
+	align-items: center;
+	gap: clamp(20px, 3vw, 48px);
+	white-space: nowrap;
+	font: 800 clamp(64px, 11vw, 190px)/1 var(--display);
+	letter-spacing: -0.03em;
+	color: var(--cream);
+	will-change: transform;
+}
+.zh .belt i {
+	flex: none;
+	width: 0.2em;
+	height: 0.2em;
+	border-radius: 50%;
+	background: var(--ink);
+}
+
+/* ───────── MENU · the cup rides down the list ───────── */
+.zh .menu {
+	background: var(--cream);
+	color: var(--ink);
+	padding: clamp(48px, 6vw, 96px) 0 140px;
+}
+.zh .menu-head {
+	position: relative;
+	height: 58vh;
+	margin: 0 var(--m) 40px;
+}
+.zh .menu-head h2 {
+	position: absolute;
+	inset: 0;
+	margin: 0;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	gap: max(44vh, 220px);
+	font: 800 clamp(48px, 8vw, 140px)/1 var(--display);
+	letter-spacing: -0.02em;
+	color: var(--magenta);
+}
+.zh .menu-head h2 span {
+	position: relative;
+	z-index: 3;
+}
+.zh .menu-head .slot {
+	left: 50%;
+	top: 0;
+	width: 28vh;
+	height: 58vh;
+	margin-left: -14vh;
+}
+.zh .menu-note {
+	text-align: center;
+	margin: 96px var(--m) 48px;
+	color: var(--muted);
+	font-size: 16px;
+	font-weight: 600;
+}
+.zh .rows {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+.zh .rows li {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	align-items: center;
+	column-gap: 24px;
+	min-height: 88px;
+	padding: 14px var(--m);
+	transition:
+		background-color 0.3s,
+		color 0.3s;
+}
+.zh .rows li {
+	border-top: 1px solid rgba(36, 26, 32, 0.12);
+}
+.zh .rows li.on {
+	background: var(--magenta);
+	color: var(--cream);
+	border-color: transparent;
+}
+.zh .rows li.on + li {
+	border-color: transparent;
+}
+.zh .rows .nm {
+	grid-column: 1;
+	font: 700 clamp(24px, 2.4vw, 34px)/1.1 var(--display);
+}
+.zh .rows .nt {
+	grid-column: 1;
+	font-size: 16px;
+	color: var(--muted);
+	transition: color 0.3s;
+}

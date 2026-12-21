@@ -1,0 +1,225 @@
+@media (max-width: 720px) {
+	.zh.js .hero h1 span,
+	.zh.js .hero .sub,
+	.zh.js .hero .acts {
+		opacity: 1;
+		transform: none;
+		transition: none;
+	}
+	.zh .hero {
+		height: auto;
+		min-height: 100svh;
+		padding: clamp(124px, 16svh, 148px) var(--m) 0;
+		display: flex;
+		flex-direction: column;
+	}
+	.zh .hero-copy {
+		position: relative;
+		left: auto;
+		top: auto;
+		transform: none;
+		width: auto;
+		gap: 14px;
+	}
+	.zh .hero h1 {
+		font-size: clamp(48px, 16.5vw, 92px);
+		line-height: 0.92;
+	}
+	.zh .hero h1 .b {
+		margin-left: 0.22em;
+	}
+	.zh .zcrop {
+		right: -40vw;
+		top: 20%;
+		height: 100%;
+	}
+	.zh .hero .sub {
+		font-size: 16.5px;
+		line-height: 1.5;
+		max-width: 30ch;
+		font-weight: 600;
+	}
+	.zh .hero .acts {
+		gap: 10px;
+		margin-top: 2px;
+	}
+	.zh .hero .acts .btn {
+		min-height: 48px;
+		padding-inline: 16px;
+		font-size: 15px;
+	}
+	.zh .hero .acts .btn:has(.arr) {
+		padding: 0 8px 0 18px;
+		gap: 8px;
+	}
+	.zh .hero .acts .btn .arr {
+		width: 26px;
+		height: 26px;
+	}
+	.zh .hero .acts .btn .arr-svg {
+		width: 15px;
+		height: 15px;
+	}
+	.zh .hero .stagebox {
+		position: relative;
+		flex: 1;
+		min-height: 40svh;
+		margin: 0 calc(var(--m) * -1);
+	}
+	.zh .hero .slot {
+		left: 50%;
+		width: 38svh;
+		margin-left: -19svh;
+		height: 58svh;
+		bottom: -10svh;
+	}
+	.zh .hero .tag {
+		bottom: 20px;
+		right: var(--m);
+	}
+	.zh .pick-grid {
+		grid-template-columns: 1fr;
+		gap: 0;
+		min-height: 0;
+	}
+	.zh .pick-intro {
+		order: 1;
+	}
+	.zh .pick h2 {
+		font-size: clamp(30px, 9.2vw, 44px);
+		line-height: 0.98;
+		margin-bottom: 8px;
+	}
+	.zh .pick .lede {
+		font-size: 14.5px;
+		line-height: 1.4;
+		margin-bottom: 0;
+	}
+	.zh .stage {
+		order: 2;
+		width: min(64vw, 290px, 34svh);
+		margin: clamp(8px, 1.8svh, 18px) auto clamp(8px, 1.5svh, 12px);
+	}
+	.zh .fruits {
+		order: 3;
+		flex-direction: row;
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		scroll-padding-inline: var(--m);
+		scrollbar-width: none;
+		gap: 8px;
+		margin: 2px calc(var(--m) * -1) 0;
+		padding: 4px var(--m);
+	}
+	.zh .fruits::-webkit-scrollbar {
+		display: none;
+	}
+	.zh .pick-list {
+		display: contents;
+	}
+	.zh .fruit {
+		min-height: 38px;
+		padding: 0 13px;
+		border-radius: 999px;
+		font-size: 13.5px;
+		font-weight: 700;
+		white-space: nowrap;
+		flex: none;
+		background: #fff;
+		color: var(--muted);
+		box-shadow: inset 0 0 0 1px rgba(36, 26, 32, 0.11);
+	}
+	.zh .fruit .dot {
+		display: none;
+	}
+	.zh .fruit[aria-pressed='true'] {
+		background: var(--ink);
+		color: var(--cream);
+		box-shadow: 0 10px 20px -12px rgba(36, 26, 32, 0.55);
+	}
+	.zh .fruit:hover {
+		transform: none;
+	}
+	.zh .fact {
+		order: 4;
+		margin-top: clamp(10px, 1.6svh, 14px);
+		gap: 12px;
+		padding: clamp(12px, 1.8svh, 16px) 16px;
+		border-radius: 20px;
+		background: rgba(255, 255, 255, 0.78);
+		box-shadow: inset 0 0 0 1px rgba(36, 26, 32, 0.07);
+	}
+	.zh .fact-note {
+		font-size: 14.5px;
+		line-height: 1.45;
+		margin-bottom: 0;
+	}
+	.zh .fact .btn {
+		width: 100%;
+		min-height: 46px;
+		font-size: 15.5px;
+	}
+	.zh .proof-head {
+		grid-template-columns: 1fr;
+		gap: 10px;
+	}
+	.zh .menu-head {
+		height: 42svh;
+	}
+	.zh .menu-head h2 {
+		gap: 0;
+		font-size: 11vw;
+		flex-direction: column;
+		justify-content: space-between;
+		align-items: stretch;
+	}
+	.zh .menu-head h2 span:first-child {
+		align-self: flex-start;
+	}
+	.zh .menu-head h2 span:last-child {
+		align-self: flex-end;
+	}
+	.zh .menu-head .slot {
+		width: 18svh;
+		height: 30svh;
+		margin-left: -9svh;
+		top: 6svh;
+	}
+	.zh .menu .end {
+		display: none;
+	}
+	.zh .rows li {
+		padding: 14px 20px;
+	}
+	.zh .rows .nm {
+		font-size: 21px;
+	}
+	.zh .rows .pr {
+		font-size: 19px;
+	}
+	.zh .order-grid {
+		grid-template-columns: 1fr;
+	}
+	.zh .phone {
+		order: 2;
+		width: min(320px, 86vw);
+		margin-top: 16px;
+	}
+	.zh .postcard {
+		grid-template-columns: 1fr;
+		padding-top: 72px;
+	}
+	.zh .postcard > div:first-child {
+		padding-right: 80px;
+	}
+	.zh .stamp {
+		width: 64px;
+		top: 52px;
+	}
+	.zh .hero .tag {
+		display: none;
+	}
+	.zh .imprint {
+		overflow-wrap: anywhere;
+	}
+}

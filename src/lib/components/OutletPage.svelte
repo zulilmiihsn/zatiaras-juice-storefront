@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
+	import { cubicInOut } from 'svelte/easing';
+	import { prefersReducedMotion } from 'svelte/motion';
 	// Isi halaman satu outlet: kepala berwarna kota, lalu alamat, jam buka, dan cara ambil.
 	// Data dari $lib/core/outlets; yang belum terverifikasi (VERIFY_*) tidak ditampilkan sebagai fakta.
 	import type { Outlet } from '$lib/core/contracts';
@@ -8,171 +11,132 @@
 		getCity,
 		getOutletsByCity
 	} from '$lib/core/outlets';
-	import PageHead from './PageHead.svelte';
+	import { outletMapPoint } from '$lib/location/map';
+	import ArrowIcon from './ArrowIcon.svelte';
+	import OutletPhoto from './OutletPhoto.svelte';
+	import OutletMap from './OutletMap.svelte';
+	import OutletFacts from './outlet-page/OutletFacts.svelte';
+	import './outlet-page/outlet-page-base.css';
+	import './outlet-page/outlet-page-motion.css';
 
 	let { outlet, onOrder }: { outlet: Outlet; onOrder: () => void } = $props();
 
-	const TINT = { samarinda: 'mango', berau: 'avocado', balikpapan: 'choco' } as const;
-	const CUPS = {
-		samarinda: ['mango', 'avocado'],
-		berau: ['avocado', 'avocado-chocolate'],
-		balikpapan: ['avocado-chocolate', 'mango']
-	} as const;
-
-	const cityId = $derived(outlet.cityId as keyof typeof TINT);
-	const city = $derived(getCity(outlet.cityId));
+	const city = $derived(getCity(outlet.cityId)?.name ?? outlet.city);
 	const online = $derived(canAcceptWebOrders(outlet));
-	const hoursKnown = $derived(!outlet.hours.startsWith('VERIFY'));
-	const addressKnown = $derived(!outlet.address.startsWith('VERIFY'));
-	const phoneKnown = $derived(Boolean(outlet.phone && !outlet.phone.startsWith('VERIFY')));
+	const hours = $derived(formatOutletHours(outlet.hours));
+	const address = $derived(outlet.address.startsWith('VERIFY') ? '' : outlet.address);
+	const phone = $derived(outlet.phone?.startsWith('VERIFY') ? undefined : outlet.phone);
 	// Outlet lain di kota yang sama yang bisa dipesan online, untuk outlet yang belum bisa.
 	const sibling = $derived(
 		getOutletsByCity(outlet.cityId).find((o) => o.id !== outlet.id && canAcceptWebOrders(o))
 	);
+	const point = $derived(outletMapPoint(outlet));
 	const mapsUrl = $derived(
 		outlet.mapsUrl ??
-			(outlet.coordinates?.verified
-				? `https://www.google.com/maps/search/?api=1&query=${outlet.coordinates.latitude},${outlet.coordinates.longitude}`
-				: addressKnown
-					? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Zatiaras Juice ${outlet.address}`)}`
+			(point
+				? `https://www.google.com/maps/dir/?api=1&destination=${point[1]},${point[0]}`
+				: address
+					? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('Zatiaras Juice ' + address)}`
 					: undefined)
 	);
+	let switchButton = $state<HTMLButtonElement>();
+	function revealMap(node: HTMLElement) {
+		const x = switchButton ? switchButton.offsetLeft + switchButton.offsetWidth / 2 : 0;
+		const y = switchButton ? switchButton.offsetTop + switchButton.offsetHeight / 2 : 0;
+		const radius = Math.hypot(node.clientWidth, node.clientHeight);
+
+		return {
+			duration: prefersReducedMotion.current ? 0 : 540,
+			easing: cubicInOut,
+			css: (t: number) => `clip-path:circle(${t * radius}px at ${x}px ${y}px)`
+		};
+	}
+
+	let showingMap = $state(false);
+	let route = $state<HTMLAnchorElement>();
+	let interactive = $state(false);
+	onMount(() => {
+		interactive = true;
+	});
 </script>
 
-<div class="bg-cream pt-4 pb-12 sm:pt-6 sm:pb-16">
-	<div class="mx-auto max-w-5xl px-4 sm:px-6">
-		<nav
-			class="mb-3 flex flex-wrap items-center gap-2 text-sm font-semibold text-neutral-600"
-			aria-label="Breadcrumb"
-		>
-			<a href="/locations" class="hover:text-brand">Outlet</a>
-			<span class="text-neutral-400" aria-hidden="true">/</span>
-			<a href="/{outlet.cityId}" class="hover:text-brand">{city?.name ?? outlet.city}</a>
-			<span class="text-neutral-400" aria-hidden="true">/</span>
-			<span class="font-bold text-ink" aria-current="page">{outlet.name}</span>
-		</nav>
-
-		<PageHead
-			title="Outlet {outlet.name}"
-			intro="{outlet.city}, Kalimantan Timur"
-			tint={TINT[cityId] ?? 'berry'}
-			cups={[...(CUPS[cityId] ?? ['mango'])]}
-		>
-			{#snippet top()}
-				<span
-					class="inline-flex items-center gap-1.5 rounded-full bg-cream px-3.5 py-1.5 text-sm font-bold {online
-						? 'text-emerald-700'
-						: 'text-amber-800'}"
-				>
-					<span
-						class="h-2 w-2 rounded-full {online ? 'bg-emerald-500' : 'bg-amber-500'}"
-						aria-hidden="true"
-					></span>
-					{online ? 'Bisa pesan online' : 'Pesan langsung di outlet'}
-				</span>
-			{/snippet}
-			{#if online}
+<div class="branch zj-outlet-page page-wash outlet-wash mx-auto max-w-6xl px-4 sm:px-6">
+	<nav aria-label="Navigasi outlet">
+		<a class="tap-scale" href="/locations"><ArrowIcon class="size-4 rotate-180" /> Semua outlet</a>
+		<span aria-hidden="true">/</span>
+		<a href={`/${outlet.cityId}`}>{city}</a>
+	</nav>
+	<article class="place">
+		<h1 class="motion-heading font-editorial" class:long={outlet.name.length > 14}>
+			<span
+				>{outlet.name.replace(/ (\d+)(?= \()/, '\u00a0$1')}<span aria-hidden="true">.</span></span
+			>
+		</h1>
+		<div class="media">
+			{#if point}
 				<button
 					type="button"
-					onclick={onOrder}
-					class="tap-scale inline-flex min-h-13 items-center rounded-full bg-brand px-7 text-base font-extrabold text-white transition hover:bg-brand-dark"
+					class="switch tap-scale"
+					bind:this={switchButton}
+					aria-controls="outlet-scene"
+					disabled={!interactive}
+					onclick={() => (showingMap = !showingMap)}
 				>
-					Pesan di sini →
+					{#key showingMap}
+						<svg viewBox="0 0 24 24" aria-hidden="true">
+							{#if showingMap}
+								<rect x="3" y="4" width="18" height="16" rx="3" /><circle
+									cx="9"
+									cy="10"
+									r="2"
+								/><path d="m4 18 5-4 3 2 5-5 4 4" />
+							{:else}
+								<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15" />
+							{/if}
+						</svg>
+					{/key}
+					{showingMap ? 'Kembali' : 'Lihat peta'}
 				</button>
-			{:else if sibling}
-				<a
-					href="/menu?outlet={sibling.id}"
-					class="tap-scale inline-flex min-h-13 items-center rounded-full bg-brand px-7 text-base font-extrabold text-white transition hover:bg-brand-dark"
-				>
-					Pesan online di {sibling.name} →
-				</a>
 			{/if}
-			{#if mapsUrl}
-				<a
-					href={mapsUrl}
-					target="_blank"
-					rel="noopener noreferrer"
-					class="tap-scale inline-flex min-h-13 items-center rounded-full bg-cream px-6 text-base font-bold text-ink hover:bg-white"
-				>
-					Petunjuk arah
-				</a>
-			{/if}
-		</PageHead>
-
-		<div class="mt-5 grid gap-4 sm:grid-cols-2 sm:gap-5">
-			<section class="rounded-[2rem] bg-white p-6 shadow-xs sm:p-8" aria-labelledby="jam">
-				<h2 id="jam" class="text-sm font-bold text-neutral-600">Jam buka</h2>
-				<p class="mt-2 font-display text-3xl leading-tight font-extrabold text-ink">
-					{hoursKnown ? formatOutletHours(outlet.hours) : 'Menyusul'}
-				</p>
-				{#if !hoursKnown}
-					<p class="mt-2 text-base text-neutral-700">Jam buka akan kami tambahkan setelah pasti.</p>
+			<div id="outlet-scene">
+				<div inert={showingMap}><OutletPhoto {outlet} /></div>
+				{#if point && showingMap}
+					<div class="map" transition:revealMap>
+						<OutletMap
+							cityId={outlet.cityId}
+							cityName={city}
+							outlets={[outlet]}
+							selectedOutletId={outlet.id}
+							cameraPadding={{ top: 124, bottom: 12, left: 22, right: 48 }}
+							onselect={() => route?.focus()}
+						/>
+					</div>
 				{/if}
-			</section>
-
-			<section class="rounded-[2rem] bg-white p-6 shadow-xs sm:p-8" aria-labelledby="alamat">
-				<h2 id="alamat" class="text-sm font-bold text-neutral-600">Alamat</h2>
-				<p class="mt-2 text-lg leading-snug font-semibold text-ink">
-					{addressKnown ? outlet.address : 'Alamat lengkap menyusul.'}
-				</p>
-				<div class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1">
-					{#if mapsUrl}
-						<a
-							href={mapsUrl}
-							target="_blank"
-							rel="noopener noreferrer"
-							class="inline-flex min-h-11 items-center text-base font-bold text-brand-dark hover:text-brand"
-						>
-							Buka di Google Maps →
-						</a>
-					{/if}
-					{#if phoneKnown && outlet.phone}
-						<a
-							href={`tel:${outlet.phone.replace(/[^\d+]/g, '')}`}
-							class="inline-flex min-h-11 items-center text-base font-bold text-ink hover:text-brand"
-						>
-							{outlet.phone}
-						</a>
-					{/if}
-				</div>
-			</section>
-
-			<section
-				class="relative isolate overflow-hidden rounded-[2rem] bg-brand p-6 text-white sm:col-span-2 sm:p-8"
-				aria-labelledby="cara"
-			>
-				<h2 id="cara" class="font-display text-3xl leading-none font-extrabold">
-					{online ? 'Cara pesan di sini' : 'Cara pesan'}
-				</h2>
-				{#if online}
-					<ol class="mt-5 grid gap-3 text-base sm:grid-cols-3">
-						{#each ['Pilih menu dan jam datang', 'Bayar pakai QRIS', 'Ambil di kasir, sebut nomor antrean'] as step, n (step)}
-							<li class="flex items-center gap-3 rounded-2xl bg-white/15 p-3.5">
-								<span
-									class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-cream text-sm font-extrabold text-brand-dark"
-									>{n + 1}</span
-								>
-								{step}
-							</li>
-						{/each}
-					</ol>
-				{:else}
-					<p class="mt-3 max-w-xl text-base text-white/90">
-						Outlet ini belum menerima pesanan online. Datang dan pesan langsung di kasir{sibling
-							? `, atau pesan online di outlet ${sibling.name}`
-							: ''}.
-					</p>
-				{/if}
-			</section>
+			</div>
 		</div>
-
-		<div class="mt-8 text-center">
-			<a
-				href={outlet.cityId ? `/${outlet.cityId}` : '/locations'}
-				class="inline-flex min-h-11 items-center text-base font-bold text-brand-dark hover:text-brand"
-			>
-				Lihat outlet lain di {city?.name ?? outlet.city} →
-			</a>
-		</div>
-	</div>
+		<OutletFacts
+			{hours}
+			hoursUnverified={outlet.hours.startsWith('VERIFY')}
+			{address}
+			{phone}
+			{online}
+			{interactive}
+			{mapsUrl}
+			bind:route
+			{onOrder}
+		/>
+	</article>
+	{#if online}
+		<section class="pickup" aria-label="Cara pesan di sini">
+			<ol>
+				{#each ['Pilih menu dan jam ambil', 'Bayar lewat QRIS', 'Sebut nomor antrean di kasir'] as step, i (step)}
+					<li class="motion-scroll"><span aria-hidden="true">{i + 1}</span>{step}</li>
+				{/each}
+			</ol>
+		</section>
+	{:else if sibling}
+		<a class="pickup other tap-scale" href={'/menu?outlet=' + encodeURIComponent(sibling.id)}>
+			<span>Pesan online di {sibling.name}</span><ArrowIcon class="size-5" />
+		</a>
+	{/if}
 </div>

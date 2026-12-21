@@ -1,0 +1,78 @@
+@media (max-width: 767px) {
+	.zj-outlet-map {
+		--ctrl-top: 12px;
+	}
+}
+.zj-outlet-map[data-map-compact='true'] .marker-name,
+.zj-outlet-map[data-map-compact='true'] .map-actions,
+.zj-outlet-map[data-map-compact='true'] .map-error p,
+.zj-outlet-map[data-map-compact='true'] .map-error svg {
+	display: none;
+}
+.zj-outlet-map[data-map-compact='true'] .map-error {
+	padding: 6px;
+	gap: 4px;
+}
+.zj-outlet-map[data-map-compact='true'] .maplibregl-ctrl-bottom-right {
+	top: calc(var(--ctrl-top) + var(--ctrl-size) * 2 + var(--ctrl-gap));
+	bottom: auto;
+	right: calc(var(--map-edge, 0px) + 12px);
+	left: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+	.zj-outlet-map .map-actions {
+		animation: none;
+	}
+	.zj-outlet-map .maplibregl-control-container {
+		transition: none;
+	}
+	.zj-outlet-map .z-outlet-marker[aria-pressed='true']::before,
+	.zj-outlet-map .z-outlet-marker[aria-pressed='true']::after {
+		animation: none;
+		opacity: 0.35;
+		transform: translateX(-50%) rotateX(58deg) scale(1);
+	}
+	.zj-outlet-map .map-skeleton::after {
+		animation: none;
+	}
+	.zj-outlet-map .map-overview,
+	.zj-outlet-map .map-error button,
+	.zj-outlet-map .maplibregl-ctrl-attrib.maplibregl-compact,
+	.zj-outlet-map .maplibregl-ctrl-attrib-button,
+	.zj-outlet-map .marker-name,
+	.zj-outlet-map .z-outlet-marker img {
+		transition: none;
+	}
+	.zj-outlet-map .maplibregl-compact-show .maplibregl-ctrl-attrib-inner {
+		animation: none;
+	}
+}
+@container (max-height: 240px) {
+	.zj-outlet-map .marker-name {
+		display: none;
+	}
+	.zj-outlet-map .map-actions {
+		display: none;
+	}
+	.zj-outlet-map .maplibregl-ctrl-top-right {
+		top: 2px;
+		right: 2px;
+	}
+	.zj-outlet-map .maplibregl-ctrl-bottom-right {
+		top: 82px;
+		bottom: auto;
+		right: 2px;
+		left: auto;
+	}
+	.zj-outlet-map .map-loading,
+	.zj-outlet-map .map-error {
+		top: 12px;
+		bottom: 12px;
+		padding: 8px;
+		gap: 6px;
+		font-size: 11px;
+	}
+	.zj-outlet-map .map-error svg {
+		display: none;
+	}
+}

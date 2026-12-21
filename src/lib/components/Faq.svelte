@@ -13,11 +13,17 @@
 	<h2 id="faq-title" class="font-display">Yang sering ditanya</h2>
 	<p class="faq-lead">Jawaban singkat untuk yang paling sering ditanyakan di kasir</p>
 	<div class="faq-list">
-		{#each FAQ as item}
+		{#each FAQ as item (item.q)}
 			<details class="faq-item">
 				<summary>
 					<span>{item.q}</span>
-					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+					<svg
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.8"
+						aria-hidden="true"
+					>
 						<path d="m6 9 6 6 6-6" />
 					</svg>
 				</summary>

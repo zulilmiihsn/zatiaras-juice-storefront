@@ -1,5 +1,71 @@
 import { describe, expect, it } from 'vitest';
-import { addLine, revalidateForOutlet, setQty, subtotal } from './cart-logic';
+import {
+	addLine,
+	lineKey,
+	revalidateForOutlet,
+	setQty,
+	subtotal,
+	upsizeGain,
+	upsizeLine,
+	type Line
+} from './cart-logic';
+
+describe('tambahan dan catatan per minuman', () => {
+	const jelly = { id: 'jelly', name: 'Jelly', price: 2000 };
+	const milk = { id: 'milk', name: 'Susu', price: 1000 };
+	const line: Line = {
+		menuItemId: 'jus-alpukat',
+		posProductId: 'avocado',
+		name: 'Jus Alpukat',
+		qty: 1,
+		outletId: 'juanda',
+		availability: 'AVAILABLE',
+		basePrice: 22000,
+		price: 25000,
+		size: 'REG',
+		jumboPrice: 30000,
+		addOns: [jelly, milk],
+		note: 'Es dipisah'
+	};
+	it('menggabungkan pilihan identik meski urutan berbeda dan memisahkan catatan atau ekstra lain', () => {
+		let lines = addLine([line], { ...line, addOns: [milk, jelly] });
+		lines = addLine(lines, { ...line, note: 'Untuk Rani' });
+		lines = addLine(lines, { ...line, addOns: [milk], price: 23000 });
+		expect(lines.map((l) => l.qty)).toEqual([2, 1, 1]);
+		expect(subtotal(lines)).toBe(98000);
+		expect(upsizeGain(lines[0])).toBe(16000);
+		const upsized = upsizeLine(lines, lineKey(line));
+		expect(upsized[0]).toMatchObject({ price: 33000, note: line.note, addOns: lines[0].addOns });
+		expect(upsized[0].addOns?.map((extra) => extra.id).sort()).toEqual(['jelly', 'milk']);
+		expect(subtotal(upsized)).toBe(114000);
+	});
+	it('memeriksa harga ekstra dan menandai pilihan yang tidak tersedia atau beda cabang', () => {
+		const live = {
+			verified: true,
+			availabilityFor: () => 'AVAILABLE' as const,
+			priceFor: () => 22000,
+			productIdFor: () => 'avocado',
+			productById: () => ({
+				id: 'avocado',
+				name: 'Jus Alpukat',
+				category: null,
+				price: 22000,
+				available: true,
+				jumboPrice: 30000,
+				addOns: [milk, { ...jelly, price: 3500 }]
+			})
+		};
+		const same = revalidateForOutlet([line], 'juanda', live);
+		expect(same.priceChanged[0]).toMatchObject({ oldPrice: 25000, price: 26500, note: line.note });
+		expect(revalidateForOutlet([line], 'merah-delima', live).removed).toHaveLength(1);
+		expect(
+			revalidateForOutlet([line], 'juanda', {
+				...live,
+				productById: () => ({ ...live.productById(), addOns: [jelly] })
+			}).removed
+		).toHaveLength(1);
+	});
+});
 
 describe('cart-logic', () => {
 	it('tambah + subtotal', () => {

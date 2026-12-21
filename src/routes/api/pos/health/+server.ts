@@ -19,7 +19,7 @@ export const GET: RequestHandler = async ({ request, platform, url }) => {
 	const { results } = await env.DB.prepare(
 		`SELECT outlet_id AS outlet, state, COUNT(*) AS count, MIN(updated_at) AS oldest
 		 FROM orders WHERE
-		 (state = 'PENDING_PAYMENT' AND created_at < ?) OR
+		 (state = 'PENDING_PAYMENT' AND COALESCE(payment_started_at, created_at) < ?) OR
 		 (state IN ('PAID', 'CONFIRMED', 'PREPARING') AND updated_at < ?) OR
 		 state = 'REFUND_PENDING'
 		 GROUP BY outlet_id, state`

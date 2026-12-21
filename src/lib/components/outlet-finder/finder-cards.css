@@ -1,0 +1,131 @@
+.zj-outlet-finder .cards {
+	display: grid;
+	gap: 0.45rem;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	min-width: 0;
+}
+.zj-outlet-finder .card {
+	position: relative;
+	overflow: clip;
+	border-radius: 1.15rem;
+	padding: 0.88rem 1rem 0.82rem;
+	background: rgb(255 255 255 / 62%);
+	border: 1px solid rgb(36 26 32 / 8%);
+	transition:
+		background-color 200ms var(--finder-ease),
+		border-color 200ms var(--finder-ease),
+		box-shadow 240ms var(--finder-ease),
+		transform 200ms var(--finder-ease);
+}
+@media (hover: hover) {
+	.zj-outlet-finder .card:not(.chosen):hover {
+		background: #ffffff;
+		border-color: rgb(36 26 32 / 15%);
+		transform: translateY(-1px);
+	}
+}
+.zj-outlet-finder .card.chosen {
+	background: #ffffff;
+	border-color: color-mix(in srgb, var(--color-brand) 40%, transparent);
+	box-shadow:
+		0 12px 26px -20px rgb(184 0 87 / 34%),
+		0 2px 6px -2px rgb(36 26 32 / 6%);
+}
+.zj-outlet-finder .card-choice {
+	position: relative;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 0.75rem;
+	cursor: pointer;
+}
+.zj-outlet-finder .card-choice:has(input:focus-visible) {
+	outline: 2px solid var(--finder-ink);
+	outline-offset: 4px;
+	border-radius: 0.7rem;
+}
+.zj-outlet-finder .card-copy {
+	display: grid;
+	gap: 0.24rem;
+	min-width: 0;
+}
+.zj-outlet-finder .outlet-name {
+	font: 800 clamp(1.08rem, min(1.6vw, 2.1dvh), 1.32rem)/1.1 var(--display, var(--font-display));
+	letter-spacing: -0.02em;
+	color: color-mix(in srgb, var(--finder-ink) 84%, transparent);
+	transition: color 200ms var(--finder-ease);
+}
+.zj-outlet-finder .card.chosen .outlet-name,
+.zj-outlet-finder .card:hover .outlet-name {
+	color: var(--finder-ink);
+}
+.zj-outlet-finder .card-sub {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.32rem;
+	font-size: 0.76rem;
+	line-height: 1.35;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	color: var(--finder-muted);
+}
+.zj-outlet-finder .card.chosen .card-sub {
+	color: var(--finder-ink);
+}
+.zj-outlet-finder .card-sub svg {
+	width: 13px;
+	height: 13px;
+	flex: none;
+	color: var(--finder-muted);
+	transition: color 200ms var(--finder-ease);
+}
+.zj-outlet-finder .card.chosen .card-sub svg {
+	color: var(--color-brand);
+}
+.zj-outlet-finder .sub-pending {
+	font-size: 0.75rem;
+	line-height: 1.3;
+	font-style: italic;
+	color: var(--finder-muted);
+	opacity: 0.78;
+}
+.zj-outlet-finder .cup-pin {
+	display: grid;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	flex: none;
+	border-radius: 50%;
+	border: 1px solid rgb(36 26 32 / 8%);
+	background: var(--finder-cream);
+	transition:
+		background-color 220ms var(--finder-ease),
+		border-color 220ms var(--finder-ease),
+		box-shadow 240ms var(--finder-ease);
+}
+.zj-outlet-finder .cup-pin img {
+	width: 44%;
+	height: auto;
+	opacity: 0.66;
+	transition:
+		opacity 200ms var(--finder-ease),
+		filter 200ms var(--finder-ease);
+}
+.zj-outlet-finder .card:not(.chosen):hover .cup-pin {
+	border-color: color-mix(in srgb, var(--color-brand) 30%, transparent);
+	background: #ffffff;
+}
+.zj-outlet-finder .card:not(.chosen):hover .cup-pin img {
+	opacity: 1;
+}
+.zj-outlet-finder .card.chosen .cup-pin {
+	background-color: var(--color-brand);
+	border-color: transparent;
+	box-shadow: 0 6px 14px -6px rgb(184 0 87 / 46%);
+}
+.zj-outlet-finder .card.chosen .cup-pin img {
+	opacity: 1;
+	filter: brightness(0) invert(1);
+}

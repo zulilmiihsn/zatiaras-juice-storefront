@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
+	deleteGroupDraft,
+	listGroups,
 	totalCups,
 	advanceGroupPure,
 	makeGroupCode,
@@ -7,7 +9,39 @@ import {
 	reviewGroupPure
 } from './logic';
 
+vi.mock('$app/environment', () => ({ browser: true }));
+
 describe('group', () => {
+	it('hapus hanya draf yang dipilih, termasuk draf lama, dan lindungi yang sudah disetujui', () => {
+		const draft = {
+			outletId: 'juanda',
+			name: 'Uji',
+			whatsapp: '081234567890',
+			schedule: '',
+			lines: []
+		};
+		const initial = [
+			{ ...draft, id: 'GR-AAA222', state: 'REQUESTED' },
+			{ ...draft, id: 'GR-BBB222', state: 'REVIEWING' },
+			{ ...draft, id: 'GR-CCC222', state: 'APPROVED' }
+		];
+		const storage = new Map([['z-group', JSON.stringify(initial)]]);
+		vi.stubGlobal('localStorage', {
+			getItem: (key: string) => storage.get(key) ?? null,
+			setItem: (key: string, value: string) => storage.set(key, value)
+		});
+		try {
+			deleteGroupDraft('GR-BBB222');
+			expect(listGroups()).toEqual([initial[0], initial[2]]);
+			expect(() => deleteGroupDraft('GR-BBB222')).toThrow('draft_unavailable');
+			expect(() => deleteGroupDraft('GR-CCC222')).toThrow('draft_unavailable');
+			deleteGroupDraft('GR-AAA222');
+			expect(listGroups()).toEqual([initial[2]]);
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+
 	it('hitung total cup request', () => {
 		expect(
 			totalCups([

@@ -1,0 +1,206 @@
+#dot-panel :focus-visible {
+	outline: 2px solid white;
+	outline-offset: 3px;
+}
+#dot-panel button:active,
+#dot-panel a:active {
+	scale: 0.98;
+}
+#dot-panel nav b {
+	font: 800 clamp(12px, 1.8vw, 18px) / 1 var(--font-sans);
+	letter-spacing: 0;
+	font-variant-numeric: lining-nums tabular-nums;
+	display: grid;
+	place-items: center;
+	border-radius: 2em;
+	height: clamp(24px, 3vw, 34px);
+	min-width: clamp(24px, 3vw, 34px);
+	padding-inline: 0.4em;
+	color: var(--color-brand-dark);
+	background: var(--color-cream);
+	align-self: center;
+}
+#dot-panel {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	width: 100%;
+	max-width: none;
+	height: 100dvh;
+	max-height: none;
+	color: white;
+	pointer-events: auto;
+	overscroll-behavior: contain;
+	background: radial-gradient(ellipse at 100% 0%, #ff53a3, transparent 64%), var(--color-brand);
+	clip-path: circle(0 at var(--origin) calc(36px + env(safe-area-inset-top)));
+}
+#dot-panel[open] {
+	clip-path: circle(150% at var(--origin) calc(36px + env(safe-area-inset-top)));
+}
+#dot-panel::backdrop {
+	background: transparent;
+}
+#dot-panel .wrap {
+	max-width: 72rem;
+	min-height: 100%;
+	margin: auto;
+	position: relative;
+	isolation: isolate;
+	overflow: hidden;
+	padding: calc(12px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+	display: flex;
+	flex-direction: column;
+	gap: clamp(22px, 6dvh, 74px);
+}
+#dot-panel .wrap::before {
+	content: '';
+	position: absolute;
+	z-index: -1;
+	top: -12%;
+	right: -57%;
+	width: 90%;
+	aspect-ratio: 1;
+	border-radius: 52% 48% 66% 34%;
+	border: 2px solid #ffd6e534;
+	box-shadow:
+		0 0 0 3vw #ffd6e510,
+		0 0 0 7vw #ffd6e510;
+}
+#dot-panel .top,
+#dot-panel .extras,
+#dot-panel nav a,
+#dot-panel .order {
+	font-weight: 700;
+	display: flex;
+	align-items: center;
+}
+#dot-panel .top {
+	justify-content: space-between;
+}
+#dot-panel .panel-close {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 50%;
+	border: 1px solid rgb(255 255 255 / 38%);
+	background: rgb(255 255 255 / 14%);
+	color: white;
+	cursor: pointer;
+	transition: background-color 0.2s ease;
+}
+#dot-panel .panel-close:hover {
+	background: rgb(255 255 255 / 24%);
+}
+#dot-panel img {
+	height: 32px;
+	filter: brightness(0) invert(1);
+}
+#dot-panel nav {
+	margin-block: auto;
+}
+#dot-panel nav a {
+	gap: 0.3em;
+	min-height: 60px;
+	padding-block: 0.13em;
+	font:
+		800 min(8vw, 10dvh, 108px) / 1 'ZJ Display',
+		var(--font-sans);
+	letter-spacing: -0.04em;
+	transition: color 0.2s ease;
+}
+#dot-panel nav small {
+	color: white;
+	font: 700 clamp(11px, 1vw, 14px) var(--font-sans);
+	letter-spacing: 0;
+	margin-right: 0.4em;
+}
+#dot-panel nav a svg {
+	transition: rotate 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+#dot-panel nav a:hover svg {
+	rotate: 45deg;
+}
+#dot-panel nav a:hover {
+	color: white;
+}
+#dot-panel .extras {
+	color: white;
+	gap: 8px 22px;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	font-size: 14px;
+	font-weight: 600;
+}
+#dot-panel .extras a {
+	padding-block: 12px;
+}
+#dot-panel .extras a:hover {
+	text-decoration: underline;
+	text-underline-offset: 4px;
+}
+#dot-panel .order {
+	gap: 0.6em;
+	justify-content: center;
+	background: var(--color-cream);
+	color: var(--color-brand-dark);
+	border-radius: 32px;
+	padding-inline: 20px;
+}
+@media (min-width: 640px) {
+	#dot-panel .wrap {
+		padding-inline: 24px;
+		padding-top: calc(14px + env(safe-area-inset-top));
+	}
+	#dot-panel img {
+		height: 36px;
+	}
+	#dot-panel .order {
+		margin-left: auto;
+	}
+}
+@media (min-width: 1024px) {
+	#dot-panel .wrap {
+		padding-inline: 32px;
+	}
+}
+@media (max-width: 639px) {
+	#dot-panel .order {
+		width: 100%;
+	}
+	#dot-panel .extras {
+		font-size: 13px;
+	}
+}
+@media (prefers-reduced-motion: no-preference) {
+	#dot-panel {
+		transition:
+			clip-path 0.52s cubic-bezier(0.22, 0.83, 0.25, 1),
+			display 0.52s allow-discrete,
+			overlay 0.52s allow-discrete;
+	}
+	@starting-style {
+		#dot-panel[open] {
+			clip-path: circle(0 at var(--origin) calc(36px + env(safe-area-inset-top)));
+		}
+	}
+	#dot-panel[open] nav a {
+		animation: liquid-nav-rise 0.44s cubic-bezier(0.22, 0.83, 0.25, 1) calc(70ms + 50ms * var(--i))
+			both;
+	}
+}
+@keyframes liquid-nav-rise {
+	from {
+		opacity: 0;
+		transform: translateY(28px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	#dot-panel nav a svg {
+		transition: none;
+	}
+}

@@ -25,7 +25,7 @@
 </script>
 
 <svelte:head>
-	<title>Liquid prototype | Zatiaras Juice</title>
+	<title>Liquid 1 | Zatiaras Juice</title>
 	<meta name="robots" content="noindex,nofollow" />
 </svelte:head>
 

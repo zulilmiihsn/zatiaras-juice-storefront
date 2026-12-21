@@ -2,33 +2,24 @@
 // restless; scroll energy drives swells in from both sides, and where two crests
 // collide and rise fast, droplets are thrown and fall back into the surface.
 // Fixed steps, a seeded generator, and hard bounds keep it stable and repeatable.
-export const LINE_CELLS = 192;
-export const MAX_DROPLETS = 384;
-/** Floats per droplet: x, y, z, radius, vx, vy, vz. */
-export const DROPLET_STRIDE = 7;
-const STEP = 1 / 120;
-const GRAVITY = 6.5;
-const LIMIT = 1.6;
-const BREAK = 1.05;
-// Swells start just inside each end; the ends themselves absorb outgoing waves,
-// so liquid neither piles up nor reflects at the screen edges.
-const SOURCE = Float32Array.from({ length: LINE_CELLS }, (_, i) =>
-	Math.exp(-(((i - 16) / 6) ** 2))
-);
-const SPONGE = Float32Array.from({ length: LINE_CELLS }, (_, i) => {
-	const edge = Math.min(i, LINE_CELLS - 1 - i);
-	return Math.exp(-(0.75 + Math.max(0, 10 - edge) * 1.6) * STEP);
-});
-// Edge-only height relaxation; the interior keeps its momentum untouched.
-const SETTLE = Float32Array.from({ length: LINE_CELLS }, (_, i) =>
-	Math.exp(-Math.max(0, 10 - Math.min(i, LINE_CELLS - 1 - i)) * 1.6 * STEP)
-);
-/** Resting height of the top edge in world units, before any swell. */
-export const CREST_BASE = -1.02;
+import {
+	BREAK,
+	CREST_BASE,
+	DROPLET_STRIDE,
+	GRAVITY,
+	LIMIT,
+	LINE_CELLS,
+	MAX_DROPLETS,
+	MAX_LANDINGS,
+	SETTLE,
+	SOURCE,
+	SPONGE,
+	STEP,
+	packWaveTexels,
+	shapeCrest
+} from './wave-line-kernels';
 
-/** Stokes-like shaping: crests sharpen and rise, troughs flatten. Shared with the shader. */
-export const shapeCrest = (eta: number) =>
-	eta + 0.8 * Math.max(eta, 0) ** 2 + 0.3 * Math.min(eta, 0) ** 2;
+export { CREST_BASE, DROPLET_STRIDE, LINE_CELLS, MAX_DROPLETS, shapeCrest };
 
 export class WaveLine {
 	height = new Float32Array(LINE_CELLS);
@@ -38,6 +29,10 @@ export class WaveLine {
 	private blurNext = new Float32Array(LINE_CELLS);
 	droplets = new Float32Array(MAX_DROPLETS * DROPLET_STRIDE);
 	dropletCount = 0;
+	/** Impacts since the last advance, as [x, local y, strength] triples. */
+	landings: number[] = [];
+	/** False stops crests from throwing droplets; the line itself is unchanged. */
+	spray = true;
 	version = 0;
 	private velocity = new Float32Array(LINE_CELLS);
 	private cooldown = new Float32Array(LINE_CELLS);
@@ -83,11 +78,11 @@ export class WaveLine {
 	}
 
 	/** A local push on the surface, e.g. from a tap; collisions it causes may splash. */
-	impulse(x: number, strength: number) {
-		if (![x, strength].every(Number.isFinite) || Math.abs(x) >= this.span) return;
+	impulse(x: number, strength: number, width = 0.18) {
+		if (![x, strength, width].every(Number.isFinite) || Math.abs(x) >= this.span) return;
 		const centre = ((x + this.span) / (2 * this.span)) * (LINE_CELLS - 1);
-		const radius = (0.18 / (2 * this.span)) * (LINE_CELLS - 1);
-		const force = Math.max(-3, Math.min(3, strength));
+		const radius = (Math.max(0.05, Math.min(0.5, width)) / (2 * this.span)) * (LINE_CELLS - 1);
+		const force = Math.max(-6, Math.min(6, strength));
 		for (
 			let i = Math.max(1, Math.floor(centre - radius * 3));
 			i <= Math.min(LINE_CELLS - 2, Math.ceil(centre + radius * 3));
@@ -110,8 +105,7 @@ export class WaveLine {
 	/**
 	 * One emission pulse from a rising crest. Parcels leave as a sheet across the crest:
 	 * the centre rises fastest and the flanks fan outward, so a stronger, wider collision
-	 * throws a taller, wider sheet. Rendered as a merged liquid surface, the sheet
-	 * stretches into ligaments and tears into drops as its parcels drift apart.
+	 * throws a taller, wider sheet.
 	 */
 	private spawn(cell: number, rise: number, level: number) {
 		const slope =
@@ -150,19 +144,17 @@ export class WaveLine {
 		if (!Number.isFinite(seconds) || seconds <= 0) return;
 		const e = Number.isFinite(energy) ? Math.max(0, Math.min(1.5, energy)) : 0;
 		const lift = Number.isFinite(level) ? level : 0;
+		this.landings.length = 0;
 		this.remainder = Math.min(0.05, this.remainder + Math.min(0.05, seconds));
 		const dx = (2 * this.span) / (LINE_CELLS - 1);
-		// Speed scales with the visible span so swells cross the frame in a few seconds.
 		const c2 = (0.4 * this.span) ** 2;
-		const h = this.height,
-			v = this.velocity;
+		const h = this.height;
+		const v = this.velocity;
 		while (this.remainder + 1e-9 >= STEP) {
 			this.remainder -= STEP;
 			const t = (this.time += STEP);
-			// Gusts: slow, incommensurate envelopes so nothing repeats visibly.
 			const gust = 0.65 + 0.35 * Math.sin(t * 0.37) * Math.sin(t * 0.23 + 1.1);
 			const wind = 0.22 * gust;
-			// Swells from each side with drifting, mixed frequencies; they meet and collide.
 			const left =
 				e *
 				7.5 *
@@ -175,7 +167,6 @@ export class WaveLine {
 				(Math.sin(t * 3.9 + 1.2 * Math.sin(t * 0.27 + 2.0)) +
 					0.6 * Math.sin(t * 6.1 + 2.3) +
 					0.35 * Math.sin(t * 8.6 + 0.4));
-			// Turbulence: opposing travelling pushes across the body so crests meet everywhere.
 			const churn = e * 1.8 * gust;
 			for (let i = 1; i < LINE_CELLS - 1; i++) {
 				const x = this.x(i) / this.span;
@@ -192,28 +183,22 @@ export class WaveLine {
 					(v[i] + STEP * (c2 * laplacian + 0.004 * this.span * viscosity + force)) * SPONGE[i];
 				v[i] = Math.max(-8, Math.min(8, value));
 			}
-			// The sponge also relaxes height toward rest, so landing drops cannot slowly
-			// drain or raise the level where nothing else restores it.
 			for (let i = 1; i < LINE_CELLS - 1; i++)
 				h[i] = Math.max(-LIMIT, Math.min(LIMIT, (h[i] + STEP * v[i]) * SETTLE[i]));
-			// Open ends: copy the neighbour so swells leave the frame instead of bouncing back.
 			h[0] = h[1];
 			h[LINE_CELLS - 1] = h[LINE_CELLS - 2];
-			// Collisions: a crest rising fast at a local maximum throws droplets.
-			// A crest past BREAK cannot hold itself up: it loses momentum and sprays.
 			for (let i = 2; i < LINE_CELLS - 2; i++) {
 				this.cooldown[i] = Math.max(0, this.cooldown[i] - STEP);
 				const peak = h[i] >= h[i - 1] && h[i] >= h[i + 1];
 				const breaking = h[i] > BREAK && v[i] > 0;
 				if (breaking) for (let j = i - 2; j <= i + 2; j++) v[j] *= 0.9;
 				if (
+					this.spray &&
 					this.cooldown[i] === 0 &&
 					peak &&
 					((h[i] > 0.2 && v[i] > 0.85) || breaking) &&
 					this.dropletCount < MAX_DROPLETS
 				) {
-					// Emit in short pulses for as long as the crest keeps rising, so the
-					// splash grows with the collision instead of appearing as one burst.
 					this.spawn(i, Math.max(v[i], 1.2), lift);
 					for (let j = Math.max(0, i - 6); j <= Math.min(LINE_CELLS - 1, i + 6); j++)
 						this.cooldown[j] = 0.05;
@@ -221,49 +206,33 @@ export class WaveLine {
 			}
 			this.moveDroplets(lift);
 		}
-		this.pack();
+		packWaveTexels(this.height, this.blur, this.blurNext, this.texels);
 		this.version++;
 	}
 
-	/**
-	 * Interleave the edge with a broad blur of it. The crest detail belongs to the
-	 * surface only; the body below follows the blurred line, so small crest bumps
-	 * do not run down the whole face as vertical ridges.
-	 */
-	private pack() {
-		const n = LINE_CELLS,
-			r = 12;
-		const a = this.blur,
-			b = this.blurNext;
-		a.set(this.height);
-		for (let pass = 0; pass < 2; pass++) {
-			const src = pass === 0 ? a : b,
-				dst = pass === 0 ? b : a;
-			for (let i = 0; i < n; i++) {
-				let sum = 0;
-				for (let j = i - r; j <= i + r; j++) sum += src[Math.max(0, Math.min(n - 1, j))];
-				dst[i] = sum / (2 * r + 1);
-			}
-		}
-		// Keep the body under the edge in troughs, else the face folds over the lip,
-		// then soften the kinks that the clamp leaves.
-		for (let i = 0; i < n; i++) b[i] = Math.min(a[i], this.height[i]);
-		for (let i = 0; i < n; i++) {
-			let sum = 0;
-			for (let j = i - 5; j <= i + 5; j++) sum += b[Math.max(0, Math.min(n - 1, j))];
-			a[i] = sum / 11;
-		}
-		for (let i = 0; i < n; i++) {
-			this.texels[i * 2] = this.height[i];
-			this.texels[i * 2 + 1] = a[i];
-		}
+	private land(x: number, y: number, radius: number, fall: number) {
+		const momentum = (radius / 0.05) ** 3 * fall;
+		const strength = Math.min(0.5, 0.06 * momentum);
+		if (strength < 0.005) return;
+		const width = 0.1 + radius * 3;
+		this.impulse(x, -strength, width);
+		this.impulse(x - width * 2.2, strength * 0.25, width * 2);
+		this.impulse(x + width * 2.2, strength * 0.25, width * 2);
+		if (this.landings.length < MAX_LANDINGS * 3) this.landings.push(x, y, strength);
+		const centre = ((x + this.span) / (2 * this.span)) * (LINE_CELLS - 1);
+		const reach = ((width * 4.5) / (2 * this.span)) * (LINE_CELLS - 1);
+		for (
+			let i = Math.max(0, Math.floor(centre - reach));
+			i <= Math.min(LINE_CELLS - 1, Math.ceil(centre + reach));
+			i++
+		)
+			this.cooldown[i] = Math.max(this.cooldown[i], 0.6);
 	}
 
 	private moveDroplets(level: number) {
 		const d = this.droplets;
 		for (let n = 0; n < this.dropletCount;) {
 			const o = n * DROPLET_STRIDE;
-			// Air drag slows fine spray much more than heavy drops.
 			const drag = Math.exp(-(0.012 / d[o + 3]) * STEP);
 			d[o + 4] *= drag;
 			d[o + 5] = d[o + 5] * drag - GRAVITY * STEP;
@@ -272,12 +241,14 @@ export class WaveLine {
 			d[o + 1] += d[o + 5] * STEP;
 			d[o + 2] += d[o + 6] * STEP;
 			const surface = CREST_BASE + shapeCrest(this.at(d[o])) + level;
-			const gone = Math.abs(d[o]) > this.span * 1.2 || d[o + 1] < surface - 0.4;
+			const gone = Math.abs(d[o]) > this.span * 1.2;
 			if (d[o + 5] < 0 && (d[o + 1] < surface || gone)) {
-				// Re-entry leaves a small dent where the droplet lands.
-				if (!gone) this.impulse(d[o], -d[o + 3] * 6);
+				const x = d[o];
+				const radius = d[o + 3];
+				const fall = -d[o + 5];
 				const last = --this.dropletCount * DROPLET_STRIDE;
 				d.copyWithin(o, last, last + DROPLET_STRIDE);
+				if (!gone) this.land(x, surface - level, radius, fall);
 				continue;
 			}
 			n++;

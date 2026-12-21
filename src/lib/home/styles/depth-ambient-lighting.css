@@ -1,0 +1,229 @@
+@property --tint {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: #9ac43c;
+}
+/* the room takes a little colour from the fruit you picked */
+.zh .amb-wrap {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	pointer-events: none;
+	z-index: 0;
+}
+.zh .amb {
+	position: absolute;
+	inset: 0 -14%;
+	pointer-events: none;
+}
+.zh .amb-pick {
+	background: radial-gradient(
+		33% 46% at 50% 56%,
+		color-mix(in srgb, var(--tint) 30%, transparent) 0%,
+		transparent 100%
+	);
+}
+.zh .amb-proof {
+	background: radial-gradient(38% 34% at 89% 34%, rgba(255, 16, 129, 0.11) 0%, transparent 100%);
+}
+.zh .amb-order {
+	background: var(--phone-halo);
+}
+.zh .pick > :not(.amb-wrap):not(.slot),
+.zh .proof .pin > :not(.amb-wrap),
+.zh .order-pin > :not(.amb-wrap) {
+	position: relative;
+	z-index: 1;
+}
+.zh .pick {
+	--tint: #9ac43c;
+	transition: --tint 0.8s var(--ease);
+	background: radial-gradient(40% 40% at 0% 100%, rgba(255, 16, 129, 0.1) 0%, transparent 100%);
+}
+.zh .proof .pin {
+	background: radial-gradient(50% 50% at 0% 100%, rgba(154, 196, 60, 0.16) 0%, transparent 100%);
+}
+.zh:not(.js) .pick {
+	background:
+		radial-gradient(
+			42% 46% at 50% 56%,
+			color-mix(in srgb, var(--tint) 30%, transparent) 0%,
+			transparent 100%
+		),
+		radial-gradient(40% 40% at 0% 100%, rgba(255, 16, 129, 0.1) 0%, transparent 100%);
+}
+.zh:not(.js) .proof .pin {
+	background:
+		radial-gradient(46% 36% at 100% 44%, rgba(255, 16, 129, 0.12) 0%, transparent 100%),
+		radial-gradient(50% 50% at 0% 100%, rgba(154, 196, 60, 0.16) 0%, transparent 100%);
+}
+.zh .menu {
+	background:
+		radial-gradient(45% 30% at 100% 12%, rgba(255, 16, 129, 0.1) 0%, transparent 100%),
+		radial-gradient(45% 30% at 0% 60%, rgba(244, 166, 41, 0.12) 0%, transparent 100%),
+		radial-gradient(45% 30% at 100% 96%, rgba(255, 16, 129, 0.1) 0%, transparent 100%);
+}
+.zh .order-pin {
+	--phone-halo: radial-gradient(32% 48% at 74% 50%, rgba(255, 16, 129, 0.23), transparent);
+	background: radial-gradient(44% 34% at 0% 44%, rgba(154, 196, 60, 0.12) 0%, transparent 100%);
+}
+.zh:not(.js) .order-pin {
+	background:
+		var(--phone-halo),
+		radial-gradient(44% 34% at 0% 44%, rgba(154, 196, 60, 0.12) 0%, transparent 100%);
+}
+.zh .hero h1 {
+	text-shadow:
+		0 0.012em 0 color-mix(in srgb, var(--hShade) 60%, transparent),
+		0 0.06em 0.14em rgba(40, 0, 20, 0.28);
+}
+.zh .hero h1 .a {
+	translate: calc(var(--split, 0px) * -1) 0;
+}
+.zh .zcrop {
+	opacity: 0.26;
+}
+.zh .hero .tag b {
+	text-shadow: 0 6px 18px rgba(110, 0, 50, 0.35);
+}
+.zh .flow {
+	filter: none;
+}
+.zh .flow.back {
+	fill: #d6006a;
+	opacity: 0.55;
+	bottom: 14px;
+	transform: scaleX(-1);
+	filter: none;
+	height: clamp(70px, 12vw, 170px);
+}
+/* soft out-of-focus drops, near and far */
+.zh .btn {
+	box-shadow: 0 6px 16px -10px rgba(36, 26, 32, 0.4);
+}
+.zh .btn:hover {
+	box-shadow: 0 10px 22px -12px rgba(36, 26, 32, 0.45);
+}
+.zh .disc {
+	background-image:
+		radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0) 52%),
+		radial-gradient(circle at 72% 88%, rgba(60, 0, 30, 0.34), rgba(60, 0, 30, 0) 58%);
+	box-shadow:
+		0 32px 44px -24px rgba(184, 0, 87, 0.52),
+		inset 0 -16px 32px rgba(60, 0, 30, 0.18);
+}
+.zh .fact figure img {
+	box-shadow: 0 14px 24px -12px rgba(36, 26, 32, 0.5);
+}
+.zh .track img {
+	transform-origin: 50% 50%;
+}
+.zh .band {
+	background: radial-gradient(
+		60% 120% at calc(20% + var(--bx, 0.5) * 60%) 50%,
+		#ff4fa4 0%,
+		#ff1081 48%,
+		#cf0366 100%
+	);
+	perspective: 1100px;
+}
+.zh .band .edge.top {
+	filter: drop-shadow(0 14px 18px rgba(120, 0, 50, 0.3));
+}
+.zh .band .edge.bot {
+	filter: drop-shadow(0 -14px 18px rgba(120, 0, 50, 0.3));
+}
+.zh .belt {
+	transform-style: preserve-3d;
+	text-shadow:
+		0 0.02em 0 rgba(184, 0, 87, 0.6),
+		0 0.08em 0.16em rgba(110, 0, 50, 0.3);
+}
+.zh .belt.far {
+	position: absolute;
+	left: 0;
+	top: 50%;
+	margin-top: -0.62em;
+	color: #c2005c;
+	opacity: 0.55;
+	font-size: clamp(90px, 16vw, 280px);
+	text-shadow: none;
+	filter: blur(2px);
+}
+.zh .belt.far i {
+	background: #a8004f;
+}
+.zh .tilt {
+	transform: rotateX(calc(var(--ty, 0) * 1deg)) rotateY(-9deg) rotateZ(-2.5deg);
+	transform-style: preserve-3d;
+	position: relative;
+}
+.zh.js .rows li[data-rise].on,
+.zh .rows li.on {
+	box-shadow: 0 26px 40px -24px rgba(184, 0, 87, 0.7);
+	transform: scale(1.012);
+	position: relative;
+	z-index: 1;
+	border-radius: 14px;
+}
+.zh .rows li {
+	transition:
+		background-color 0.3s,
+		color 0.3s,
+		transform 0.4s var(--ease),
+		box-shadow 0.4s;
+}
+.zh .order-grid {
+	perspective: none;
+}
+.zh .phone {
+	box-shadow:
+		inset 0 0 0 1.5px rgba(255, 255, 255, 0.16),
+		0 0 0 1px rgba(27, 22, 26, 0.92),
+		0 28px 52px -22px rgba(36, 26, 32, 0.42),
+		0 10px 22px -12px rgba(36, 26, 32, 0.22);
+}
+.zh.js .phone[data-rise] {
+	opacity: 0;
+	transform: translate3d(0, 18px, 0);
+	transition:
+		opacity 0.65s var(--ease),
+		transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.zh.js .phone[data-rise].in {
+	opacity: 1;
+	transform: none;
+}
+.zh .how .ic {
+	box-shadow: 0 12px 18px -8px rgba(184, 0, 87, 0.7);
+}
+.zh .foot {
+	background:
+		radial-gradient(
+			50% 40% at calc(50% + var(--gx, 0) * 20%) 16%,
+			#ff62ae 0%,
+			rgba(255, 98, 174, 0) 100%
+		),
+		radial-gradient(70% 60% at 100% 100%, rgba(150, 0, 70, 0.55) 0%, rgba(150, 0, 70, 0) 100%),
+		#ff1081;
+}
+.zh .foot .big {
+	filter: drop-shadow(0 18px 24px rgba(110, 0, 50, 0.35));
+}
+.zh .postcard {
+	filter: drop-shadow(0 40px 40px rgba(90, 0, 40, 0.35));
+}
+.zh .stamp {
+	box-shadow: 0 12px 18px -8px rgba(36, 26, 32, 0.5);
+}
+@media (max-width: 820px) {
+	.zh .tilt {
+		transform: rotateY(-6deg) rotateZ(-2deg);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.zh .hero h1,
+	.zh .zcrop {
+		translate: none !important;
+	}
+}

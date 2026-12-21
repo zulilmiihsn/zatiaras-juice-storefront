@@ -3,6 +3,7 @@ import type { RequestHandler } from './$types';
 import { isValidOutletId } from '$lib/core/outlets';
 import { priceOrder, type OrderRequest } from '$lib/core/order-pricing';
 import {
+	AWAITING_TTL_MS,
 	createOrder,
 	findCheckout,
 	type CheckoutIdentity,
@@ -12,7 +13,9 @@ import { getLiveMenu } from '$lib/server/pos-menu';
 import { resolveMenu } from '$lib/server/pos-binding';
 import type { ServerEnv } from '$lib/server/staff-session';
 import { gatewayConfig, simulationEnabled, startQris } from '$lib/server/qris';
-import { notifyCustomer, notifyPos } from '$lib/server/order-events';
+import { notifyPayment, notifyPos } from '$lib/server/order-events';
+import { MIN_GROUP_ORDER_TOTAL } from '$lib/group/limits';
+import { KIOSK_COOKIE, kioskSecret, readKioskSession } from '$lib/server/kiosk-session';
 
 const MAX_BODY_BYTES = 16_384;
 
@@ -27,16 +30,24 @@ async function checkoutResponse(
 		const status = { busy: 503, rate_limited: 429, idempotency_conflict: 409 };
 		return json({ error: result.error }, { status: status[result.error] });
 	}
-	const { id, total, uniqueCode, payTotal, expiresAt, items, pickupNote, note, name, paymentMode } =
-		result;
-	if (paymentMode === 'GATEWAY') {
+	const {
+		state,
+		id,
+		total,
+		uniqueCode,
+		payTotal,
+		expiresAt,
+		items,
+		pickupNote,
+		note,
+		name,
+		paymentMode
+	} = result;
+	if (paymentMode === 'GATEWAY' && !result.group) {
 		if (!config || !env.DB) return json({ error: 'payment_unavailable' }, { status: 503 });
 		try {
 			const status = await startQris(env.DB, config, id);
-			if (status === 'paid') {
-				notifyCustomer(platform, id);
-				notifyPos(platform, outletId);
-			}
+			if (status === 'paid') notifyPayment(platform, id, outletId);
 			if (status === 'expired') return json({ error: 'payment_expired' }, { status: 409 });
 		} catch {
 			console.error('[qris] Pembuatan pembayaran belum terkonfirmasi', { id });
@@ -44,7 +55,19 @@ async function checkoutResponse(
 		}
 	}
 	return json(
-		{ id, total, uniqueCode, payTotal, expiresAt, items, pickupNote, note, name, paymentMode },
+		{
+			state,
+			id,
+			total,
+			uniqueCode,
+			payTotal,
+			expiresAt,
+			items,
+			pickupNote,
+			note,
+			name,
+			paymentMode
+		},
 		{ headers: { 'cache-control': 'no-store' } }
 	);
 }
@@ -64,16 +87,27 @@ async function fingerprint(body: OrderRequest): Promise<string> {
 					item?.size,
 					item?.sweet,
 					item?.ice,
-					item?.expectedUnitPrice
+					item?.expectedUnitPrice,
+					// Keep fingerprints of existing carts without customisations replayable.
+					...(item?.addOnIds !== undefined || item?.note !== undefined
+						? [
+								Array.isArray(item?.addOnIds) && item.addOnIds.every((id) => typeof id === 'string')
+									? [...item.addOnIds].sort()
+									: item?.addOnIds,
+								item?.note
+							]
+						: [])
 				])
-			: null
+			: null,
+		...(body.group !== undefined ? [[body.group?.whatsapp, body.group?.pickupAt]] : []),
+		...(body.pickupAt !== undefined ? [['pickupAt', body.pickupAt]] : [])
 	]);
 	const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
 	return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
 // Pelanggan membuat pesanan. Harga dihitung ulang di server; id dibuat server.
-export const POST: RequestHandler = async ({ request, platform }) => {
+export const POST: RequestHandler = async ({ request, platform, cookies }) => {
 	const env = platform?.env as unknown as ServerEnv | undefined;
 	if (!env?.DB) return json({ error: 'orders_unavailable' }, { status: 503 });
 
@@ -98,39 +132,74 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 	if (!isValidOutletId(outletId)) return json({ error: 'outlet_invalid' }, { status: 400 });
 
 	const url = new URL(request.url);
+	const sessionId = request.headers.get('x-kiosk-session');
+	let kiosk;
+	if (sessionId !== null) {
+		const secret = kioskSecret(env, url);
+		if (!secret) return json({ error: 'kiosk_unavailable' }, { status: 503 });
+		if (request.headers.get('origin') !== url.origin || body.outletId !== outletId)
+			return json({ error: 'kiosk_invalid' }, { status: 403 });
+		kiosk = await readKioskSession(
+			secret,
+			cookies.get(KIOSK_COOKIE),
+			outletId,
+			sessionId,
+			request.headers.get('x-kiosk-menu')
+		);
+		if (!kiosk) return json({ error: 'kiosk_invalid' }, { status: 403 });
+	}
 	const gateway = gatewayConfig(env, url);
 	if (!gateway && !simulationEnabled(env, url.hostname)) {
 		return json({ error: 'payment_unavailable' }, { status: 503 });
 	}
 	const key = request.headers.get('idempotency-key');
-	if (gateway && !key) return json({ error: 'idempotency_key_required' }, { status: 400 });
+	if ((gateway || body.group !== undefined) && !key)
+		return json({ error: 'idempotency_key_required' }, { status: 400 });
 	let identity: CheckoutIdentity | undefined;
-	if (key !== null) {
+	if (kiosk) {
+		// The unique checkout key limits a scan to one order, even across concurrent retries.
+		identity = { key: kiosk.key, fingerprint: await fingerprint(body) };
+	} else if (key !== null) {
 		if (!/^[A-Za-z0-9_-]{16,128}$/.test(key))
 			return json({ error: 'bad_request' }, { status: 400 });
 		identity = { key, fingerprint: await fingerprint(body) };
+	}
+	if (identity) {
 		const replay = await findCheckout(env.DB, identity);
 		if (replay) return checkoutResponse(replay, env, gateway, platform, outletId);
 	}
-	const now = new Date();
+	if (kiosk && kiosk.checkoutUntil <= Date.now())
+		return json({ error: 'kiosk_expired' }, { status: 410 });
 	const live = await getLiveMenu(env, outletId, { forCheckout: true });
-	const priced = priceOrder(body, now, live, live ? await resolveMenu(env, live) : undefined);
+	const resolved = live ? await resolveMenu(env, live) : undefined;
+	const now = new Date();
+	if (kiosk && kiosk.checkoutUntil <= now.getTime())
+		return json({ error: 'kiosk_expired' }, { status: 410 });
+	const priced = priceOrder(body, now, live, resolved, kiosk ? 'KIOSK' : 'WEB');
 	if (!priced.ok) {
 		return json(
 			{ error: priced.error },
 			{
 				status:
-					priced.error === 'ordering_closed' ? 503 : priced.error === 'price_changed' ? 409 : 400
+					priced.error === 'ordering_closed'
+						? 503
+						: priced.error === 'price_changed' || priced.error === 'add_on_unavailable'
+							? 409
+							: 400
 			}
 		);
+	}
+	if (priced.group && priced.total < MIN_GROUP_ORDER_TOTAL) {
+		return json({ error: 'group_minimum_not_met' }, { status: 400 });
 	}
 	const made = await createOrder(
 		env.DB,
 		{
 			identity,
-			paymentMode: gateway ? 'GATEWAY' : 'CASHIER',
+			paymentMode: kiosk ? 'KIOSK_QRIS' : gateway ? 'GATEWAY' : 'CASHIER',
 			outletId,
 			name: priced.name,
+			group: priced.group,
 			pickupNote: priced.pickupNote,
 			note: priced.note,
 			total: priced.total,
@@ -138,6 +207,9 @@ export const POST: RequestHandler = async ({ request, platform }) => {
 		},
 		now.getTime()
 	);
-	if (made.ok && made.paymentMode === 'CASHIER') notifyPos(platform, outletId);
+	if (made.ok && made.state === 'PENDING_APPROVAL') notifyPos(platform, outletId);
+	else if (made.ok && made.state === 'AWAITING_CASHIER') {
+		notifyPos(platform, outletId, { id: made.id, readyAt: made.expiresAt - AWAITING_TTL_MS });
+	}
 	return checkoutResponse(made, env, gateway, platform, outletId);
 };

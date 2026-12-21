@@ -10,6 +10,7 @@ import {
 	type PosMenuItem
 } from '$lib/core/live-menu';
 import { isValidOutletId } from '$lib/core/outlets';
+import type { AddOn } from '$lib/core/contracts';
 
 export { menuKey };
 export type { LiveMenu, PosMenuItem };
@@ -46,6 +47,30 @@ export function posMenuConfig(env: MenuEnv | undefined): { base: string; token: 
 	}
 }
 
+function parseAddOns(input: unknown): AddOn[] | null {
+	if (input === undefined) return [];
+	if (!Array.isArray(input)) return null;
+	const offers = new Map<string, AddOn>();
+	for (const row of input) {
+		if (!row || typeof row !== 'object') return null;
+		const { id, name, price } = row;
+		if (
+			typeof id !== 'string' ||
+			!id ||
+			id !== id.trim() ||
+			id.length > 128 ||
+			offers.has(id) ||
+			typeof name !== 'string' ||
+			!name.trim() ||
+			!Number.isSafeInteger(price) ||
+			price < 0
+		)
+			return null;
+		offers.set(id, { id, name, price });
+	}
+	return [...offers.values()];
+}
+
 function parse(outletId: string, payload: unknown, now: number): LiveMenu | null {
 	if (typeof payload !== 'object' || payload === null) return null;
 	const { ok, outletId: actualOutlet, items: raw } = payload as Record<string, unknown>;
@@ -66,7 +91,10 @@ function parse(outletId: string, payload: unknown, now: number): LiveMenu | null
 			typeof e.id === 'string' && e.id && e.id === e.id.trim() && e.id.length <= 128
 				? e.id
 				: undefined;
+		const addOns = parseAddOns(e.addOns);
+		if (!addOns) return null;
 		const item: PosMenuItem = {
+			...(id && addOns.length ? { addOns } : {}),
 			...(id ? { id } : {}),
 			name: e.name,
 			price,

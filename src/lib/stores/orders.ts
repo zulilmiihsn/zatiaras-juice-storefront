@@ -49,6 +49,8 @@ export function createDraft(input: DraftInput): Order {
 		contact: { name: input.name, whatsapp: input.whatsapp },
 		items: input.lines.map((l) => ({
 			menuItemId: l.menuItemId,
+			...(l.addOns?.length ? { addOns: l.addOns } : {}),
+			...(l.note ? { note: l.note } : {}),
 			name: l.name,
 			qty: l.qty,
 			unitPrice: l.price,
@@ -110,7 +112,8 @@ export function moveOrder(id: string, to: OrderState): Order {
 export function syncOrderState(
 	id: string,
 	state: OrderState,
-	queueNumber?: number | null
+	queueNumber?: number | null,
+	payment?: Pick<Order, 'uniqueCode' | 'payTotal' | 'expiresAt'>
 ): Order | undefined {
 	if (!browser) return undefined;
 	const all = listOrders();
@@ -118,10 +121,21 @@ export function syncOrderState(
 	if (i < 0) return undefined;
 	const nextQueue =
 		typeof queueNumber === 'number' && queueNumber >= 1 ? queueNumber : all[i].queueNumber;
-	if (all[i].state === state && all[i].queueNumber === nextQueue) return all[i];
+	const { uniqueCode, payTotal, expiresAt } = payment ?? all[i];
+	if (
+		all[i].state === state &&
+		all[i].queueNumber === nextQueue &&
+		all[i].uniqueCode === uniqueCode &&
+		all[i].payTotal === payTotal &&
+		all[i].expiresAt === expiresAt
+	)
+		return all[i];
 	all[i] = {
 		...all[i],
 		state,
+		uniqueCode,
+		payTotal,
+		expiresAt,
 		...(typeof nextQueue === 'number' ? { queueNumber: nextQueue } : {})
 	};
 	localStorage.setItem(KEY, JSON.stringify(all));

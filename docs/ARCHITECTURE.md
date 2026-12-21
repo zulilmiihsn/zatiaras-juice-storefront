@@ -93,6 +93,41 @@ city-area reference for overview and coarse suggestions, not Merah Delima's pin.
   server-verified payment flow. The Balikpapan POS branch maps to the current `kutilang`
   web outlet; verify additional branch-to-outlet mappings before expanding.
 
+## In-store self-ordering
+
+Open `/kiosk` on the storefront to choose the outlet. The printed ordering QR always
+points to `/kiosk/{outletId}`. The QRIS payment code stays at the cashier. For a shared
+tablet, open `/kiosk/{outletId}?tablet=1` in a dedicated browser profile. Each customer
+starts with a blank cart and the tablet returns to its start screen on completion, after
+cashier confirmation or after at most one minute on the receipt screen.
+
+Each scan or tablet start opens a browser-bound entry link for five minutes. A new scan
+replaces the previous session in that browser. Loading the menu within the entry window
+provides a separate signed proof for checkout. The page keeps it in memory and submits
+it with the signed HttpOnly cookie. An open menu can submit until that day's outlet
+closing time in WITA. Opening an expired link cannot start a new order. Shared tablets
+warn after 4 minutes 30 seconds of inactivity and clear the session at 5 minutes.
+
+The server checks current menu prices. One session maps to one unique checkout key.
+Retrying the same payload can recover the original order even after the entry link
+expires. The 30-minute cashier deadline begins at checkout. The printed URL can be
+copied and used to request a fresh session from anywhere. Cashiers must confirm the
+customer is physically present before accepting an in-store order.
+
+The POS must support `channel: KIOSK` before testing the storefront. New in-store orders
+use `KIOSK_QRIS`, `AWAITING_CASHIER`, zero surcharge and a payable amount equal to the
+verified menu total. Match the order code and customer receipt against the merchant's
+QRIS record, including its transaction reference, before accepting. A receipt image alone
+cannot confirm settlement. When the POS reports a sync conflict after a sale, reconcile
+the existing transaction before taking further action.
+
+Use the isolated QRIS simulation environment described above. Configure a dedicated
+random `KIOSK_SESSION_SECRET` of at least 32 characters on the staging Worker. Loopback
+development can use the local POS token for domain-separated signing. Test printing
+from the HTTPS staging origin so the phone can reach the URL. Loopback links only work
+on the computer running the site. Keep production disabled until payment verification
+is available for this channel.
+
 ## Checkout and payment operations
 
 The menu may use a cached catalog. Checkout fetches the selected outlet's current POS catalog.
@@ -112,7 +147,7 @@ After a committed checkout or payment, the web Worker sends an authenticated, em
 signal. Cashiers reload their own authenticated queue, including while viewing other Antrean tabs.
 The customer page subscribes to `/api/orders/{id}/events` and fetches the authoritative order
 after each change and reconnect. Neither socket carries customer data. Periodic reads recover
-missed signals. Deploy the Cloudflare entry point `worker/order-events.js` with the
+missed signals. Deploy the Cloudflare entry point `worker/order-events.ts` with the
 `ORDER_EVENTS` Durable Object binding and SQLite migration from the staging deploy script.
 
 The same binding serves a separate room per outlet. After committing catalog or stock changes,

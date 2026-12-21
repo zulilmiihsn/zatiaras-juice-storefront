@@ -1,0 +1,237 @@
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+	.track-page .track-hero:is(:hover, :focus-within) .receipt-stack {
+		transform: translateY(-0.25rem) rotate(-7deg);
+	}
+}
+
+@media (min-width: 37rem) {
+	.track-page .track-shell {
+		padding: clamp(1.25rem, 4dvh, 2.5rem) 1.5rem 2.5rem;
+	}
+
+	.track-page .track-field {
+		grid-template-columns: minmax(0, 1fr) auto;
+	}
+
+	.track-page .history-order {
+		grid-template-columns: minmax(10rem, 1fr) minmax(10rem, 14rem) minmax(6rem, auto) auto;
+		grid-template-areas: 'outlet status total chevron' 'code status total chevron';
+		gap: 0.15rem 1rem;
+		padding-inline: 1.25rem;
+	}
+
+	.track-page .order-status {
+		justify-self: start;
+	}
+
+	.track-page .order-total {
+		justify-self: end;
+	}
+}
+
+@media (min-width: 56rem) {
+	.track-page {
+		min-height: calc(100dvh - 74px);
+	}
+	.track-page .track-shell {
+		padding-block: 1.5rem 2rem;
+	}
+	.track-page .track-hero {
+		grid-template-areas: 'copy receipt' 'form receipt';
+		grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+		grid-template-rows: auto auto;
+		gap: 0 clamp(2rem, 5vw, 5rem);
+	}
+
+	.track-page .track-copy {
+		display: block;
+		align-self: end;
+	}
+
+	.track-page .track-intro {
+		margin-top: 1rem;
+		font-size: 1rem;
+	}
+
+	.track-page .track-form {
+		align-self: start;
+		margin-top: 1.5rem;
+		padding: 1.35rem 1.4rem;
+	}
+
+	.track-page .track-field input {
+		min-height: 3.4rem;
+		border-radius: 1.05rem;
+		background: var(--color-cream);
+	}
+
+	.track-page .track-button {
+		min-height: 3.4rem;
+		font-size: 1.0625rem;
+	}
+
+	.track-page .track-copy h1 {
+		max-width: 10ch;
+		font-size: clamp(4.2rem, 8.2vw, 6.1rem);
+	}
+	.track-page .receipt-art {
+		width: auto;
+		height: auto;
+		border: 0;
+		background: var(--color-brand-wash);
+		min-height: clamp(15rem, 34dvh, 19rem);
+		margin: 0;
+		border-radius: 2.5rem;
+	}
+
+	.track-page .receipt-stack {
+		--receipt-width: clamp(11rem, 17vw, 14rem);
+		aspect-ratio: 0.94;
+		transform: rotate(-10deg);
+	}
+
+	.track-page .receipt-back {
+		transform: translate(1.55rem, 0.65rem) rotate(22deg);
+	}
+
+	.track-page .receipt-lines {
+		gap: 0.45rem;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.track-page .receipt-stack,
+	.track-page .tap-scale {
+		transition: none;
+	}
+
+	.track-page .tap-scale:active {
+		transform: none;
+	}
+}
+
+.track-page .receipt-code {
+	font: 800 clamp(0.5rem, 1.25vw, 1.2rem)/1 var(--font-mono);
+	letter-spacing: 0.02em;
+	color: var(--color-ink);
+	white-space: nowrap;
+}
+.track-page .receipt-art.complete .receipt-barcode {
+	position: relative;
+	overflow: hidden;
+}
+@media (max-width: 55.99rem) {
+	.track-page .receipt-code {
+		font-size: clamp(0.45rem, 1.95vw, 0.95rem);
+	}
+}
+@media (prefers-reduced-motion: no-preference) {
+	.track-page .track-form {
+		--enter-delay: 195ms;
+	}
+	.track-page .receipt-paper {
+		transform-origin: 50% 0%;
+		animation: unroll 0.72s cubic-bezier(0.16, 0.83, 0.23, 1) 0.08s backwards;
+	}
+	.track-page .receipt-back {
+		animation: fan 0.64s cubic-bezier(0.2, 0.78, 0.18, 1) backwards;
+	}
+	.track-page .receipt-lines i {
+		transform-origin: left;
+		animation: print 0.36s ease-out 0.35s backwards;
+	}
+	.track-page .receipt-lines i:nth-child(2) {
+		animation-delay: 0.41s;
+	}
+	.track-page .receipt-lines i:nth-child(3) {
+		animation-delay: 0.47s;
+	}
+	.track-page .receipt-barcode {
+		animation: print 0.4s 0.48s ease-out backwards;
+	}
+	.track-page .receipt-code {
+		animation: stamp 0.32s cubic-bezier(0.18, 0.9, 0.23, 1.15) backwards;
+	}
+	.track-page .receipt-art.complete .receipt-barcode::after {
+		content: '';
+		position: absolute;
+		inset: -12% -10% auto;
+		height: 2px;
+		background: var(--color-brand);
+		animation: scan 0.66s ease-in-out both;
+	}
+	.track-page .track-hero:focus-within .receipt-stack {
+		transform: rotate(-4deg);
+	}
+	.track-page .history-order .order-chevron,
+	.track-page .track-button svg,
+	.track-page .empty-cta svg {
+		transition: translate 240ms ease-out;
+	}
+	.track-page :is(.history-order, .track-button, .empty-cta):is(:hover, :focus-visible) svg {
+		translate: 3px 0;
+	}
+	.track-page .order-status {
+		transition:
+			background-color 0.28s ease,
+			color 0.28s ease;
+	}
+	.track-page .order-status.ready > span {
+		animation: signal 0.85s ease-out 2;
+	}
+	.track-page .history-skeleton span {
+		animation: breathe 0.85s ease-in-out infinite alternate;
+	}
+}
+@keyframes unroll {
+	0% {
+		transform: translateY(-6%) scaleY(0.03);
+	}
+	68% {
+		transform: translateY(2%) scaleY(1.02);
+	}
+}
+@keyframes fan {
+	from {
+		transform: rotate(-3deg) scale(0.84);
+		opacity: 0;
+	}
+}
+@keyframes print {
+	from {
+		scale: 0 1;
+	}
+}
+@keyframes stamp {
+	from {
+		opacity: 0.2;
+		transform: scale(1.22) rotate(4deg);
+	}
+}
+@keyframes scan {
+	from {
+		translate: 0 0;
+		opacity: 0;
+	}
+	25%,
+	70% {
+		opacity: 1;
+	}
+	to {
+		translate: 0 1.5rem;
+		opacity: 0;
+	}
+}
+@keyframes signal {
+	from {
+		box-shadow: 0 0 0 0 #ff108159;
+	}
+	to {
+		box-shadow: 0 0 0 0.42rem transparent;
+	}
+}
+@keyframes breathe {
+	to {
+		background-color: var(--color-brand-soft);
+	}
+}

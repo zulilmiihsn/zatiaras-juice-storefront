@@ -4,6 +4,7 @@
 	import type { OutletId } from '$lib/core/contracts';
 	import { lineKey, type RevalidationResult } from '$lib/stores/cart-logic';
 	import { optionSummary } from '$lib/core/options';
+	import LineExtras from '$lib/components/LineExtras.svelte';
 	import { AVAILABILITY_VERIFIED, MENU_VERIFIED } from '$lib/data/menu';
 
 	interface Props {
@@ -76,7 +77,7 @@
 	>
 		<button
 			type="button"
-			class="absolute inset-0 bg-ink/55"
+			class="scrim absolute inset-0 bg-ink/55"
 			aria-label="Batalkan perubahan outlet"
 			tabindex="-1"
 			onclick={oncancel}
@@ -89,7 +90,7 @@
 			aria-describedby="revalidate-description"
 			tabindex="-1"
 			onkeydown={handleKeydown}
-			class="relative z-10 max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-cream p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:p-7"
+			class="recheck relative z-10 max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-cream p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:p-7"
 		>
 			<h2 id="revalidate-title" class="font-editorial text-2xl font-extrabold text-ink">
 				Periksa ulang pesananmu
@@ -128,6 +129,7 @@
 							<span class="min-w-0">
 								<span class="block font-bold text-ink">{line.name} × {line.qty}</span>
 								{#if opts}<span class="block text-xs text-muted">{opts}</span>{/if}
+								<LineExtras addOns={line.addOns} note={line.note} />
 							</span>
 							<span class="shrink-0 text-xs font-bold text-emerald-700">Tetap tersedia</span>
 						</li>
@@ -137,6 +139,7 @@
 						<li class="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5">
 							<p class="font-bold text-ink">{line.name} × {line.qty}</p>
 							{#if opts}<p class="text-xs text-muted">{opts}</p>{/if}
+							<LineExtras addOns={line.addOns} note={line.note} />
 							<p class="mt-0.5 text-xs font-semibold text-amber-900 tabular-nums">
 								Harga berubah: Rp{line.oldPrice?.toLocaleString('id-ID')} → Rp{line.price.toLocaleString(
 									'id-ID'
@@ -152,6 +155,7 @@
 							<span class="min-w-0">
 								<span class="block font-bold text-ink">{line.name} × {line.qty}</span>
 								{#if opts}<span class="block text-xs text-muted">{opts}</span>{/if}
+								<LineExtras addOns={line.addOns} note={line.note} />
 							</span>
 							<span class="shrink-0 text-xs font-bold text-rose-700">Tidak tersedia</span>
 						</li>
@@ -170,7 +174,7 @@
 				<button
 					type="button"
 					onclick={onconfirm}
-					class="tap-scale min-h-11 rounded-full bg-brand px-5 py-2.5 text-sm font-bold text-white hover:bg-berry"
+					class="tap-scale min-h-11 rounded-full bg-brand px-5 py-2.5 text-[1.1875rem] font-bold text-white hover:bg-brand-hover"
 				>
 					{sameOutlet ? 'Perbarui keranjang' : `Ganti ke ${toOutlet?.name ?? toOutletId}`}
 				</button>
@@ -178,3 +182,27 @@
 		</div>
 	</div>
 {/if}
+
+<style>
+	@media (prefers-reduced-motion: no-preference) {
+		.scrim {
+			animation: shade 0.25s ease-out;
+		}
+		.recheck {
+			transform-origin: 50% 80%;
+			animation: enter 0.37s cubic-bezier(0.2, 0.83, 0.25, 1.08);
+		}
+	}
+	@keyframes shade {
+		from {
+			opacity: 0;
+		}
+	}
+	@keyframes enter {
+		from {
+			opacity: 0.5;
+			translate: 0 1.3rem;
+			scale: 0.98;
+		}
+	}
+</style>

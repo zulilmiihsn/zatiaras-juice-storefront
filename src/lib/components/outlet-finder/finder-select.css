@@ -1,0 +1,160 @@
+@supports (appearance: base-select) {
+	.zj-outlet-finder select,
+	.zj-outlet-finder select::picker(select) {
+		appearance: base-select;
+	}
+	.zj-outlet-finder select {
+		display: flex;
+		align-items: center;
+	}
+	.zj-outlet-finder select .select-trigger {
+		all: unset;
+		display: flex;
+		align-items: center;
+		width: 100%;
+		min-width: 0;
+	}
+	.zj-outlet-finder select selectedcontent {
+		display: flex;
+		align-items: baseline;
+		gap: 0.45rem;
+		min-width: 0;
+		overflow: hidden;
+	}
+	.zj-outlet-finder select selectedcontent .opt-copy {
+		display: flex;
+		align-items: baseline;
+		gap: 0.4rem;
+		min-width: 0;
+		white-space: nowrap;
+		overflow: hidden;
+	}
+	.zj-outlet-finder select selectedcontent .opt-name {
+		font-size: 0.96rem;
+		font-weight: 800;
+		color: var(--finder-ink);
+		flex: none;
+	}
+	.zj-outlet-finder select selectedcontent .opt-sep {
+		color: color-mix(in srgb, var(--finder-ink) 28%, transparent);
+		font-weight: 700;
+		flex: none;
+	}
+	.zj-outlet-finder select selectedcontent .opt-sub {
+		font-size: 0.78rem;
+		font-weight: 600;
+		color: var(--finder-muted);
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.zj-outlet-finder select selectedcontent .opt-count {
+		display: none;
+	}
+	.zj-outlet-finder select::picker-icon {
+		display: none;
+	}
+	.zj-outlet-finder select:open {
+		border-color: color-mix(in srgb, var(--color-brand) 48%, var(--finder-ink) 15%);
+		box-shadow:
+			0 0 0 3px color-mix(in srgb, var(--color-brand) 12%, transparent),
+			0 10px 24px -16px rgb(36 26 32 / 35%);
+	}
+	.zj-outlet-finder select:open ~ .city-chevron-badge {
+		transform: rotate(180deg);
+		background: var(--color-brand);
+		color: #fffbf4;
+	}
+	.zj-outlet-finder select::picker(select) {
+		margin-top: 8px;
+		padding: 6px;
+		border: 1px solid color-mix(in srgb, var(--finder-ink) 13%, transparent);
+		border-radius: 1.35rem;
+		background: linear-gradient(180deg, #fffdf9 0%, #fff6ef 100%);
+		box-shadow:
+			0 26px 52px -24px rgb(36 26 32 / 36%),
+			0 6px 16px -8px rgb(184 0 87 / 14%);
+		min-width: anchor-size(width);
+		opacity: 1;
+		transform: translateY(0) scale(1);
+		transition:
+			opacity 220ms var(--finder-ease),
+			transform 260ms var(--finder-ease),
+			overlay 220ms allow-discrete,
+			display 220ms allow-discrete;
+	}
+	@starting-style {
+		.zj-outlet-finder select:open::picker(select) {
+			opacity: 0;
+			transform: translateY(-6px) scale(0.98);
+		}
+	}
+	.zj-outlet-finder select option {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		padding: 0.68rem 0.88rem;
+		border-radius: 0.95rem;
+		color: var(--finder-ink);
+		font-family: var(--font-sans);
+		cursor: pointer;
+		transition:
+			background-color 180ms var(--finder-ease),
+			color 180ms var(--finder-ease);
+	}
+	.zj-outlet-finder select option::checkmark {
+		display: none;
+	}
+	.zj-outlet-finder select option:hover {
+		background: color-mix(in srgb, var(--color-brand) 9%, var(--finder-cream));
+	}
+	.zj-outlet-finder select option:checked {
+		background: var(--finder-ink);
+		color: #fffbf4;
+	}
+	.zj-outlet-finder select option .opt-copy {
+		display: flex;
+		flex-direction: column;
+		gap: 0.14rem;
+		min-width: 0;
+	}
+	.zj-outlet-finder select option .opt-sep {
+		display: none;
+	}
+	.zj-outlet-finder select option .opt-name {
+		font-size: 0.94rem;
+		font-weight: 800;
+		line-height: 1.15;
+	}
+	.zj-outlet-finder select option .opt-sub {
+		font-size: 0.74rem;
+		font-weight: 600;
+		color: var(--finder-muted);
+	}
+	.zj-outlet-finder select option:checked .opt-sub {
+		color: #e8cddb;
+	}
+	.zj-outlet-finder select option .opt-count {
+		flex: none;
+		padding: 0.24rem 0.58rem;
+		border-radius: 999px;
+		background: color-mix(in srgb, var(--finder-ink) 7%, transparent);
+		font-size: 0.7rem;
+		font-weight: 800;
+		color: var(--finder-ink);
+	}
+	.zj-outlet-finder select option:checked .opt-count {
+		background: var(--color-brand);
+		color: #fffbf4;
+	}
+}
+.zj-outlet-finder select:hover {
+	background: #ffffff;
+	border-color: color-mix(in srgb, var(--finder-ink) 22%, transparent);
+}
+.zj-outlet-finder select:focus-visible {
+	outline: none;
+	background: #ffffff;
+	border-color: var(--finder-ink);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--finder-ink) 10%, transparent);
+}

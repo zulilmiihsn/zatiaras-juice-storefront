@@ -6,7 +6,7 @@ function hex(buf: ArrayBuffer): string {
 	return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-async function hmac(secret: string, msg: string): Promise<string> {
+export async function hmac(secret: string, msg: string): Promise<string> {
 	const key = await crypto.subtle.importKey(
 		'raw',
 		enc.encode(secret),
@@ -58,9 +58,12 @@ export interface ServerEnv {
 	MIDTRANS_MERCHANT_ID?: string;
 	PAYMENT_PUBLIC_ORIGIN?: string;
 	POS_API_TOKEN?: string; // rahasia bersama dengan ZatiarasPOS (server ke server)
+	POS_ANDROID_WEB_INTAKE_OUTLET?: string; // outlet eksplisit, tanpa mode default
+	POS_ANDROID_WEB_INTAKE_KEY?: string; // secret opt-in untuk intake Samarinda staging
 	POS_MENU_URL?: string; // alamat HTTPS ZatiarasPOS untuk menu hidup
 	OUTLET_PINS?: string; // JSON: {"juanda":"123456",...}
 	STAFF_SESSION_SECRET?: string;
+	KIOSK_SESSION_SECRET?: string;
 }
 
 export function pinFor(env: ServerEnv, outletId: string): string | null {

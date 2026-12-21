@@ -1,252 +1,180 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import PageHead from '$lib/components/PageHead.svelte';
+	import { goto } from '$app/navigation';
 	import { dev } from '$app/environment';
-	import { getGroup, advanceGroup, totalCups, type GroupRequest } from '$lib/group/logic';
-	import type { GroupOrderState } from '$lib/core/contracts';
+	import DeleteGroupDraft from '$lib/components/DeleteGroupDraft.svelte';
+	import ArrowIcon from '$lib/components/ArrowIcon.svelte';
+	import { getGroup, isGroupDraft, type GroupRequest } from '$lib/group/logic';
 	import { getOutlet } from '$lib/core/outlets';
-	import { normalizeWaNumber, waOrderLink } from '$lib/core/whatsapp-order';
-	import { getMenuItem } from '$lib/data/menu';
-
-	const GROUP_STATUS_LABEL: Record<GroupOrderState, string> = {
-		REQUESTED: 'Draf tersimpan',
-		REVIEWING: 'Menunggu konfirmasi outlet',
-		APPROVED: 'Disetujui outlet',
-		REJECTED: 'Tidak dapat diproses',
-		PENDING_PAYMENT: 'Menunggu pembayaran',
-		CONFIRMED: 'Terkonfirmasi',
-		SCHEDULED_PREPARATION: 'Dijadwalkan disiapkan',
-		READY: 'Siap diambil',
-		COMPLETED: 'Selesai'
-	};
+	import { buildGroupSummaryText, getGroupRouteUrl } from './group-detail';
+	import GroupDetailOverview from './GroupDetailOverview.svelte';
+	import GroupDetailTicket from './GroupDetailTicket.svelte';
 
 	const { data } = $props();
 	let g = $state<GroupRequest | undefined>(undefined);
-	let msg = $state('');
 	let loaded = $state(false);
-	let copied = $state(false);
+	let deleteDialog: DeleteGroupDraft;
+	let copyState = $state<'idle' | 'copied' | 'manual'>('idle');
+	let copyTimer: ReturnType<typeof setTimeout> | undefined;
 
 	const targetOutlet = $derived(g ? getOutlet(g.outletId) : undefined);
+	const routeUrl = $derived(getGroupRouteUrl(targetOutlet));
+	const summaryText = $derived(buildGroupSummaryText(g, targetOutlet));
 
-	const summaryText = $derived.by(() => {
-		if (!g) return '';
-		const outletName = targetOutlet?.name ?? g.outletId;
-		const city = targetOutlet?.city ? ` (${targetOutlet.city})` : '';
-		const items = g.lines.map(
-			(l, i) => `${i + 1}. ${getMenuItem(l.menuItemId)?.name ?? l.menuItemId} x${l.qty}`
-		);
-		return [
-			`Halo Zatiaras Juice, saya mau pesan rame-rame (${g.id})`,
-			'',
-			`Outlet: ${outletName}${city}`,
-			`Jadwal ambil: ${g.schedule}`,
-			`Nama/Instansi: ${g.name}`,
-			`WhatsApp: ${g.whatsapp}`,
-			'',
-			...items,
-			'',
-			`Total: ${totalCups(g.lines)} cup`,
-			'Mohon konfirmasi stok, harga, dan jadwal ambilnya.'
-		].join('\n');
-	});
-
-	const outletWaUrl = $derived.by(() => {
-		if (!targetOutlet?.phone || targetOutlet.phone.startsWith('VERIFY') || !summaryText) {
-			return null;
-		}
-		return waOrderLink(normalizeWaNumber(targetOutlet.phone), summaryText);
-	});
-
-	onMount(() => {
+	$effect(() => {
 		g = getGroup(data.id);
 		loaded = true;
-	});
+		copyState = 'idle';
 
-	function go(to: Parameters<typeof advanceGroup>[1]): void {
-		try {
-			g = advanceGroup(data.id, to);
-		} catch {
-			msg = 'Transisi alur tidak valid.';
-		}
-	}
+		return () => clearTimeout(copyTimer);
+	});
 
 	async function copySummary(): Promise<void> {
 		if (!summaryText) return;
+		const id = data.id;
+		clearTimeout(copyTimer);
 		try {
 			await navigator.clipboard.writeText(summaryText);
-			copied = true;
-			setTimeout(() => (copied = false), 2500);
+			if (id !== data.id) return;
+			copyState = 'copied';
+			copyTimer = setTimeout(() => (copyState = 'idle'), 2500);
 		} catch {
-			copied = false;
+			if (id === data.id) copyState = 'manual';
 		}
 	}
 </script>
 
 <svelte:head>
-	<title>Status Group Order #{data.id} | Zatiaras Juice</title>
+	<title>Pesan Rame-Rame {data.id} | Zatiaras Juice</title>
 	<meta name="robots" content="noindex" />
 </svelte:head>
 
-<div class="mx-auto max-w-2xl px-4 py-6 sm:px-6 sm:py-10">
+<DeleteGroupDraft
+	bind:this={deleteDialog}
+	ondeleted={() => {
+		g = undefined;
+		void goto('/group#saved-groups', { replaceState: true });
+	}}
+/>
+<div class="group-detail page-wash group-wash mx-auto max-w-6xl px-4 sm:px-6">
+	<a href="/group" class="back tap-scale"><ArrowIcon class="size-4 rotate-180" /> Pesan rame-rame</a
+	>
+
 	{#if !loaded}
-		<div
-			role="status"
-			aria-label="Memuat permintaan"
-			class="animate-pulse space-y-4 rounded-3xl border border-black/[0.08] bg-white p-6 sm:p-8"
-		>
-			<div class="mx-auto h-8 w-56 rounded-full bg-black/10"></div>
-			<div class="grid gap-3 sm:grid-cols-2">
-				<div class="h-20 rounded-2xl bg-black/6"></div>
-				<div class="h-20 rounded-2xl bg-black/6"></div>
-			</div>
-			<div class="h-32 rounded-2xl bg-black/6"></div>
+		<div class="layout motion-safe:animate-pulse" role="status" aria-label="Memuat pesanan">
+			<div class="skeleton"></div>
+			<div class="skeleton"></div>
 		</div>
 	{:else if !g}
-		<PageHead
-			title="Permintaan Tidak Ditemukan"
-			intro={`ID group order #${data.id} tidak tercatat di browser ini.`}
-			tint="berry"
-		>
-			<a
-				href="/group"
-				class="tap-scale inline-block rounded-full bg-brand px-6 py-3 text-sm font-bold text-white"
-			>
-				Buat Permintaan Baru
-			</a>
-		</PageHead>
+		<section class="missing">
+			<h1 class="motion-title font-editorial">Draf tidak ditemukan</h1>
+			<p>Buka di browser tempat kamu menyimpan draf.</p>
+			<a class="primary tap-scale" href="/group">Buat daftar baru <ArrowIcon class="size-5" /></a>
+		</section>
 	{:else}
-		<PageHead
-			title={`Pesan Rame-Rame ${getOutlet(g.outletId)?.name ?? g.outletId}`}
-			intro={`Draf #${g.id} · ${totalCups(g.lines)} cup`}
-			tint="mango"
-			cups={['avocado', 'mango']}
-		/>
-
-		<div class="mt-5 rounded-3xl border border-black/10 bg-white p-5 shadow-sm sm:p-7">
-			<p
-				role="status"
-				class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-relaxed text-amber-900"
-			>
-				Draf tersimpan di browser ini dan belum dikirim ke outlet. Hubungi outlet langsung untuk
-				memastikan menu, jumlah, dan waktu pengambilan.
-				<a href="/locations" class="font-semibold underline">Lihat lokasi outlet</a>.
-			</p>
-
-			<dl class="mt-5 grid gap-3 text-sm sm:grid-cols-2">
-				<div class="rounded-2xl bg-cream p-4">
-					<dt class="text-xs font-bold tracking-wider text-neutral-500 uppercase">
-						Penanggung jawab
-					</dt>
-					<dd class="mt-1 font-bold text-ink">{g.name}</dd>
-					<dd class="text-neutral-600">{g.whatsapp}</dd>
-				</div>
-				<div class="rounded-2xl bg-cream p-4">
-					<dt class="text-xs font-bold tracking-wider text-neutral-500 uppercase">
-						Jadwal pengambilan
-					</dt>
-					<dd class="mt-1 font-bold text-ink">{g.schedule}</dd>
-					<dd class="text-neutral-600">
-						Status: {GROUP_STATUS_LABEL[g.state] ?? 'Draf tersimpan'}
-					</dd>
-				</div>
-			</dl>
-
-			<h2 class="mt-7 text-xs font-bold tracking-wider text-neutral-500 uppercase">Daftar menu</h2>
-			<ul class="mt-2 divide-y divide-black/5 text-sm">
-				{#each g.lines as l (l.menuItemId)}
-					<li class="flex items-center justify-between gap-3 py-3">
-						<span class="font-semibold text-ink"
-							>{getMenuItem(l.menuItemId)?.name ?? l.menuItemId}</span
-						>
-						<span class="shrink-0 rounded-full bg-brand-soft px-3 py-1 text-xs font-bold text-brand"
-							>{l.qty} cup</span
-						>
-					</li>
-				{/each}
-			</ul>
-
-			<div class="mt-6 flex flex-col gap-2.5 sm:flex-row">
-				{#if outletWaUrl}
-					<a
-						href={outletWaUrl}
-						target="_blank"
-						rel="noopener noreferrer"
-						class="tap-scale inline-flex min-h-12 flex-1 items-center justify-center rounded-full bg-brand px-6 text-sm font-bold text-white transition hover:bg-brand-dark"
-					>
-						Kirim ke WhatsApp Outlet →
-					</a>
-				{/if}
-				<button
-					type="button"
-					onclick={copySummary}
-					class="tap-scale inline-flex min-h-12 flex-1 items-center justify-center rounded-full border border-black/15 bg-cream px-6 text-sm font-bold text-ink transition hover:border-brand/50"
-				>
-					{copied ? 'Daftar tersalin' : 'Salin daftar pesanan'}
-				</button>
-			</div>
-
-			{#if dev && g.note}
-				<div
-					class="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
-				>
-					<strong>Catatan Outlet:</strong>
-					{g.note}
-				</div>
-			{/if}
-
-			{#if msg}
-				<div class="mt-4 rounded-2xl bg-rose-50 p-3 text-sm font-semibold text-rose-700">{msg}</div>
-			{/if}
-
-			{#if dev}
-				<div class="mt-6 border-t border-black/10 pt-4">
-					<p class="text-xs font-bold text-neutral-500 uppercase">
-						Simulasi Group Order: {g.state}
-					</p>
-					<div class="mt-3 flex flex-wrap gap-2">
-						{#if g.state === 'APPROVED'}
-							<button
-								onclick={() => go('PENDING_PAYMENT')}
-								class="tap-scale rounded-full bg-brand px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-brand-dark"
-							>
-								Lanjut ke Pembayaran →
-							</button>
-						{/if}
-						{#if g.state === 'PENDING_PAYMENT'}
-							<button
-								onclick={() => go('CONFIRMED')}
-								class="tap-scale rounded-full bg-emerald-600 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-emerald-700"
-							>
-								Simulasi Bayar Sah (Mock)
-							</button>
-						{/if}
-						{#if g.state === 'CONFIRMED'}
-							<button
-								onclick={() => go('SCHEDULED_PREPARATION')}
-								class="tap-scale rounded-full bg-blue-600 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-blue-700"
-							>
-								Jadwalkan Penyiapan Kru Outlet
-							</button>
-						{/if}
-						{#if g.state === 'SCHEDULED_PREPARATION'}
-							<button
-								onclick={() => go('READY')}
-								class="tap-scale rounded-full bg-emerald-600 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-emerald-700"
-							>
-								Tandai Siap Diambil
-							</button>
-						{/if}
-						{#if g.state === 'READY'}
-							<button
-								onclick={() => go('COMPLETED')}
-								class="tap-scale rounded-full bg-ink px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-brand"
-							>
-								Selesaikan Order (Ambil Selesai)
-							</button>
-						{/if}
-					</div>
-				</div>
-			{/if}
+		{@const draft = isGroupDraft(g)}
+		{@const outletName = targetOutlet?.name ?? g.outletId}
+		<div class="layout">
+			<GroupDetailOverview group={g} {draft} {outletName} {targetOutlet} {routeUrl} />
+			<GroupDetailTicket
+				group={g}
+				{draft}
+				{copyState}
+				{summaryText}
+				oncopy={copySummary}
+				ondelete={() => g && deleteDialog.open(g)}
+			/>
 		</div>
+		{#if dev && g.note}
+			<p class="mt-5 text-sm"><strong>Catatan outlet</strong> {g.note}</p>
+		{/if}
 	{/if}
 </div>
+
+<style>
+	.group-detail {
+		--ease: cubic-bezier(0.2, 0.85, 0.24, 1);
+		padding-block: clamp(0.65rem, 2dvh, 1.5rem) clamp(1rem, 2.5dvh, 2rem);
+		color: var(--color-ink);
+	}
+	.back,
+	.primary {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem;
+		min-height: 44px;
+		border-radius: 2rem;
+		font-size: 0.9rem;
+		font-weight: 750;
+	}
+	.layout {
+		display: grid;
+		grid-template-columns: minmax(0, 1.16fr) minmax(22rem, 1fr);
+		gap: clamp(2rem, 6vw, 5.5rem);
+		align-items: start;
+		margin-top: clamp(0.75rem, 2.5dvh, 1.75rem);
+	}
+	.skeleton {
+		height: 20rem;
+		background: var(--color-line);
+		border-radius: 1.75rem;
+	}
+	.missing {
+		margin: clamp(2rem, 10dvh, 7rem) auto;
+		max-width: 34rem;
+		text-align: center;
+	}
+	.missing h1 {
+		font-weight: 800;
+		line-height: 1.02;
+		text-wrap: balance;
+		letter-spacing: -0.04em;
+		overflow-wrap: anywhere;
+		font-size: clamp(2rem, 5vw, 3.5rem);
+	}
+	.missing p {
+		font-size: 0.95rem;
+		line-height: 1.5;
+		color: var(--color-muted);
+		margin-top: 0.85rem;
+		text-wrap: pretty;
+	}
+	.primary {
+		background: var(--color-brand);
+		color: white;
+		min-height: 52px;
+		font-size: 1.1875rem;
+		font-weight: 800;
+		line-height: 1.2;
+		padding: 0.75rem 1rem;
+		margin-top: 1rem;
+	}
+	.primary :global(svg) {
+		flex: none;
+	}
+	@media (max-width: 820px) {
+		.group-detail {
+			max-width: 36rem;
+		}
+		.layout {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 0.85rem;
+			margin-top: 0.5rem;
+		}
+	}
+	@media (max-width: 360px) {
+		.primary {
+			padding-inline: 0.55rem;
+		}
+	}
+	@media (hover: hover) {
+		.back:hover {
+			color: var(--color-brand-dark);
+			text-decoration: underline;
+			text-underline-offset: 0.25rem;
+		}
+		.primary:hover {
+			background: var(--color-brand-hover);
+		}
+	}
+</style>

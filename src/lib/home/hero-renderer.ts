@@ -1,0 +1,220 @@
+import type { NetworkNavigator, PageShim, SplashPalette } from './types.ts';
+
+/* Keep layout, gestures and slide timing on the page. Only the renderer owns the WebGL contexts. */
+export function startHeroRenderer(shim: PageShim): void {
+	const state = window.ZJ;
+	const nav = navigator as NetworkNavigator;
+	if (
+		shim.dead ||
+		nav.connection?.saveData ||
+		(nav.deviceMemory && nav.deviceMemory <= 2) ||
+		(navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2)
+	)
+		return;
+
+	// Give the first frame to the HTML and photo before starting the graphics pipeline.
+	if (document.readyState !== 'complete') {
+		shim.addEventListener('load', () => startHeroRenderer(shim), { once: true });
+		return;
+	}
+	const cup = shim.root.querySelector<HTMLCanvasElement>('#cup3d');
+	const hero = shim.root.querySelector<HTMLElement>('#atas');
+	if (!cup || !hero) return;
+	const fallback = () => {
+		if (shim.dead) return;
+		void import('./graphics.ts')
+			.then(({ startHomeGraphics }) => startHomeGraphics(shim))
+			.catch(() => {});
+	};
+	if (
+		!cup.transferControlToOffscreen ||
+		typeof Worker === 'undefined' ||
+		typeof OffscreenCanvas === 'undefined' ||
+		!window.createImageBitmap
+	) {
+		fallback();
+		return;
+	}
+
+	let worker: Worker;
+	try {
+		worker = new Worker(new URL('./hero.worker.ts', import.meta.url), { type: 'module' });
+	} catch {
+		fallback();
+		return;
+	}
+
+	const viewport = () => ({
+		width: innerWidth,
+		height: innerHeight,
+		pixelRatio: devicePixelRatio,
+		heroWidth: hero.clientWidth,
+		heroHeight: hero.clientHeight
+	});
+	let transferred = false;
+	let stopped = false;
+	let splash: HTMLCanvasElement | undefined;
+	let covered: (() => void) | undefined;
+	let busy = false;
+	const send = (type: string, data?: unknown, transfer?: Transferable[]) => {
+		if (!stopped) worker.postMessage({ type, data }, transfer ?? []);
+	};
+	const finishSlide = () => {
+		const callback = covered;
+		covered = undefined;
+		callback?.();
+	};
+	function stop() {
+		if (stopped || !cup) return;
+		stopped = true;
+		worker.terminate();
+		splash?.remove();
+		delete state.cup3d;
+		delete state.splash;
+		shim.root.classList.remove('gl3d');
+		cup.style.visibility = 'hidden';
+		if (!shim.dead) {
+			finishSlide();
+			state.syncHeroCup?.(true);
+			state.wakeCup?.();
+			if (!transferred) {
+				cup.style.visibility = '';
+				fallback();
+			}
+		}
+	}
+	shim.onDestroy(stop);
+	worker.onerror = stop;
+	worker.onmessage = ({ data: { type } }: MessageEvent<{ type: string }>) => {
+		if (shim.dead || stopped) return;
+		switch (type) {
+			case 'supported': {
+				let canvas: OffscreenCanvas;
+				try {
+					canvas = cup.transferControlToOffscreen();
+				} catch {
+					stop();
+					return;
+				}
+				transferred = true;
+				send(
+					'init',
+					{
+						canvas,
+						...viewport(),
+						reduce: state.reduce,
+						still: state.still,
+						flavor: state.flavor,
+						hidden: document.hidden
+					},
+					[canvas]
+				);
+				const resize = () => send('resize', viewport());
+				const observer = new ResizeObserver(resize);
+				observer.observe(hero);
+				shim.onDestroy(() => observer.disconnect());
+				shim.addEventListener('resize', resize);
+				shim.docAdd('visibilitychange', () => send('visibility', document.hidden));
+				break;
+			}
+			case 'ready': {
+				state.cup3d = {
+					ready: true,
+					place(x: number, y: number, h: number, r: number, o: number) {
+						const opacity = String(o < 0.01 ? 0 : o);
+						if (cup.style.opacity !== opacity) cup.style.opacity = opacity;
+						send('place', { x, y, h, r, o, scrollY, wipe: !!state.wipe });
+					},
+					flavor(k: string, now?: boolean, soft?: boolean) {
+						send('flavor', [k, now, soft]);
+					}
+				};
+				state.syncHeroCup?.(true);
+				state.wakeCup?.();
+				let dragging = false;
+				shim.addEventListener('pointerdown', (e) => {
+					const pe = e as PointerEvent;
+					const target = pe.target as Element | null;
+					if (!target || !hero.contains(target) || target.closest('a,button')) return;
+					dragging = true;
+					send('pointerdown', pe.clientX);
+				});
+				shim.addEventListener(
+					'pointermove',
+					(e) => {
+						if (dragging) send('pointermove', (e as PointerEvent).clientX);
+					},
+					{ passive: true }
+				);
+				const release = () => {
+					if (dragging) send('pointerup');
+					dragging = false;
+				};
+				shim.addEventListener('pointerup', release);
+				shim.addEventListener('pointercancel', release);
+				if (state.reduce) break;
+				const bootSplash = () => {
+					if (stopped || splash) return;
+					splash = document.createElement('canvas');
+					splash.id = 'splash3d';
+					splash.setAttribute('aria-hidden', 'true');
+					splash.style.visibility = 'hidden';
+					document.body.appendChild(splash);
+					try {
+						const canvas = splash.transferControlToOffscreen();
+						send('splash', canvas, [canvas]);
+					} catch {
+						splash.remove();
+						send('clearStudio');
+					}
+				};
+				const dots = hero.querySelector('.dots');
+				if (dots) {
+					dots.addEventListener('pointerenter', bootSplash, { once: true });
+					dots.addEventListener('pointerdown', bootSplash, { once: true });
+					shim.onDestroy(() => {
+						dots.removeEventListener('pointerenter', bootSplash);
+						dots.removeEventListener('pointerdown', bootSplash);
+					});
+				}
+				shim.setTimeout(() => {
+					if (scrollY < 8 && !state.lenis?.isSmooth) bootSplash();
+					else if (!splash) send('clearStudio');
+				}, 3500);
+				break;
+			}
+			case 'painted':
+				shim.root.classList.add('gl3d');
+				break;
+			case 'splashReady':
+				state.splash = {
+					get busy() {
+						return busy;
+					},
+					run(palette: SplashPalette, onCovered?: () => void) {
+						if (busy || !splash) return false;
+						busy = true;
+						covered = onCovered;
+						splash.style.visibility = 'visible';
+						send('run', palette);
+						return true;
+					},
+					cancel() {
+						send('cancel');
+					}
+				};
+				break;
+			case 'covered':
+				finishSlide();
+				break;
+			case 'finished':
+				if (splash) splash.style.visibility = 'hidden';
+				busy = false;
+				finishSlide();
+				break;
+			case 'failed':
+				stop();
+				break;
+		}
+	};
+}

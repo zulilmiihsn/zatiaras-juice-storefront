@@ -1,0 +1,203 @@
+.group-detail .ticket {
+	--inset: clamp(1.15rem, 2vw, 1.6rem);
+	background: white;
+	border-radius: 1.75rem;
+	box-shadow:
+		0 0 0 1px var(--color-line),
+		0 18px 40px -30px #421a2240;
+	font-variant-numeric: tabular-nums;
+	min-width: 0;
+}
+.group-detail .ticket header,
+.group-detail .ticket .draft-code,
+.group-detail .ticket li {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.8rem;
+}
+.group-detail .ticket header {
+	padding: var(--inset) var(--inset) 1.1rem;
+	flex-wrap: wrap;
+}
+.group-detail .ticket h2 {
+	font-weight: 800;
+	line-height: 1.02;
+	text-wrap: balance;
+	font-size: clamp(1.5rem, 2.25vw, 1.85rem);
+}
+.group-detail .ticket header strong {
+	font-size: 1rem;
+	font-weight: 800;
+	color: var(--color-brand-dark);
+}
+.group-detail .ticket ul {
+	padding-inline: var(--inset);
+}
+.group-detail .ticket li {
+	padding-block: 0.85rem;
+	border-top: 1px solid var(--color-line);
+	font-weight: 700;
+}
+.group-detail .ticket li span {
+	margin-right: auto;
+	overflow-wrap: anywhere;
+}
+.group-detail .ticket li b {
+	flex: none;
+	font-size: 0.93rem;
+}
+.group-detail .ticket .actions {
+	position: relative;
+	background: var(--color-brand-wash);
+	color: var(--color-ink);
+	border-radius: 0 0 1.75rem 1.75rem;
+	padding: 1.2rem var(--inset) var(--inset);
+}
+.group-detail .ticket .draft-code {
+	border-bottom: 1px dashed var(--color-brand-line);
+	padding-bottom: 1rem;
+	margin-bottom: 1rem;
+	font-size: 0.94rem;
+	flex-wrap: wrap;
+}
+.group-detail .ticket .draft-code strong {
+	font-size: 1.1rem;
+	letter-spacing: 0.035em;
+	overflow-wrap: anywhere;
+}
+.group-detail .ticket .actions::before,
+.group-detail .ticket .actions::after {
+	content: '';
+	position: absolute;
+	top: -0.6rem;
+	width: 1.2rem;
+	height: 1.2rem;
+	border-radius: 50%;
+	background: var(--color-cream);
+}
+.group-detail .ticket .actions::before {
+	left: -0.6rem;
+}
+.group-detail .ticket .actions::after {
+	right: -0.6rem;
+}
+.group-detail .ticket .primary,
+.group-detail .ticket .secondary {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5rem;
+	min-height: 44px;
+	border-radius: 2rem;
+	font-size: 0.9rem;
+	font-weight: 750;
+	width: 100%;
+}
+.group-detail .ticket .primary {
+	background: var(--color-brand);
+	color: white;
+	min-height: 52px;
+	font-size: 1.1875rem;
+	font-weight: 800;
+	line-height: 1.2;
+	padding: 0.75rem 1rem;
+	margin-top: 1rem;
+}
+.group-detail .ticket .primary svg {
+	flex: none;
+}
+.group-detail .ticket .secondary {
+	margin-top: 0.35rem;
+	margin-bottom: -0.5rem;
+}
+.group-detail .ticket .actions :focus-visible {
+	outline-color: var(--color-ink);
+}
+.group-detail .ticket .manual {
+	display: block;
+	margin-top: 1rem;
+	font-size: 0.875rem;
+}
+.group-detail .ticket .manual textarea {
+	display: block;
+	width: 100%;
+	border-radius: 0.75rem;
+	background: white;
+	color: var(--color-ink);
+	padding: 0.75rem;
+	font-size: 1rem;
+	margin-top: 0.45rem;
+}
+@media (max-width: 820px) {
+	.group-detail .ticket {
+		--inset: 1rem;
+	}
+	.group-detail .ticket header,
+	.group-detail .ticket li,
+	.group-detail .ticket .actions,
+	.group-detail .ticket .draft-code {
+		padding-block: 0.65rem;
+	}
+	.group-detail .ticket .draft-code,
+	.group-detail .ticket .actions .primary {
+		margin-block: 0;
+	}
+	.group-detail .ticket li {
+		font-size: 0.95rem;
+	}
+}
+@media (max-width: 360px) {
+	.group-detail .ticket header {
+		gap: 0.45rem;
+	}
+	.group-detail .ticket h2 {
+		font-size: 1.35rem;
+	}
+	.group-detail .ticket li {
+		gap: 0.55rem;
+	}
+	.group-detail .ticket li .thumb {
+		width: 2.8rem;
+		height: 2.8rem;
+	}
+	.group-detail .ticket .primary {
+		padding-inline: 0.55rem;
+	}
+}
+@media (hover: hover) {
+	.group-detail .ticket .primary:hover {
+		background: var(--color-brand-hover);
+	}
+	.group-detail .ticket .secondary:hover {
+		text-decoration: underline;
+		text-underline-offset: 0.2rem;
+	}
+}
+@media (prefers-reduced-motion: no-preference) {
+	.group-detail .ticket {
+		transform-origin: 50% 0;
+		animation: group-detail-ticket-settle 580ms var(--ease);
+	}
+	.group-detail .ticket:focus-within,
+	.group-detail .ticket .manual:focus-within {
+		animation: none;
+	}
+	.group-detail .ticket .copy-check {
+		stroke-dasharray: 1;
+		animation: group-detail-check-draw 260ms var(--ease);
+	}
+	.group-detail .ticket .manual {
+		animation: group-detail-ticket-settle 260ms var(--ease);
+	}
+}
+@keyframes group-detail-ticket-settle {
+	from {
+		transform: translateY(16px) scale(0.989);
+	}
+}
+@keyframes group-detail-check-draw {
+	from {
+		stroke-dashoffset: 1;
+	}
+}

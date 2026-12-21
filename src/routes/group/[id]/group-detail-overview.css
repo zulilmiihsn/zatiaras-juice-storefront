@@ -1,0 +1,202 @@
+.group-detail .overview {
+	container-type: inline-size;
+	min-width: 0;
+}
+.group-detail .overview header {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 35%;
+	align-items: center;
+	gap: 0.4rem;
+}
+.group-detail .overview h1 {
+	font-weight: 800;
+	line-height: 1.02;
+	text-wrap: balance;
+	font-size: clamp(2rem, 12cqi, 4.25rem);
+	letter-spacing: -0.04em;
+	overflow-wrap: anywhere;
+}
+.group-detail .overview.progressed h1 {
+	font-size: clamp(1.65rem, 8.5cqi, 3.25rem);
+}
+.group-detail .overview h1 span {
+	display: block;
+	color: var(--color-brand);
+}
+.group-detail .overview .art {
+	display: grid;
+	place-items: center;
+	position: relative;
+	isolation: isolate;
+	aspect-ratio: 1.18;
+}
+.group-detail .overview .art::before {
+	content: '';
+	position: absolute;
+	inset: 13% 0 3%;
+	z-index: -1;
+	background: radial-gradient(ellipse at 30% 15%, #fff1c6, #ffd56b);
+	border-radius: 52% 48% 55% 45% / 59% 55% 45% 41%;
+	rotate: -9deg;
+}
+.group-detail .overview .cup {
+	grid-area: 1/1;
+	width: 47%;
+	height: 94%;
+	rotate: -9deg;
+	filter: drop-shadow(0 6px 5px #713a1424);
+}
+.group-detail .overview .cup:first-child:not(:only-child) {
+	translate: -37% 0;
+	rotate: -12deg;
+}
+.group-detail .overview .cup:nth-child(2) {
+	translate: 37% 0;
+	rotate: 12deg;
+}
+.group-detail .overview .cup:nth-child(3) {
+	translate: 0 -8%;
+	rotate: -3deg;
+}
+.group-detail .overview .notice {
+	font-size: 0.95rem;
+	line-height: 1.5;
+	color: var(--color-muted);
+	margin-top: 0.85rem;
+	text-wrap: pretty;
+}
+.group-detail .overview dl {
+	margin-top: 1.5rem;
+}
+.group-detail .overview dl > div {
+	border-top: 1px solid var(--color-line);
+	padding-block: 1.1rem;
+}
+.group-detail .overview dt {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	font-size: 0.875rem;
+	font-weight: 600;
+	color: var(--color-muted);
+}
+.group-detail .overview dt svg {
+	width: 20px;
+	height: 20px;
+	fill: none;
+	stroke: var(--color-brand);
+	stroke-width: 1.85;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.group-detail .overview dd {
+	margin: 0.3rem 0 0 2rem;
+	font-size: 1.09rem;
+	font-weight: 750;
+	line-height: 1.4;
+	overflow-wrap: anywhere;
+}
+.group-detail .overview .pickup {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.6rem;
+}
+.group-detail .overview .pickup strong {
+	font-weight: 750;
+}
+.group-detail .overview .pickup a {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5rem;
+	min-height: 44px;
+	border-radius: 2rem;
+	font-size: 0.9rem;
+	font-weight: 750;
+	flex: none;
+	color: var(--color-brand-dark);
+	margin-block: -0.55rem;
+}
+.group-detail .overview .phone {
+	display: block;
+	font-size: 0.94rem;
+	color: var(--color-muted);
+	font-weight: 550;
+	margin-top: 0.15rem;
+}
+@media (max-width: 820px) {
+	.group-detail .overview header {
+		grid-template-columns: minmax(0, 1fr) 32%;
+	}
+	.group-detail .overview .notice {
+		font-size: 0.9rem;
+	}
+	.group-detail .overview dl {
+		margin-top: 0.65rem;
+	}
+	.group-detail .overview dl > div {
+		display: grid;
+		grid-template-columns: minmax(0, 37%) minmax(0, 1fr);
+		gap: 0.5rem;
+		align-items: start;
+		padding-block: 0.65rem;
+	}
+	.group-detail .overview dt {
+		gap: 0.4rem;
+		font-size: 0.8125rem;
+	}
+	.group-detail .overview dd {
+		margin: 0;
+		min-width: 0;
+		font-size: 1rem;
+	}
+	.group-detail .overview .pickup {
+		flex-wrap: wrap;
+		row-gap: 0;
+	}
+	.group-detail .overview .phone {
+		font-size: 0.875rem;
+	}
+}
+@media (hover: hover) {
+	.group-detail .overview .pickup a:hover {
+		color: var(--color-brand-dark);
+		text-decoration: underline;
+		text-underline-offset: 0.25rem;
+	}
+}
+@media (prefers-reduced-motion: no-preference) {
+	.group-detail .overview .cup {
+		transform-origin: 50% 85%;
+		animation: group-detail-cup-fan 540ms var(--ease) backwards;
+	}
+	.group-detail .overview .cup:nth-child(2) {
+		animation-delay: 65ms;
+	}
+	.group-detail .overview .cup:nth-child(3) {
+		animation-delay: 130ms;
+	}
+	@media (hover: hover) and (pointer: fine) {
+		.group-detail .overview .cup {
+			transition:
+				rotate 460ms var(--ease),
+				scale 460ms var(--ease);
+		}
+		.group-detail .overview header:hover .cup:first-child {
+			rotate: -18deg;
+		}
+		.group-detail .overview header:hover .cup:nth-child(2) {
+			rotate: 18deg;
+		}
+		.group-detail .overview header:hover .cup:is(:only-child, :nth-child(3)) {
+			scale: 1.045;
+		}
+	}
+}
+@keyframes group-detail-cup-fan {
+	from {
+		transform: translateY(22%) rotate(-8deg) scale(0.87);
+		opacity: 0.5;
+	}
+}

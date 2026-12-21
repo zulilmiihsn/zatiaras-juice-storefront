@@ -1,0 +1,151 @@
+.zj-locations article {
+	padding-block: 1.35rem;
+	border-bottom: 1px solid var(--color-line);
+	--offset: 3.625rem;
+}
+.zj-locations .choose {
+	display: flex;
+	align-items: center;
+	width: 100%;
+	min-height: 44px;
+	text-align: left;
+	gap: 0.875rem;
+}
+.zj-locations .choose:disabled {
+	cursor: default;
+	color: inherit;
+	opacity: 1;
+}
+.zj-locations .pin {
+	width: 44px;
+	height: 44px;
+	flex: none;
+	display: grid;
+	place-items: center;
+	background: var(--color-brand-soft);
+	border-radius: 55% 45% 48% 52% / 48% 55% 45% 52%;
+	color: var(--color-brand);
+}
+.zj-locations .pin svg {
+	width: 23px;
+}
+.zj-locations .active .pin {
+	background: var(--color-brand);
+	color: white;
+}
+.zj-locations .chevron {
+	margin-inline-start: auto;
+	flex: none;
+}
+.zj-locations .active .chevron {
+	rotate: 180deg;
+	color: var(--color-brand);
+}
+.zj-locations .name {
+	font-size: clamp(1.42rem, 2.1vw, 1.86rem);
+	line-height: 1.1;
+	letter-spacing: -0.02em;
+}
+.zj-locations .summary {
+	margin: -0.2rem 0 0 var(--offset);
+	font-size: 0.85rem;
+	font-weight: 600;
+	color: var(--color-muted);
+}
+.zj-locations .details {
+	display: grid;
+	grid-template-rows: 0fr;
+	opacity: 0;
+	visibility: hidden;
+}
+.zj-locations .active .details {
+	grid-template-rows: 1fr;
+	opacity: 1;
+	visibility: visible;
+}
+.zj-locations .details > div {
+	min-height: 0;
+	overflow: hidden;
+}
+.zj-locations .address {
+	font-size: 0.92rem;
+	line-height: 1.55;
+	margin: 1rem 0 0 var(--offset);
+	color: var(--color-ink);
+	text-wrap: pretty;
+}
+.zj-locations .actions {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 0.4rem 1.1rem;
+	margin: 1.15rem 0 0.2rem var(--offset);
+}
+.zj-locations .secondary-actions {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.95rem;
+}
+.zj-locations .actions a,
+.zj-locations .city-link {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 7px;
+	font-size: 0.875rem;
+	min-height: 44px;
+	font-weight: 750;
+}
+.zj-locations .actions a:focus-visible {
+	outline-offset: -2px;
+}
+.zj-locations .actions .order,
+.zj-locations .actions .primary {
+	font-size: 1.1875rem;
+	min-height: 48px;
+	background: var(--color-brand);
+	padding: 0 18px;
+	border-radius: 2rem;
+	color: white;
+}
+.zj-locations .detail {
+	color: var(--color-muted);
+}
+.zj-locations .city-link {
+	margin-top: 0.625rem;
+	min-height: 44px;
+}
+.zj-locations .group-cta {
+	display: flex;
+	align-items: center;
+	position: relative;
+	overflow: hidden;
+	margin-top: clamp(2rem, 4vw, 3rem);
+	padding: 0 clamp(1.25rem, 3.8vw, 3rem);
+	min-height: clamp(6.5rem, 10vw, 8rem);
+	gap: 1rem;
+	background: #173c35;
+	border-radius: 1.625rem;
+	color: var(--color-cream);
+	font-size: clamp(1.75rem, 3vw, 2.65rem);
+	line-height: 1.05;
+	letter-spacing: -0.025em;
+}
+.zj-locations .group-cta .group-break {
+	display: none;
+}
+.zj-locations .group-cta img {
+	position: absolute;
+	bottom: -48%;
+	height: 136%;
+	right: 25%;
+	rotate: -11deg;
+}
+.zj-locations .group-cta img + img {
+	right: 15%;
+	rotate: 10deg;
+	bottom: -62%;
+}
+.zj-locations .group-cta svg {
+	flex: none;
+}

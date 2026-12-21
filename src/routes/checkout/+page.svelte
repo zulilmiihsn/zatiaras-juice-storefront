@@ -1,4 +1,6 @@
 <script lang="ts">
+	import './checkout-layout.css';
+	import './checkout-responsive.css';
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import { cart } from '$lib/stores/cart.svelte';
@@ -6,29 +8,63 @@
 	import { liveMenu } from '$lib/stores/live-menu.svelte';
 	import { canAcceptWebOrders, getOutlet } from '$lib/core/outlets';
 	import { outlet } from '$lib/stores/outlet.svelte';
-	import { validateCheckout } from '$lib/core/checkout';
 	import { checkoutGate, hasQrisOrSim } from '$lib/core/checkout-gate';
 	import { page } from '$app/state';
-	import type { OrderItem, PaymentMode } from '$lib/core/contracts';
-	import { beginCheckout, finishCheckout, readPendingCheckout } from '$lib/stores/pending-checkout';
-	import { optionSummary } from '$lib/core/options';
-	import { lineKey } from '$lib/stores/cart-logic';
-	import { PICKUP_CHOICES, pickupText, witaClock } from '$lib/core/whatsapp-order';
-	import { createDraft, listOrders, saveOrder } from '$lib/stores/orders';
+	import { finishCheckout, readPendingCheckout } from '$lib/stores/pending-checkout';
+	import {
+		formatPickup,
+		pickupTimestamp,
+		sameDayPickupWindow,
+		witaDate,
+		witaTime
+	} from '$lib/group/schedule';
+	import { checkoutLines } from '$lib/stores/cart-logic';
+	import { orderNoteLimit } from '$lib/core/whatsapp-order';
 	import { track } from '$lib/analytics/events';
 	import { canonical } from '$lib/seo';
-	import zcup from '$lib/assets/brand/ZJ_CUP_STANDALONE.svg';
-	import ProductThumb from '$lib/components/ProductThumb.svelte';
-	import { flavourFor } from '$lib/data/flavours';
+	import JuiceStillLife from '$lib/components/JuiceStillLife.svelte';
+	import ArrowIcon from '$lib/components/ArrowIcon.svelte';
+	import {
+		postCheckoutOrder,
+		saveServerCheckoutOrder,
+		validateCheckoutSubmission
+	} from './checkout-helpers';
+	import CheckoutFormFields from './CheckoutFormFields.svelte';
+	import CheckoutUnavailable from './CheckoutUnavailable.svelte';
+	import CheckoutSummary from './CheckoutSummary.svelte';
 
 	let name = $state('');
-	let pickupId = $state('now');
+	let nameInput = $state<HTMLInputElement>();
+	const previewLimit = 3;
+	let expanded = $state(false);
+	const visibleLines = $derived(expanded ? cart.lines : cart.lines.slice(0, previewLimit));
+	let pickupId = $state('custom');
+	let pickupAt = $state(NaN);
+	let pickupError = $state('');
+	let pickupTimeInput = $state<HTMLInputElement>();
+	const customPickup = $derived(pickupId === 'custom');
 	let note = $state('');
 	let errors = $state<string[]>([]);
+	const otherErrors = $derived(errors.filter((code) => code !== 'name_required'));
 	let isSubmitting = $state(false);
+	let sendError = $state('');
+	let reviewCart = $state(false);
 	let now = $state(new Date());
 
 	const currentOutlet = $derived(getOutlet(cart.outletId));
+	const pickupWindow = $derived(
+		currentOutlet ? sameDayPickupWindow(currentOutlet.hours, now.getTime()) : null
+	);
+	const pickupRange = $derived(
+		pickupWindow
+			? `${witaTime(pickupWindow.earliest).replace(':', '.')}–${witaTime(pickupWindow.latest).replace(':', '.')}`
+			: ''
+	);
+	const pickupClosed = 'Waktu ambil hari ini sudah habis.';
+	const catalog = $derived(currentOutlet ? liveMenu.catalogFor(currentOutlet.id) : undefined);
+	const pickupLabel = $derived(Number.isFinite(pickupAt) ? formatPickup(pickupAt) : '');
+	const noteLimit = $derived(orderNoteLimit(pickupLabel, cart.lines[0]?.note));
+	const noteTooLong = $derived(note.trim().length > noteLimit);
 
 	$effect(() => {
 		return liveMenu.watch(cart.outletId);
@@ -49,55 +85,28 @@
 		if (
 			pending &&
 			pending.outletId === cart.outletId &&
-			pending.lines === JSON.stringify(checkoutLines())
+			pending.lines === JSON.stringify(checkoutLines(cart.lines))
 		) {
 			name = pending.name;
 			note = pending.note;
 			pickupId = pending.pickupChoiceId;
+			pickupAt = pending.pickupAt ?? NaN;
 		}
 		if (!cart.empty && checkoutAvailable) {
 			track('checkout_started', { outlet: cart.outletId, value: cart.subtotal });
 		}
+		const clock = window.setInterval(() => (now = new Date()), 1000);
+		return () => window.clearInterval(clock);
 	});
 
-	function getErrorMessage(code: string): string {
-		switch (code) {
-			case 'name_required':
-				return 'Nama pemesan wajib diisi.';
-			case 'slot_required':
-				return 'Silakan pilih perkiraan waktu ambil.';
-			case 'cart_empty':
-				return 'Keranjang pesanan masih kosong.';
-			case 'single_outlet_only':
-			case 'outlet_mismatch':
-				return 'Pesanan harus berasal dari satu outlet yang sama.';
-			case 'soldout_blocked':
-				return 'Ada item yang stoknya habis di outlet ini.';
-			case 'outlet_paused':
-				return 'Outlet sedang jeda menerima pesanan saat ini.';
-			default:
-				return 'Mohon periksa kembali data pesanan.';
-		}
-	}
-
-	let sendError = $state('');
-	let reviewCart = $state(false);
-
-	function checkoutLines() {
-		return cart.lines.map((line) => ({
-			slug: line.posProductId && line.menuItemId.startsWith('pos:') ? undefined : line.menuItemId,
-			posProductId: line.posProductId,
-			qty: line.qty,
-			size: line.size,
-			sweet: line.sweet,
-			ice: line.ice,
-			expectedUnitPrice: line.price
-		}));
+	function handlePickupInput(value: string): void {
+		now = new Date();
+		pickupId = 'custom';
+		pickupAt = pickupTimestamp(witaDate(now.getTime()), value);
+		pickupError = '';
 	}
 
 	// Satu ketukan: server mencatat pesanan, menghitung harga, dan memberi kode unik QRIS.
-	// Pelanggan lalu membayar nominal persis itu lewat QRIS outlet; kasir mencocokkan uang masuk.
-	// Tanpa server pesanan, kode unik tidak bisa dibuat, jadi pesanan tidak dikirim.
 	async function submit(): Promise<void> {
 		if (cart.empty || !checkoutAvailable || isSubmitting) return;
 		sendError = '';
@@ -110,108 +119,55 @@
 			return;
 		}
 		const live = { ...base, load: outlet.getLoad(base.id) };
-		const choice = PICKUP_CHOICES.find((c) => c.id === pickupId) ?? PICKUP_CHOICES[0];
-		const slotId = `${live.id}-${choice.id}`;
+		now = new Date();
+		pickupError = '';
+		const slotId = `${live.id}-${pickupId}`;
 
-		errors = validateCheckout({
-			name: name.trim(),
-			whatsapp: '',
-			outlet: live,
-			pickupSlotId: slotId,
-			paymentMode: 'CASHIER',
-			cart: cart.lines.map((l) => ({
-				menuItemId: l.menuItemId,
-				qty: l.qty,
-				outletId: l.outletId,
-				availability: l.availability,
-				price: l.price
-			}))
-		});
-		if (errors.length > 0) {
+		errors = validateCheckoutSubmission(name.trim(), live, slotId, cart.lines);
+		if (customPickup && !Number.isFinite(pickupAt))
+			pickupError = pickupWindow ? 'Pilih jam ambil.' : pickupClosed;
+		if (errors.length > 0 || noteTooLong || pickupError) {
+			if (errors.includes('name_required')) nameInput?.focus();
+			else if (pickupError) pickupTimeInput?.focus();
 			isSubmitting = false;
 			return;
 		}
 
-		const label = pickupText(choice, new Date());
-		const draft = createDraft({
+		const result = await postCheckoutOrder({
 			outletId: live.id,
 			name: name.trim(),
-			whatsapp: '',
-			slotId,
-			lines: cart.lines,
-			paymentMode: 'CASHIER',
-			pickupNote: label,
+			pickupChoiceId: pickupId,
+			...(customPickup ? { pickupAt } : {}),
 			note,
-			existingIds: listOrders().map((o) => o.id)
+			items: checkoutLines(cart.lines)
 		});
 
-		try {
-			const payload = {
-				outletId: live.id,
-				name: name.trim(),
-				pickupChoiceId: choice.id,
-				note,
-				items: checkoutLines()
-			};
-			const key = beginCheckout(payload);
-			const res = await fetch('/api/orders', {
-				method: 'POST',
-				headers: { 'content-type': 'application/json', 'idempotency-key': key },
-				body: JSON.stringify(payload)
-			});
-			if (!res.ok) {
-				const e = (await res.json().catch(() => null)) as { error?: string } | null;
-				if (e?.error === 'payment_expired') {
-					finishCheckout(key);
-					sendError = 'Pembayaran sebelumnya kedaluwarsa. Kirim ulang untuk membuat pesanan baru.';
-					isSubmitting = false;
-					return;
-				}
-				reviewCart = e?.error === 'price_changed' || e?.error === 'item_sold_out';
-				sendError =
-					e?.error === 'price_changed'
-						? 'Harga menu berubah. Periksa kembali total pesanan sebelum melanjutkan.'
-						: res.status === 429
-							? 'Terlalu banyak pesanan sekaligus. Coba lagi sebentar lagi.'
-							: res.status === 503
-								? 'Pemesanan online sedang tidak tersedia. Coba lagi sebentar atau pesan langsung di outlet.'
-								: e?.error === 'item_sold_out'
-									? 'Ada item yang habis di outlet ini. Periksa keranjang.'
-									: 'Pesanan belum bisa dikirim. Periksa data lalu coba lagi.';
-				isSubmitting = false;
-				return;
+		if (!result.ok) {
+			if (result.kind === 'pickup_invalid') {
+				now = new Date();
+				pickupError = pickupWindow ? `Pilih jam antara ${pickupRange} WITA.` : pickupClosed;
+				pickupTimeInput?.focus();
+			} else {
+				reviewCart = result.reviewCart;
+				sendError = result.message;
 			}
-			// Pakai kode, harga, dan nominal QRIS dari server.
-			const s = (await res.json()) as {
-				id: string;
-				paymentMode: PaymentMode;
-				total: number;
-				items: OrderItem[];
-				pickupNote: string;
-				uniqueCode: number;
-				payTotal: number;
-				expiresAt: number;
-			};
-			saveOrder({
-				...draft,
-				id: s.id,
-				total: s.total,
-				items: s.items,
-				pickupNote: s.pickupNote,
-				paymentMode: s.paymentMode,
-				state: s.paymentMode === 'GATEWAY' ? 'PENDING_PAYMENT' : 'AWAITING_CASHIER',
-				uniqueCode: s.uniqueCode,
-				payTotal: s.payTotal,
-				expiresAt: s.expiresAt
-			});
-			track('order_placed_qris', { outlet: live.id, value: s.total, pickup: choice.id });
-			cart.clear();
-			finishCheckout(key);
-			goto(`/order/${s.id}`);
-		} catch {
-			sendError = 'Tidak ada koneksi ke server pesanan. Periksa internet lalu coba lagi.';
 			isSubmitting = false;
+			return;
 		}
+
+		saveServerCheckoutOrder({
+			outletId: live.id,
+			name: name.trim(),
+			slotId,
+			lines: cart.lines,
+			pickupLabel,
+			note,
+			server: result.server
+		});
+		track('order_placed_qris', { outlet: live.id, value: result.server.total, pickup: pickupId });
+		cart.clear();
+		finishCheckout(result.key);
+		goto(`/order/${result.server.id}`);
 	}
 </script>
 
@@ -220,288 +176,86 @@
 	<link rel="canonical" href={canonical('/checkout')} />
 </svelte:head>
 
-<div class="commerce-canvas min-h-[100dvh] py-8 sm:py-12">
-	<div class="mx-auto max-w-5xl px-4 sm:px-6">
-		<header class="mb-7 flex flex-col gap-3 border-b border-ink/[0.08] pb-6">
-			<div class="flex flex-wrap items-center justify-between gap-3">
-				<a
-					href="/cart"
-					class="tap-scale inline-flex min-h-10 w-fit items-center gap-1.5 text-xs font-bold text-muted transition-colors hover:text-berry"
-				>
-					<svg
-						class="h-4 w-4"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2.5"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-					>
-						<path d="m15 18-6-6 6-6" />
-					</svg>
-					<span>Kembali ke keranjang</span>
-				</a>
-				<div class="flex items-center gap-2 text-xs font-bold">
-					<span class="text-muted">1. Keranjang</span>
-					<span class="text-ink/25" aria-hidden="true">/</span>
-					<span class="text-berry">2. Data pickup</span>
-					<span class="text-ink/25" aria-hidden="true">/</span>
-					<span class="text-muted">3. Bayar QRIS</span>
-				</div>
-			</div>
-			<h1 class="font-editorial text-4xl leading-[0.98] font-extrabold text-ink sm:text-5xl">
-				{cart.empty ? 'Keranjang kosong' : 'Data pickup'}
+<div
+	class="checkout page-wash mx-auto max-w-6xl px-4 sm:px-6"
+	class:has-payment-dock={!cart.empty && checkoutAvailable}
+>
+	{#if cart.empty}
+		<section class="empty scene-host">
+			<div class="empty-art"><JuiceStillLife lead="stroberi" /></div>
+			<h1 class="motion-title font-editorial">
+				Keranjang <span class="text-brand">masih kosong</span>
 			</h1>
-		</header>
-
-		{#if cart.empty}
-			<div
-				class="rounded-[2rem] border border-ink/[0.08] bg-white px-6 py-12 text-center sm:px-12 sm:py-16"
-			>
-				<div
-					class="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl bg-brand-soft/80"
-				>
-					<span class="empty-cup block h-12 w-12" style:--cup={`url("${zcup}")`} aria-hidden="true"
-					></span>
-				</div>
-				<h2 class="mt-5 font-editorial text-2xl font-extrabold text-ink sm:text-3xl">
-					Keranjang masih kosong
-				</h2>
-				<p class="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted">
-					Pilih jus dulu dari menu sebelum checkout.
-				</p>
-				<a
-					href="/menu"
-					class="tap-scale mt-7 inline-flex min-h-12 items-center gap-2 rounded-full bg-brand px-8 py-3 text-sm font-bold text-white transition hover:bg-berry"
-				>
-					<span>Lihat menu</span>
-					<svg
-						class="h-4 w-4"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2.5"
-					>
-						<path d="M5 12h14M12 5l7 7-7 7" />
-					</svg>
-				</a>
-			</div>
-		{:else if !checkoutAvailable}
-			<section
-				class="mx-auto max-w-2xl rounded-[1.75rem] border border-amber-300 bg-white p-6 sm:p-8"
-				role="status"
-			>
-				<h2 class="font-editorial text-2xl font-extrabold text-ink">Belum bisa pesan online</h2>
-				<p class="mt-2 text-sm leading-relaxed text-muted">
-					{gate.reason === 'outlet_closed'
-						? `Outlet ${currentOutlet?.name ?? 'ini'} belum menerima pesanan online. Pilih outlet lain di keranjang.`
-						: gate.reason === 'no_qris'
-							? 'QRIS outlet ini belum tersedia.'
-							: 'Pesan online di outlet ini belum bisa dipakai sekarang. Coba lagi nanti, atau pesan langsung di kasir.'}
-				</p>
-				<a
-					href="/cart"
-					class="tap-scale mt-5 inline-flex min-h-12 items-center rounded-full bg-brand px-6 text-sm font-bold text-white hover:bg-berry"
-				>
-					Kembali ke keranjang
-				</a>
-			</section>
-		{:else}
-			<div class="grid items-start gap-6 md:grid-cols-12 lg:gap-7">
-				<!-- FORM SECTION -->
-				<div class="space-y-5 md:col-span-7">
-					<!-- STEP 1: CONTACT INFO -->
-					<div class="rounded-[1.75rem] border border-ink/[0.08] bg-white p-6 sm:p-7">
-						<div class="flex items-center gap-3">
-							<span
-								class="flex h-7 w-7 items-center justify-center rounded-full bg-ink text-xs font-extrabold text-white"
-							>
-								1
-							</span>
-							<label for="cust-name" class="text-base font-bold text-ink">Nama kamu</label>
-						</div>
-						<input
-							id="cust-name"
-							bind:value={name}
-							oninput={() => {
-								if (errors.length) errors = [];
-							}}
-							type="text"
-							autocomplete="given-name"
-							enterkeyhint="done"
-							placeholder="Contoh: Budi"
-							aria-describedby="cust-name-hint"
-							class="form-control mt-4 min-h-12 text-base"
-						/>
-						<p id="cust-name-hint" class="mt-2 text-xs text-muted sm:text-sm">
-							Kasir memanggil nama ini saat jus siap diambil. Tidak perlu daftar akun.
-						</p>
-					</div>
-
-					<!-- STEP 2: PICKUP SLOT -->
-					<div class="rounded-[1.75rem] border border-ink/[0.08] bg-white p-6 sm:p-7">
-						<div class="flex items-center gap-3">
-							<span
-								class="flex h-7 w-7 items-center justify-center rounded-full bg-ink text-xs font-extrabold text-white"
-							>
-								2
-							</span>
-							<h2 class="text-base font-bold text-ink">
-								Kapan kamu datang ke {currentOutlet?.name ?? 'outlet'}?
-							</h2>
-						</div>
-
-						<div class="mt-4 grid grid-cols-2 gap-2.5">
-							{#each PICKUP_CHOICES as c}
-								{@const on = pickupId === c.id}
-								<button
-									type="button"
-									aria-pressed={on}
-									onclick={() => {
-										pickupId = c.id;
-										track('pickup_slot_selected', { outlet: cart.outletId, slot: c.id });
-									}}
-									class="tap-scale min-h-14 rounded-2xl border p-3.5 text-left transition {on
-										? 'border-ink bg-ink text-white'
-										: 'border-ink/[0.1] bg-white text-ink hover:border-ink/35'}"
+			<a href="/menu" class="primary tap-scale">Lihat menu <ArrowIcon class="size-5" /></a>
+		</section>
+	{:else}
+		<a class="back tap-scale" href="/cart">
+			<ArrowIcon class="size-4 rotate-180" /> Kembali ke keranjang
+		</a>
+		<div class="checkout-grid" class:single-col={!checkoutAvailable}>
+			<section class="pickup" aria-labelledby="checkout-title">
+				<header class="pickup-heading">
+					<div>
+						<h1 id="checkout-title" class="motion-title font-editorial">Checkout</h1>
+						{#if currentOutlet}
+							<p class="location motion-arrive">
+								<svg
+									width="20"
+									height="20"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									aria-hidden="true"
 								>
-									<p class="text-sm font-bold">{c.label}</p>
-									{#if c.minutes}
-										<p class="mt-0.5 text-xs tabular-nums {on ? 'text-white/75' : 'text-muted'}">
-											sekitar {witaClock(now, c.minutes)} WITA
-										</p>
-									{/if}
-								</button>
-							{/each}
-						</div>
+									<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z" />
+									<circle cx="12" cy="10" r="2.5" />
+								</svg>
+								<span>Ambil di <strong>{currentOutlet.name}, {currentOutlet.city}</strong></span>
+							</p>
+						{/if}
 					</div>
+					<img src="/images/outlet-finder/kiosk-3d.webp" alt="" />
+				</header>
+				{#if checkoutAvailable}
+					<CheckoutFormFields
+						bind:name
+						bind:nameInput
+						bind:pickupTimeInput
+						bind:note
+						nameError={errors.includes('name_required')}
+						onClearNameError={() => (errors = errors.filter((code) => code !== 'name_required'))}
+						{pickupWindow}
+						{pickupAt}
+						{pickupRange}
+						{pickupError}
+						{pickupClosed}
+						{customPickup}
+						onPickupInput={handlePickupInput}
+						{noteLimit}
+						{noteTooLong}
+					/>
+				{:else}
+					<CheckoutUnavailable outletId={cart.outletId} gateReason={gate.reason} />
+				{/if}
+			</section>
 
-					<!-- CATATAN -->
-					<div class="rounded-[1.75rem] border border-ink/[0.08] bg-white p-6 sm:p-7">
-						<label for="cust-note" class="text-base font-bold text-ink">
-							Catatan <span class="font-normal text-muted">(boleh kosong)</span>
-						</label>
-						<input
-							id="cust-note"
-							bind:value={note}
-							type="text"
-							maxlength="120"
-							placeholder="Contoh: es dipisah"
-							class="form-control mt-3 min-h-12 text-base"
-						/>
-					</div>
-
-					{#if sendError}
-						<p
-							role="alert"
-							class="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs font-semibold text-rose-700"
-						>
-							{sendError}
-							{#if reviewCart}
-								<a class="ml-1 underline" href="/cart?refresh=1">Periksa keranjang</a>
-							{/if}
-						</p>
-					{/if}
-
-					<!-- VALIDATION ERRORS -->
-					{#if errors.length > 0}
-						<div
-							class="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs font-semibold text-rose-700"
-						>
-							<p class="font-bold">Periksa lagi:</p>
-							<ul class="mt-2 list-inside list-disc space-y-1">
-								{#each errors as err}
-									<li>{getErrorMessage(err)}</li>
-								{/each}
-							</ul>
-						</div>
-					{/if}
-				</div>
-
-				<!-- SUMMARY SIDEBAR -->
-				<div class="md:sticky md:top-24 md:col-span-5">
-					<div class="rounded-[1.75rem] border border-ink/[0.08] bg-white p-6 sm:p-7">
-						<h2 class="font-editorial text-xl font-extrabold text-ink">Pesananmu</h2>
-						<p class="mt-1 text-sm text-muted">
-							Ambil di outlet <strong class="text-ink">{currentOutlet?.name ?? ''}</strong>
-						</p>
-
-						<!-- ITEMS LIST -->
-						<div class="mt-4 max-h-72 divide-y divide-ink/[0.06] overflow-y-auto pr-1 text-sm">
-							{#each cart.lines as line (lineKey(line))}
-								{@const flavour = flavourFor(line.menuItemId)}
-								<div class="flex items-center justify-between gap-3 py-3">
-									<div class="flex min-w-0 items-center gap-3">
-										<div
-											class="h-12 w-12 shrink-0 overflow-hidden rounded-xl"
-											style:background={`color-mix(in srgb, ${flavour.field}, white 48%)`}
-										>
-											<ProductThumb slug={line.menuItemId} class="h-full w-full bg-transparent!" />
-										</div>
-										<div class="min-w-0">
-											<p class="truncate font-bold text-ink">{line.name}</p>
-											{#if optionSummary(line)}
-												<p class="truncate text-xs text-muted">{optionSummary(line)}</p>
-											{/if}
-											<p class="text-xs text-muted tabular-nums">
-												{line.qty} × Rp{line.price.toLocaleString('id-ID')}
-											</p>
-										</div>
-									</div>
-									<span class="shrink-0 font-bold text-ink tabular-nums">
-										Rp{(line.price * line.qty).toLocaleString('id-ID')}
-									</span>
-								</div>
-							{/each}
-						</div>
-
-						<!-- PRICE BREAKDOWN -->
-						<div class="mt-4 border-t border-ink/[0.08] pt-4">
-							<div class="flex items-baseline justify-between font-extrabold text-ink">
-								<span class="text-sm">Total</span>
-								<span class="font-editorial text-2xl text-brand tabular-nums">
-									Rp{cart.subtotal.toLocaleString('id-ID')}
-								</span>
-							</div>
-						</div>
-
-						<!-- SUBMIT BUTTON -->
-						<button
-							type="button"
-							onclick={submit}
-							disabled={isSubmitting}
-							class="tap-scale mt-6 flex min-h-13 w-full items-center justify-center gap-2 rounded-full bg-brand px-6 text-center text-sm font-bold text-white transition hover:bg-berry disabled:opacity-50 sm:text-base"
-						>
-							{#if isSubmitting}
-								<span>Memproses…</span>
-							{:else}
-								<span>Pesan & bayar pakai QRIS</span>
-							{/if}
-						</button>
-
-						<p class="mt-4 text-center text-xs leading-relaxed text-muted">
-							Dengan memesan, kamu setuju dengan
-							<a class="underline underline-offset-2 hover:text-berry" href="/terms">Syarat</a>
-							dan
-							<a class="underline underline-offset-2 hover:text-berry" href="/privacy">Privasi</a>.
-						</p>
-					</div>
-				</div>
-			</div>
-		{/if}
-	</div>
+			{#if checkoutAvailable}
+				<CheckoutSummary
+					{catalog}
+					{previewLimit}
+					bind:expanded
+					{visibleLines}
+					{sendError}
+					{reviewCart}
+					{otherErrors}
+					{isSubmitting}
+					submitDisabled={isSubmitting ||
+						noteTooLong ||
+						(!pickupWindow && customPickup && !Number.isFinite(pickupAt))}
+					onSubmit={submit}
+				/>
+			{/if}
+		</div>
+	{/if}
 </div>
-
-<style>
-	.empty-cup {
-		background: var(--color-brand);
-		mask: var(--cup) center / contain no-repeat;
-		-webkit-mask: var(--cup) center / contain no-repeat;
-		rotate: -6deg;
-	}
-	@media (forced-colors: active) {
-		.empty-cup {
-			background: CanvasText;
-		}
-	}
-</style>

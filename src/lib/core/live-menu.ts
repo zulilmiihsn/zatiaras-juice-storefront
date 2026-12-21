@@ -1,5 +1,8 @@
 // Bentuk menu hidup dari POS. Murni (tanpa I/O) agar dipakai perhitungan harga dan server sama-sama.
+import type { AddOn } from './contracts';
+
 export interface PosMenuItem {
+	addOns?: AddOn[];
 	id?: string;
 	name: string;
 	price: number;

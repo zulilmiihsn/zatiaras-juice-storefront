@@ -8,6 +8,7 @@ type Payment = {
 	state: string;
 	total: number;
 	created_at: number;
+	payment_start: number;
 	gateway_transaction_id: string | null;
 	gateway_qr_url: string | null;
 };
@@ -49,7 +50,7 @@ export function simulationEnabled(env: ServerEnv | undefined, hostname: string):
 function getPayment(db: D1Database, id: string) {
 	return db
 		.prepare(
-			`SELECT id, state, total, created_at, gateway_transaction_id, gateway_qr_url
+			`SELECT id, state, total, created_at, COALESCE(payment_started_at, created_at) AS payment_start, gateway_transaction_id, gateway_qr_url
 		 FROM orders WHERE id = ? AND payment_mode = 'GATEWAY'`
 		)
 		.bind(id)
@@ -102,7 +103,7 @@ export async function startQris(db: D1Database, config: Gateway, id: string) {
 	if (order.state === 'EXPIRED') return 'expired';
 	if (order.state !== 'PENDING_PAYMENT') return;
 	const ref = reference(order);
-	if (Date.now() >= order.created_at + AWAITING_TTL_MS) {
+	if (Date.now() >= order.payment_start + AWAITING_TTL_MS) {
 		const status = await midtrans(config, ref + '/status');
 		if (status.status_code === '404' && !order.gateway_transaction_id) {
 			await recordPayment(db, order, null, 'EXPIRED');
@@ -117,7 +118,7 @@ export async function startQris(db: D1Database, config: Gateway, id: string) {
 		return;
 	}
 	if (order.gateway_qr_url) return;
-	const created = new Date(order.created_at + 7 * 3600000)
+	const created = new Date(order.payment_start + 7 * 3600000)
 		.toISOString()
 		.slice(0, 19)
 		.replace('T', ' ');

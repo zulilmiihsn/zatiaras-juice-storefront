@@ -2,6 +2,7 @@
 // Reguler 16 oz (500 ml), Jumbo 22 oz dengan selisih harga seragam. Manis dan es
 // adalah pilihan pelanggan, bukan klaim produk.
 import type { CategorySlug } from '$lib/data/menu';
+import type { AddOn } from './contracts';
 
 export const SIZES = ['REG', 'JUMBO'] as const;
 export type Size = (typeof SIZES)[number];
@@ -36,6 +37,21 @@ export const ICE_LABEL: Record<Ice, string> = {
 	NONE: 'Tanpa es'
 };
 
+export const MAX_ADD_ONS = 10;
+export const MAX_ITEM_NOTE = 120;
+export type DrinkExtras = {
+	addOns?: AddOn[];
+	note?: string;
+};
+
+export function selectedExtras(addOns: AddOn[], note: string): DrinkExtras {
+	return { ...(addOns.length ? { addOns } : {}), ...(note.trim() ? { note: note.trim() } : {}) };
+}
+
+export function addOnTotal(addOns: readonly AddOn[] = []): number {
+	return addOns.reduce((total, option) => total + option.price, 0);
+}
+
 export interface ItemOptions {
 	size: Size;
 	sweet: Sweetness;
@@ -55,8 +71,21 @@ export function unitPrice(basePrice: number, size: Size): number {
 export function optionSummary(o: Partial<ItemOptions> | undefined): string {
 	if (!o) return '';
 	const parts: string[] = [];
-	if (o.size) parts.push(SIZE_LABEL[o.size]);
-	if (o.sweet) parts.push(`Manis: ${SWEET_LABEL[o.sweet]}`);
-	if (o.ice) parts.push(`Es: ${ICE_LABEL[o.ice]}`);
+	if (o.size && SIZE_LABEL[o.size]) parts.push(SIZE_LABEL[o.size]);
+	if (o.sweet && SWEET_LABEL[o.sweet]) parts.push(`Manis: ${SWEET_LABEL[o.sweet]}`);
+	if (o.ice && ICE_LABEL[o.ice]) parts.push(`Es: ${ICE_LABEL[o.ice]}`);
 	return parts.join(' · ');
+}
+
+/** Ringkasan singkat di struk checkout dan halaman status pesanan. */
+export function receiptOptions(item: Partial<ItemOptions>): string {
+	return [
+		item.size && SIZE_LABEL[item.size],
+		item.sweet &&
+			SWEET_LABEL[item.sweet] &&
+			(item.sweet === 'NORMAL' ? 'Manis normal' : SWEET_LABEL[item.sweet]),
+		item.ice && ICE_LABEL[item.ice] && (item.ice === 'NORMAL' ? 'Es normal' : ICE_LABEL[item.ice])
+	]
+		.filter(Boolean)
+		.join(' · ');
 }

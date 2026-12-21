@@ -14,9 +14,39 @@ try {
 	]) {
 		const page = await browser.newPage({ viewport: { width, height } });
 		const errors = [];
+		// Observe both the page and the renderer worker. Each has its own performance timeline.
+		const studioRequests = [];
+		page.on('request', (request) => {
+			if (/\/studio\.hdr(?:\.gz)?$/.test(request.url())) studioRequests.push(request.url());
+		});
+		await page.addInitScript(() => {
+			window.openingGaps = [];
+			function sample() {
+				const title = document.querySelector('#judul .ln');
+				const photo = document.querySelector('#atas .still');
+				const cup = document.querySelector('#cupfx');
+				if (title && photo?.complete && photo.naturalWidth && cup) {
+					if (!photo.clientWidth && Number(getComputedStyle(cup).opacity) === 0) {
+						window.openingGaps.push('cup');
+					}
+					if (Number(getComputedStyle(title).opacity) === 0) window.openingGaps.push('title');
+					if (document.querySelector('.zh.cup-placed')) {
+						window.openingSampled = true;
+						return;
+					}
+				}
+				requestAnimationFrame(sample);
+			}
+			requestAnimationFrame(sample);
+		});
 		page.on('pageerror', (error) => errors.push(error.message));
 		assert.equal((await page.goto(url, { waitUntil: 'domcontentloaded' })).status(), 200);
-		await page.locator('.zh.ready').waitFor();
+		await page.waitForFunction(() => window.openingSampled);
+		assert.deepEqual(
+			await page.evaluate(() => window.openingGaps),
+			[],
+			'Hero disappeared during hydration'
+		);
 		assert.ok(
 			await page.locator('.light-base').evaluate((layer) => {
 				const bounds = layer.getBoundingClientRect();
@@ -35,11 +65,11 @@ try {
 			await page.screenshot({ path: `scratch/shots/home-polish-hero-${width}.png` });
 		}
 		if (width === 1440) {
-			await page.waitForFunction(() => window.ZJ?.cup3d?.ready && window.ZJ?.splash);
-			const studioRequests = await page.evaluate(() =>
-				performance
-					.getEntriesByType('resource')
-					.filter((entry) => /\/studio\.hdr(?:\.gz)?$/.test(entry.name))
+			await page.mouse.move(720, 450);
+			await page.waitForFunction(
+				() => window.ZJ?.cup3d?.ready && window.ZJ?.splash && !window.ZJ.splash.busy,
+				null,
+				{ timeout: 60000 }
 			);
 			assert.equal(studioRequests.length, 1, 'Cup and splash must share a single HDR load');
 			await page.getByRole('button', { name: 'Jus Mangga', exact: true }).first().click();
@@ -64,6 +94,12 @@ try {
 		const question = page.locator('.qa button').first();
 		await question.click();
 		assert.equal(await question.getAttribute('aria-expanded'), 'true');
+		// An expanding answer changes the document height until the transition finishes.
+		await page.locator('.qa').evaluate(async (faq) => {
+			await Promise.allSettled(
+				faq.getAnimations({ subtree: true }).map((animation) => animation.finished)
+			);
+		});
 		await page.evaluate(() =>
 			scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })
 		);

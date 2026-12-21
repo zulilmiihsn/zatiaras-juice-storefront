@@ -1,0 +1,179 @@
+.zh .rows li.on .nt {
+	color: var(--cream);
+}
+.zh .rows .pr {
+	grid-column: 2;
+	grid-row: 1/3;
+	font: 700 22px/1 var(--text);
+	font-variant-numeric: tabular-nums;
+}
+.zh .menu .end {
+	position: relative;
+	height: 1px;
+}
+.zh .menu .end .slot {
+	left: 50%;
+	top: -62vh;
+	width: 26vh;
+	height: 52vh;
+	margin-left: -13vh;
+}
+
+/* ───────── ORDER · the action ───────── */
+.zh .order {
+	padding: var(--gap) var(--m);
+}
+.zh .order-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+	gap: clamp(40px, 6vw, 120px);
+	align-items: center;
+}
+.zh .order h2 {
+	margin: 0 0 20px;
+	font: 800 var(--s-l)/0.96 var(--display);
+	letter-spacing: -0.02em;
+}
+.zh .order .lede {
+	margin: 0 0 40px;
+	max-width: 36ch;
+}
+.zh .how {
+	list-style: none;
+	margin: 0 0 40px;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 22px;
+}
+.zh .how li {
+	display: grid;
+	grid-template-columns: 48px 1fr;
+	gap: 16px;
+	align-items: start;
+}
+.zh .how .ic {
+	width: 48px;
+	height: 48px;
+	border-radius: 50%;
+	background: var(--magenta);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+.zh .how .ic svg {
+	width: 22px;
+	height: 22px;
+}
+.zh .how h3 {
+	margin: 2px 0 4px;
+	font: 700 20px/1.25 var(--text);
+}
+.zh .how p {
+	margin: 0;
+	font-size: 17px;
+}
+.zh .order .small {
+	margin: 24px 0 0;
+	font-size: 16px;
+	color: var(--muted);
+}
+
+/* the product itself, drawn as the real web-order screen */
+.zh .phone {
+	justify-self: center;
+	width: min(380px, 100%);
+	aspect-ratio: 9/18.5;
+	background: var(--ink);
+	border-radius: 46px;
+	padding: 12px;
+	position: relative;
+}
+.zh .screen {
+	width: 100%;
+	height: 100%;
+	background: var(--cream);
+	border-radius: 36px;
+	overflow: hidden;
+	display: flex;
+	flex-direction: column;
+	font-size: 15px;
+}
+.zh .screen .bar {
+	padding: 22px 20px 14px;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+}
+.zh .screen .bar b {
+	font-size: 16px;
+}
+.zh .screen .bar span {
+	font-size: 13px;
+	font-weight: 700;
+	color: var(--ink);
+	background: var(--color-brand-soft);
+	padding: 5px 10px;
+	border-radius: 999px;
+}
+.zh .screen .shot {
+	height: 34%;
+	background: #eff0da;
+	position: relative;
+	margin: 0 14px;
+	border-radius: 20px;
+	overflow: hidden;
+}
+.zh .screen .shot img {
+	position: absolute;
+	left: 50%;
+	bottom: -6%;
+	height: 112%;
+	width: auto;
+	transform: translateX(-50%);
+}
+.zh .screen .bd {
+	padding: 14px 20px;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	flex: 1;
+}
+.zh .screen h4 {
+	margin: 0;
+	font: 700 22px/1.1 var(--display);
+}
+.zh .screen .lbl {
+	font-size: 13px;
+	font-weight: 700;
+	margin-bottom: 6px;
+}
+.zh .chips {
+	display: flex;
+	gap: 6px;
+	flex-wrap: wrap;
+}
+.zh .chip {
+	font-size: 13px;
+	font-weight: 700;
+	padding: 8px 12px;
+	border-radius: 999px;
+	background: #fff;
+	box-shadow: inset 0 0 0 1px rgba(36, 26, 32, 0.16);
+}
+.zh .chip.on {
+	background: var(--ink);
+	color: #fff;
+	box-shadow: none;
+}
+.zh .screen .pay {
+	margin: auto 14px 16px;
+	background: var(--magenta);
+	color: #fff;
+	border-radius: 999px;
+	padding: 14px 20px;
+	display: flex;
+	justify-content: space-between;
+	font-weight: 700;
+	font-size: 16px;
+}

@@ -1,0 +1,89 @@
+@media (hover: hover) {
+	.group-ticket-aside .save:enabled:hover {
+		background: var(--color-brand-hover);
+		color: white;
+	}
+}
+@media (prefers-reduced-motion: no-preference) {
+	.group-ticket-aside .cup-count .motion-pop {
+		display: inline-block;
+	}
+	.group-ticket-aside .summary-line {
+		animation: group-line-slip 300ms var(--ease);
+	}
+	.group-ticket-aside .schedule label {
+		transition: color 180ms var(--ease);
+	}
+	.group-ticket-aside .save {
+		transition:
+			scale 0.25s var(--ease),
+			background-color 0.24s ease,
+			color 0.24s ease;
+	}
+}
+@keyframes group-line-slip {
+	from {
+		transform: translateX(7px);
+	}
+}
+@media (min-width: 821px) and (min-height: 41rem) {
+	/* Only the drinks list may shrink. Keep the fields and actions at their natural height. */
+	.group-ticket-aside .ticket-checkout {
+		max-block-size: calc(100dvh - 6.5rem);
+	}
+	.group-ticket-aside .form-heading,
+	.group-ticket-aside .ticket-empty,
+	.group-ticket-aside .customer {
+		flex: none;
+	}
+	.group-ticket-aside:has(.error) .ticket-checkout {
+		max-block-size: none;
+	}
+	.group-ticket-aside:has(.error) .summary:not(.expanded) {
+		max-block-size: clamp(3.6rem, 100dvh - 43rem, 12rem);
+	}
+}
+@media (min-width: 821px) and (max-height: 47rem) {
+	.group-ticket-aside {
+		--inset: 1rem;
+	}
+	.group-ticket-aside form label {
+		margin: 0.5rem 0 0.2rem;
+	}
+	.group-ticket-aside form input {
+		padding-block: 0.5rem;
+	}
+	.group-ticket-aside form .total {
+		padding-bottom: 0.6rem;
+		margin-bottom: 0.6rem;
+	}
+}
+@media (min-width: 821px) and (height < 41rem) {
+	.group-ticket-aside {
+		position: static;
+	}
+	.group-ticket-aside .summary:not(.expanded) {
+		max-block-size: 9rem;
+	}
+}
+@media (max-width: 820px) {
+	.group-ticket-aside {
+		position: static;
+		scroll-margin-top: 0;
+		margin: 1.75rem auto 0;
+		max-width: 32rem;
+	}
+	.group-ticket-aside .summary:not(.expanded) {
+		max-block-size: min(28svh, 14rem);
+	}
+}
+@media (max-width: 639px) {
+	.group-ticket-aside .form-heading h2 {
+		font-size: 1.55rem;
+	}
+}
+@media (max-width: 365px) {
+	.group-ticket-aside .schedule {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}

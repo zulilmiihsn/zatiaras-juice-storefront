@@ -1,0 +1,99 @@
+.tracking .drink-scene,
+.tracking .fruit-clock {
+	position: relative;
+	height: 100%;
+	aspect-ratio: 1;
+	margin-inline: auto;
+}
+.tracking .drink-scene::before {
+	content: '';
+	position: absolute;
+	inset: 9% 3% 2%;
+	border-radius: 55% 45% 58% 42% / 57% 52% 48% 43%;
+	rotate: -12deg;
+	background: radial-gradient(
+		ellipse at 32% 20%,
+		color-mix(in srgb, var(--flavour) 44%, white),
+		var(--flavour)
+	);
+}
+.tracking .drink-scene .thumb {
+	rotate: -8deg;
+	filter: drop-shadow(0 10px 8px #381a1126);
+}
+.tracking .preparing .queue {
+	font-size: min(5rem, 21cqi);
+	color: var(--color-ink);
+	margin: 0 0 1rem;
+}
+.tracking .waiting {
+	display: flex;
+	align-items: center;
+	gap: 0.85rem;
+	background: #fff3d5;
+	padding: 0.9rem 1rem;
+	font-size: 0.925rem;
+	line-height: 1.45;
+	border-radius: 1.1rem;
+}
+.tracking .activity {
+	display: flex;
+	gap: 4px;
+}
+.tracking .activity i {
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: var(--color-brand);
+}
+.tracking .ready .status-summary {
+	background: var(--color-brand-wash);
+	color: var(--color-ink);
+	border-radius: 1.65rem;
+	box-shadow: none;
+}
+.tracking .ready .location {
+	color: inherit;
+	border-color: var(--color-brand-line);
+	border-bottom-style: dashed;
+}
+.tracking .ready .location > svg,
+.tracking .ready .directions {
+	color: inherit;
+}
+.tracking .ready .status-body {
+	text-align: center;
+	padding-block: 1.35rem;
+}
+.tracking .ready .queue-caption {
+	font-size: 1rem;
+	font-weight: 650;
+}
+.tracking .ready .queue {
+	color: var(--color-brand);
+	font-size: min(8.5rem, 32cqi, calc(127cqi / var(--length)));
+	line-height: 1;
+	margin: 0.3rem 0;
+}
+.tracking .pickup-name {
+	font-weight: 800;
+	font-size: clamp(1.6rem, 5vw, 2.4rem);
+	line-height: 1.14;
+	overflow-wrap: anywhere;
+}
+.tracking .pickup-pass .primary {
+	margin-top: 1.15rem;
+	padding-inline: 0.6rem;
+}
+.tracking .ready .directions {
+	margin-top: 0.4rem;
+}
+.tracking .ready .status-body:has(.directions) {
+	padding-bottom: 0.55rem;
+}
+.tracking .ready .status-summary :focus-visible {
+	outline-color: var(--color-ink);
+}
+.tracking .ready .details {
+	border-top: 0;
+}

@@ -73,25 +73,17 @@ Surface Fruit Cream, aksen Heritage Magenta. Hormat reduced-motion. -->
 	>
 		<button
 			type="button"
-			class="absolute inset-0 bg-ink/40 motion-reduce:transition-none"
+			class="nav-veil absolute inset-0 bg-ink/40 motion-reduce:transition-none"
 			aria-label="Tutup menu"
 			onclick={onclose}
 			tabindex="-1"
 		></button>
 		<div
 			bind:this={panel}
-			class="absolute top-0 right-0 bottom-0 flex w-[min(88vw,24rem)] max-w-full flex-col bg-cream pb-[env(safe-area-inset-bottom)] shadow-2xl motion-reduce:transition-none"
+			class="nav-sheet absolute top-0 right-0 bottom-0 flex w-[min(88vw,24rem)] max-w-full flex-col bg-cream pb-[env(safe-area-inset-bottom)] shadow-2xl motion-reduce:transition-none"
 		>
 			<div class="flex items-center justify-between border-b border-black/10 px-5 py-4">
 				<img src={lockup} alt="Zatiaras Juice" class="h-8 w-auto" />
-				<button
-					type="button"
-					onclick={onclose}
-					aria-label="Tutup menu navigasi"
-					class="flex h-11 w-11 items-center justify-center rounded-full border border-black/10 bg-white font-bold"
-				>
-					✕
-				</button>
 			</div>
 			<nav class="flex-1 overflow-y-auto px-5 py-4" aria-label="Menu utama mobile">
 				<ul class="space-y-1">
@@ -159,3 +151,48 @@ Surface Fruit Cream, aksen Heritage Magenta. Hormat reduced-motion. -->
 		</div>
 	</div>
 {/if}
+
+<style>
+	@media (prefers-reduced-motion: no-preference) {
+		.nav-sheet {
+			animation: slide-menu 0.36s cubic-bezier(0.16, 0.87, 0.27, 1);
+		}
+		.nav-veil {
+			animation: fade-veil 0.3s ease-out;
+		}
+		nav li {
+			animation: menu-item 0.33s cubic-bezier(0.2, 0.85, 0.25, 1) backwards;
+		}
+		nav li:nth-child(2) {
+			animation-delay: 50ms;
+		}
+		nav li:nth-child(3) {
+			animation-delay: 95ms;
+		}
+		nav ul + p + ul li {
+			animation-delay: 125ms;
+		}
+		nav ul + p + ul li + li {
+			animation-delay: 160ms;
+		}
+		nav li:focus-within {
+			animation: none;
+		}
+	}
+	@keyframes slide-menu {
+		from {
+			translate: 100% 0;
+		}
+	}
+	@keyframes fade-veil {
+		from {
+			opacity: 0;
+		}
+	}
+	@keyframes menu-item {
+		from {
+			translate: 1rem 0;
+			opacity: 0.4;
+		}
+	}
+</style>

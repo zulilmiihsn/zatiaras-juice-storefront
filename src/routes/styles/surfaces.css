@@ -1,0 +1,139 @@
+/* Tactile micro-interactions & shared storefront surfaces */
+.tap-scale {
+	transition:
+		transform 160ms ease-out,
+		background-color 180ms ease,
+		border-color 180ms ease,
+		box-shadow 180ms ease,
+		color 180ms ease;
+}
+
+.tap-scale:active {
+	transform: scale(0.99);
+}
+
+.page-surface {
+	background-color: var(--color-cream);
+}
+
+.surface-card {
+	border: 1px solid color-mix(in srgb, var(--color-ink) 9%, transparent);
+	border-radius: 1.25rem;
+	background: var(--color-surface);
+	box-shadow: 0 1px 2px rgb(36 26 32 / 4%);
+}
+
+.section-space {
+	padding-block: clamp(2.5rem, 5vw, 4.5rem);
+}
+
+.content-measure {
+	width: min(100%, 42rem);
+}
+
+.page-heading {
+	font-family: var(--font-display);
+	font-size: clamp(1.875rem, 4.4vw, 3.25rem);
+	font-weight: 800;
+	line-height: 1.05;
+	letter-spacing: -0.025em;
+}
+
+.form-control {
+	width: 100%;
+	min-height: 2.75rem;
+	border: 1px solid var(--color-line);
+	border-radius: 0.875rem;
+	background-color: var(--color-surface);
+	padding: 0.65rem 0.875rem;
+	color: var(--color-ink);
+	transition:
+		border-color 160ms ease,
+		box-shadow 160ms ease;
+}
+
+.form-control:hover {
+	border-color: color-mix(in srgb, var(--color-ink) 25%, var(--color-line));
+}
+
+.form-control:focus-visible {
+	border-color: var(--color-brand);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand) 16%, transparent);
+	outline: none;
+}
+
+.form-control:disabled {
+	background-color: #f4f1ed;
+	color: #777078;
+	cursor: not-allowed;
+}
+
+/* Brand Graphic Devices */
+.cup-lip-bar {
+	height: 4px;
+	border-radius: 9999px;
+	background-color: var(--color-brand);
+}
+
+.cup-lip-bar-soft {
+	height: 3px;
+	border-radius: 9999px;
+	background-color: var(--color-brand-soft);
+}
+
+.z-crop {
+	clip-path: polygon(0 0, 100% 0, 88% 100%, 0% 100%);
+}
+
+.glass-surface {
+	background: rgba(255, 255, 255, 0.88);
+	backdrop-filter: blur(12px);
+	-webkit-backdrop-filter: blur(12px);
+}
+
+/*
+Judul halaman alur pesan: huruf Zatiaras Display magenta dengan bingkai krem dan bayangan pink
+keras, keluarga yang sama dengan JUS ALPUKAT di hero dan "Laris" di beranda (tanpa kilau).
+*/
+.title-sticker {
+	color: var(--color-brand);
+	-webkit-text-stroke: 0.06em #fffdf9;
+	paint-order: stroke fill;
+	filter: drop-shadow(0.03em 0.05em 0 #c12f80);
+}
+@media (forced-colors: active) {
+	.title-sticker {
+		color: CanvasText;
+		-webkit-text-stroke: 0;
+		filter: none;
+	}
+}
+
+/* Syarat & Privasi: judul bagian bernomor dengan stiker magenta. */
+.legal-list {
+	counter-reset: legal;
+}
+.legal-title {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.75rem;
+	line-height: 1.05;
+}
+.legal-title::before {
+	counter-increment: legal;
+	content: counter(legal);
+	flex-shrink: 0;
+	display: inline-flex;
+	width: 2.25rem;
+	height: 2.25rem;
+	align-items: center;
+	justify-content: center;
+	margin-top: -0.2rem;
+	border-radius: 0.75rem;
+	background: var(--color-brand);
+	color: #fff;
+	font-family: var(--font-sans);
+	font-size: 1.1875rem;
+	font-weight: 800;
+	rotate: -6deg;
+}

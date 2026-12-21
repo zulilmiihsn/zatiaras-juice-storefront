@@ -33,8 +33,20 @@ export function pickupText(choice: PickupChoice, now: Date): string {
 		: `${choice.label} (sekitar ${witaClock(now, choice.minutes)} WITA)`;
 }
 
+// POS stores pickup time and both notes in the first line's 160-character field.
+export function orderNoteLimit(pickup: string, firstItemNote?: string): number {
+	const separator = ' · ';
+	const reserved = [firstItemNote?.trim(), pickup].filter(Boolean).join(separator);
+	return Math.max(0, Math.min(120, 160 - reserved.length - separator.length));
+}
+
 export function rupiah(n: number): string {
-	return 'Rp' + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+	return (
+		'Rp' +
+		Math.round(n)
+			.toString()
+			.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+	);
 }
 
 // '0812-3456' -> '62812...'; '+62812...' -> '62812...'. Hanya digit.
@@ -42,6 +54,17 @@ export function normalizeWaNumber(raw: string): string {
 	let d = raw.replace(/\D/g, '');
 	if (d.startsWith('0')) d = '62' + d.slice(1);
 	return d;
+}
+
+export function groupWhatsapp(raw: unknown): string {
+	if (
+		typeof raw !== 'string' ||
+		raw.length > 32 ||
+		!/^(\+?62|0)?8\d{7,12}$/.test(raw.replace(/[\s()-]/g, ''))
+	)
+		return '';
+	const number = normalizeWaNumber(raw);
+	return number.startsWith('8') ? '62' + number : number;
 }
 
 // Nomor tujuan pesanan: telepon outlet bila ada, jika tidak nomor resmi yang sudah dikonfigurasi.
@@ -68,6 +91,8 @@ function itemLine(i: Order['items'][number], n: number): string {
 	const opts: string[] = [];
 	if (i.sweet) opts.push(`Manis: ${SWEET_LABEL[i.sweet]}`);
 	if (i.ice) opts.push(`Es: ${ICE_LABEL[i.ice]}`);
+	if (i.addOns?.length) opts.push('Tambahan: ' + i.addOns.map((extra) => extra.name).join(', '));
+	if (i.note) opts.push('Catatan: ' + i.note);
 	return opts.length ? `${head}\n   ${opts.join(', ')}` : head;
 }
 

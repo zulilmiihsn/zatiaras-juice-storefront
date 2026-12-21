@@ -1,39 +1,88 @@
 <script lang="ts">
-	import PageHead from '$lib/components/PageHead.svelte';
-	import OutletCard from '$lib/components/OutletCard.svelte';
+	import { onMount } from 'svelte';
+	import { page } from '$app/state';
+	import ArrowIcon from '$lib/components/ArrowIcon.svelte';
+	import OutletMap from '$lib/components/OutletMap.svelte';
 	import { canonical, breadcrumbJsonLd, jsonLdTag } from '$lib/seo';
-	import { CITIES, OUTLETS, getCity } from '$lib/core/outlets';
-	import { nearestCityFromCoords } from '$lib/location/suggest';
+	import { CITIES, OUTLETS, getCity, getOutletsByCity, outletPath } from '$lib/core/outlets';
+	import {
+		nearestCityFromCoords,
+		readRememberedOutlet,
+		suggestFromCf
+	} from '$lib/location/suggest';
 	import { track } from '$lib/analytics/events';
+	import OutletAccordionItem from './OutletAccordionItem.svelte';
+	import './locations-base.css';
+	import './locations-items.css';
+	import './locations-motion.css';
 
 	const title = 'Lokasi Outlet Zatiaras Juice | Samarinda · Berau · Balikpapan';
 	const desc =
-		'Empat outlet resmi Zatiaras Juice: Juanda + Wahid Hasyim 1 (Samarinda), Merah Delima (Berau), Kutilang (Balikpapan). Pesan online pickup mandiri.';
+		'Cari alamat, jam buka, dan rute ke outlet Zatiaras Juice di Samarinda, Berau, dan Balikpapan.';
 
-	let geoState = $state<'idle' | 'asking' | 'done' | 'denied'>('idle');
-	let geoCityId = $state<string | null>(null);
+	let mounted = $state(false);
+	let cityId = $state<string>(CITIES[0].id);
+	let selectedId = $state('');
+	let geoState = $state<'idle' | 'asking' | 'done' | 'denied' | 'outside'>('idle');
+	let locationRequest = 0;
+	const outlets = $derived(getOutletsByCity(cityId));
+	const city = $derived(getCity(cityId));
+	const selected = $derived(outlets.find((o) => o.id === selectedId) ?? outlets[0]);
+	const mapPadding = { top: 86, bottom: 20, left: 24, right: 54 };
+
+	onMount(() => {
+		const { outlet } = readRememberedOutlet();
+		const suggestion = suggestFromCf({
+			city: page.data.cfCity ?? undefined,
+			region: page.data.cfRegion ?? undefined
+		});
+		cityId = outlet?.cityId ?? suggestion?.city?.id ?? cityId;
+		selectedId = outlet?.id ?? '';
+		mounted = true;
+		return () => {
+			locationRequest++;
+		};
+	});
+
+	// Browsing the map never changes the cart's pickup outlet.
+	function chooseCity(id: string) {
+		locationRequest++;
+		geoState = 'idle';
+		if (cityId === id) return;
+		cityId = id;
+		selectedId = '';
+	}
+	function chooseOutlet(id: string) {
+		locationRequest++;
+		geoState = 'idle';
+		selectedId = id;
+	}
 
 	function useMyLocation(): void {
-		if (!('geolocation' in navigator)) {
+		if (!navigator.geolocation) {
 			geoState = 'denied';
 			return;
 		}
 		track('browser_location_requested', {});
+		const request = ++locationRequest;
 		geoState = 'asking';
 		navigator.geolocation.getCurrentPosition(
 			(pos) => {
 				track('browser_location_granted', {});
+				// A later manual selection wins over an outstanding GPS request.
+				if (request !== locationRequest) return;
 				const found = nearestCityFromCoords(pos.coords.latitude, pos.coords.longitude);
-				geoCityId = found?.id ?? null;
-				geoState = 'done';
+				if (found) chooseCity(found.id);
+				geoState = found ? 'done' : 'outside';
 			},
 			() => {
 				track('browser_location_denied', {});
-				geoState = 'denied';
+				if (request === locationRequest) geoState = 'denied';
 			},
 			{ timeout: 10000, maximumAge: 300000 }
 		);
 	}
+
 	const ldCrumb = jsonLdTag(
 		breadcrumbJsonLd([
 			{ name: 'Home', url: canonical('/') },
@@ -49,87 +98,126 @@
 	{@html ldCrumb}
 </svelte:head>
 
-<div class="bg-cream pt-4 pb-12 sm:pt-6 sm:pb-16">
-	<div class="mx-auto max-w-5xl px-4 sm:px-6">
-		<PageHead
-			title="Temukan Zatiaras"
-			intro="Empat outlet di tiga kota. Pilih yang paling dekat, pesan, lalu ambil di sana."
-			tint="avocado"
-			cups={['avocado-chocolate', 'mango']}
+<div class="locations zj-locations page-wash outlet-wash mx-auto max-w-6xl px-4 sm:px-6">
+	<div class="finder">
+		<header class="locator-head">
+			<h1 class="motion-heading font-editorial font-extrabold">
+				<span>Temukan</span>
+				<span class="text-brand">Zatiaras</span>
+			</h1>
+			<div class="locator-scene" aria-hidden="true">
+				<img src="/images/outlet-finder/kiosk-3d.webp" alt="" />
+			</div>
+		</header>
+		<div
+			class="cities motion-arrive"
+			style:--enter-delay="100ms"
+			role="group"
+			aria-label="Pilih kota"
+			style:--count={CITIES.length}
+			style:--index={CITIES.findIndex((c) => c.id === cityId)}
 		>
-			<div class="flex flex-col items-center gap-2">
+			{#each CITIES as c (c.id)}
 				<button
+					type="button"
+					aria-pressed={c.id === cityId}
+					class="tap-scale"
+					onclick={() => chooseCity(c.id)}>{c.name}</button
+				>
+			{/each}
+		</div>
+
+		<div class="directory">
+			<p
+				role="status"
+				class:sr-only={geoState === 'idle' || geoState === 'asking' || geoState === 'done'}
+			>
+				{#if geoState === 'denied'}
+					Lokasi tidak terbaca. Pilih kota di atas.
+				{:else if geoState === 'outside'}
+					Belum ada outlet di sekitar sini. Pilih kota di atas.
+				{:else if geoState === 'done'}
+					Kota terdekat: {city?.name}
+				{/if}
+			</p>
+			{#key cityId}
+				<div class="outlets">
+					{#each outlets as outlet, index (outlet.id)}
+						<OutletAccordionItem
+							{outlet}
+							{index}
+							active={outlet.id === selected?.id}
+							singleOutlet={outlets.length === 1}
+							onchoose={() => chooseOutlet(outlet.id)}
+						/>
+					{/each}
+				</div>
+			{/key}
+			<a class="city-link tap-scale" href={'/' + cityId}
+				>Tentang {city?.name} <ArrowIcon class="size-3.5" /></a
+			>
+		</div>
+
+		<figure
+			class="map motion-arrive"
+			style:--enter-delay="55ms"
+			aria-label={'Peta outlet di ' + city?.name}
+		>
+			{#if mounted && city && selected}
+				<OutletMap
+					{cityId}
+					cityName={city.name}
+					{outlets}
+					selectedOutletId={selected.id}
+					onselect={chooseOutlet}
+					cameraPadding={mapPadding}
+				/>
+				<button
+					class="locate tap-scale"
 					type="button"
 					onclick={useMyLocation}
 					disabled={geoState === 'asking'}
-					class="tap-scale inline-flex min-h-12 items-center gap-2 rounded-full bg-ink px-6 text-sm font-bold text-white hover:bg-brand disabled:opacity-60"
 				>
-					{geoState === 'asking' ? 'Mencari lokasimu…' : 'Cari outlet terdekat'}
-				</button>
-				{#if geoState === 'done'}
-					<p class="text-sm text-ink" role="status">
-						{#if geoCityId && getCity(geoCityId)}
-							Kota terdekat: <a href="/{geoCityId}" class="font-bold text-brand hover:underline"
-								>{getCity(geoCityId)?.name}</a
-							>. Pilih outletnya di bawah.
-						{:else}
-							Belum ada outlet di dekatmu. Pilih outlet di bawah.
-						{/if}
-					</p>
-				{:else if geoState === 'denied'}
-					<p class="text-sm text-ink" role="status">
-						Lokasimu tidak bisa dibaca. Pilih outlet di bawah saja.
-					</p>
-				{/if}
-			</div>
-		</PageHead>
-	</div>
-	<div class="mx-auto mt-10 max-w-5xl px-4 sm:mt-12 sm:px-6">
-		{#each CITIES as c, ci (c.id)}
-			<section aria-labelledby="kota-{c.id}" class={ci === 0 ? '' : 'mt-12'}>
-				<div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
-					<h2 id="kota-{c.id}" class="font-display text-3xl font-extrabold text-ink sm:text-4xl">
-						{c.name}
-					</h2>
-					<a
-						href="/{c.id}"
-						class="inline-flex min-h-11 items-center text-sm font-bold text-brand-dark hover:text-brand"
+					<svg
+						width="17"
+						height="17"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						aria-hidden="true"
 					>
-						Semua tentang {c.name} →
-					</a>
-				</div>
-				<div class="mt-4 grid gap-4 sm:gap-5 md:grid-cols-2">
-					{#each OUTLETS.filter((o) => o.cityId === c.id) as o (o.id)}
-						<OutletCard outlet={o} source="locations" />
-					{/each}
-				</div>
-			</section>
-		{/each}
-
-		<a
-			href="/group"
-			class="group-cta tap-scale relative mt-14 flex flex-col items-center gap-2 overflow-hidden rounded-[2.5rem] bg-brand px-6 pt-8 pb-40 text-center text-white sm:items-start sm:px-10 sm:py-10 sm:pr-72 sm:text-left"
-		>
-			<span class="font-display text-3xl leading-none font-extrabold sm:text-4xl"
-				>Pesan rame-rame?</span
-			>
-			<span class="max-w-sm text-base text-white/90"
-				>Buat acara atau kantor, outlet bantu siapkan pesanan dalam jumlah banyak.</span
-			>
-			<span
-				class="mt-3 inline-flex min-h-12 items-center rounded-full bg-cream px-6 text-base font-extrabold text-brand-dark"
-				>Mulai pesan →</span
-			>
-			<img
-				src="/images/assortment/avocado-480.webp"
-				alt=""
-				class="pointer-events-none absolute -bottom-6 left-1/2 h-40 w-auto -translate-x-[95%] -rotate-6 drop-shadow-xl sm:right-36 sm:left-auto sm:h-52 sm:translate-x-0"
-			/>
-			<img
-				src="/images/assortment/mango-480.webp"
-				alt=""
-				class="pointer-events-none absolute -bottom-6 left-1/2 h-40 w-auto -translate-x-[5%] rotate-6 drop-shadow-xl sm:right-4 sm:left-auto sm:h-52 sm:translate-x-0"
-			/>
-		</a>
+						<circle cx="12" cy="12" r="8" /><circle
+							cx="12"
+							cy="12"
+							r="3"
+							fill="currentColor"
+							stroke="none"
+						/><path d="M12 1v3M12 20v3M1 12h3m16 0h3" />
+					</svg>
+					{geoState === 'asking' ? 'Mencari…' : 'Gunakan lokasi saya'}
+				</button>
+			{/if}
+		</figure>
 	</div>
+	<noscript>
+		<ul class="mt-6 divide-y divide-line">
+			{#each OUTLETS as outlet (outlet.id)}
+				<li>
+					<a class="block py-4 font-bold" href={outletPath(outlet)}>{outlet.city} · {outlet.name}</a
+					>
+				</li>
+			{/each}
+		</ul>
+	</noscript>
+
+	<a class="group-cta tap-scale" data-group-banner href="/group">
+		<span class="font-editorial font-bold"
+			>Pesan<br class="group-break" /> <span class="whitespace-nowrap">rame-rame?</span></span
+		>
+		<img src="/home/img/cup-mangga.webp" alt="" loading="lazy" />
+		<img src="/home/img/cup-stroberi.webp" alt="" loading="lazy" />
+		<ArrowIcon class="banner-arrow ml-auto size-6" />
+	</a>
 </div>

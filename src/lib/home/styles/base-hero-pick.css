@@ -1,0 +1,224 @@
+.zh .btn-cream:hover {
+	background: #fff;
+}
+.zh .btn .arr {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 30px;
+	height: 30px;
+	border-radius: 999px;
+	background: rgba(255, 255, 255, 0.18);
+	flex-shrink: 0;
+	transition:
+		transform 0.35s var(--ease),
+		background-color 0.25s,
+		color 0.25s;
+}
+.zh .btn .arr-svg {
+	width: 17px;
+	height: 17px;
+	display: block;
+}
+.zh .btn:hover .arr {
+	transform: translateX(3px);
+	background: rgba(255, 255, 255, 0.28);
+}
+.zh .phone .pay-arr {
+	width: 15px;
+	height: 15px;
+	display: block;
+	flex-shrink: 0;
+}
+.zh .link {
+	font-weight: 700;
+	text-decoration: none;
+	border-bottom: 2px solid currentColor;
+	padding-bottom: 2px;
+	transition: color 0.25s;
+}
+
+/* ───────── HERO · the promise ───────── */
+.zh .hero {
+	background: var(--magenta);
+	height: 100svh;
+	min-height: 660px;
+	overflow: hidden;
+}
+
+.zh .hero-copy {
+	position: absolute;
+	z-index: 3;
+	left: max(var(--m), calc((100% - var(--measure)) / 2));
+	top: 50%;
+	transform: translateY(-50%);
+	width: min(60%, 700px);
+	display: flex;
+	flex-direction: column;
+	gap: clamp(16px, 3vh, 28px);
+}
+/* the slogan, set flat in the brand face: one colour, no effects */
+.zh .hero h1 {
+	margin: 0;
+	font: 800 clamp(72px, min(10vw, 19svh), 144px)/0.9 var(--display);
+	letter-spacing: -0.03em;
+	color: var(--cream);
+}
+.zh .hero h1 .a,
+.zh .hero h1 .b {
+	display: block;
+	will-change: transform;
+}
+.zh .hero h1 .b {
+	margin-left: 0.42em;
+}
+/* Z-Crop: the symbol, cropped huge, one tone under the magenta */
+.zh .zcrop {
+	position: absolute;
+	z-index: 1;
+	right: -9vw;
+	top: -16%;
+	height: 150%;
+	width: auto;
+	fill: var(--berry);
+	opacity: 0.2;
+	pointer-events: none;
+}
+/* Z-Flow: the hero pours into the page */
+.zh .flow {
+	position: absolute;
+	z-index: 1;
+	left: 0;
+	right: 0;
+	bottom: -1px;
+	width: 100%;
+	height: clamp(60px, 10vw, 140px);
+	fill: var(--cream);
+	pointer-events: none;
+}
+.zh .hero .sub {
+	margin: 0;
+	font-size: 20px;
+	line-height: 1.5;
+	font-weight: 700;
+	color: #fff;
+	max-width: 36ch;
+}
+.zh .hero .acts {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	flex-wrap: wrap;
+}
+.zh .hero .acts .btn {
+	min-height: 52px;
+	border-radius: 999px;
+	padding: 0 20px;
+	font-size: 16px;
+}
+.zh .hero .acts .btn:has(.arr) {
+	padding: 0 10px 0 20px;
+	gap: 10px;
+}
+.zh .hero .acts .btn .arr {
+	width: 28px;
+	height: 28px;
+}
+.zh .hero .acts .btn .arr-svg {
+	width: 16px;
+	height: 16px;
+}
+.zh .hero .acts .link {
+	color: var(--ink);
+	font-size: 17px;
+}
+.zh .hero .slot {
+	left: 71%;
+	width: 54vh;
+	margin-left: -27vh;
+	height: 104vh;
+	bottom: -24vh;
+}
+.zh .hero .tag {
+	position: absolute;
+	z-index: 3;
+	right: var(--m);
+	bottom: clamp(84px, 11vw, 168px);
+	color: var(--ink);
+	font-size: 16px;
+	font-weight: 600;
+	text-align: right;
+}
+.zh .hero .tag b {
+	display: block;
+	font: 800 var(--s-m)/1.1 var(--text);
+	color: var(--cream);
+}
+
+/* ───────── PICK · the live thing ───────── */
+.zh .pick {
+	padding: var(--gap) var(--m);
+}
+.zh .pick-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) minmax(0, 3fr);
+	align-items: center;
+	gap: var(--content-gap);
+}
+.zh .pick h2 {
+	margin: 0 0 12px;
+	font: 800 var(--s-l)/0.96 var(--display);
+	letter-spacing: -0.02em;
+}
+.zh .pick .lede {
+	margin: 0 0 32px;
+	max-width: 32ch;
+}
+.zh .fruits {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 2px;
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+.zh .fruit {
+	background: none;
+	border: 0;
+	padding: 6px 0;
+	cursor: pointer;
+	font: 700 clamp(28px, 2.7vw, 42px)/1.12 var(--text);
+	color: var(--muted);
+	display: inline-flex;
+	align-items: center;
+	gap: 14px;
+	transition:
+		color 0.25s,
+		transform 0.35s var(--ease);
+}
+.zh .fruit:hover {
+	color: var(--ink);
+	transform: translateX(6px);
+}
+.zh .fruit[aria-pressed='true'] {
+	color: var(--ink);
+}
+.zh .fruit .dot {
+	width: 0.36em;
+	height: 0.36em;
+	border-radius: 50%;
+	background: var(--magenta);
+	transform: scale(0);
+	transition: transform 0.35s var(--ease);
+}
+.zh .fruit[aria-pressed='true'] .dot {
+	transform: scale(1);
+}
+.zh .stage {
+	position: relative;
+	aspect-ratio: 1;
+	width: 100%;
+	max-height: 72vh;
+	justify-self: center;
+}

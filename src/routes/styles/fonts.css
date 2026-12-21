@@ -1,0 +1,21 @@
+/* Zatiaras Display V2.4 resmi — satu sumber huruf display di seluruh situs. */
+@font-face {
+	font-family: 'ZJ Display';
+	src: url('/home/fonts/ZatiarasDisplay-SemiBold-V2.4.woff2') format('woff2');
+	font-weight: 600;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'ZJ Display';
+	src: url('/home/fonts/ZatiarasDisplay-Bold-V2.4.woff2') format('woff2');
+	font-weight: 700;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'ZJ Display';
+	src: url('/home/fonts/ZatiarasDisplay-ExtraBold-V2.4.woff2') format('woff2');
+	font-weight: 800;
+	font-display: swap;
+}

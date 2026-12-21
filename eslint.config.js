@@ -14,8 +14,13 @@ export default defineConfig(
 	// Mirrors .prettierignore so `pnpm lint` only gates application code.
 	{
 		ignores: [
+			'.claude/**',
 			'.opencode/**',
+			'.superpowers/**',
+			'.taste-skill/**',
+			'docs/superpowers/**',
 			'scratch/**',
+			'scripts/**',
 			'worker-configuration.d.ts',
 			'ZATIARAS_WEB_V1_SOURCE_OF_TRUTH_2026-09-15/**'
 		]
@@ -44,8 +49,6 @@ export default defineConfig(
 		}
 	},
 	{
-		// Override or add rule settings here, such as:
-		// 'svelte/button-has-type': 'error'
 		rules: {
 			// All {@html} usages are locally-generated JSON-LD structured data
 			// (Organization / JuiceBar / Product / BreadcrumbList). No user input
@@ -55,13 +58,10 @@ export default defineConfig(
 			// resolve() would add noise without benefit; revisit if a base path
 			// is ever introduced (see svelte.config / kit.paths).
 			'svelte/no-navigation-without-resolve': 'off',
-			// `{' '}` word-spacing inside the kerned-type snippet pattern.
+			// `{' '}` word-spacing inside inline text markup.
 			'svelte/no-useless-mustaches': 'off',
-			// Unkeyed {#each} is valid Svelte and every list here is static or
-			// append-only with stateless rows (menu grids, outlet lists, order
-			// rows rendered as links). Revisit if a reorderable/stateful list
-			// with per-row component state is introduced.
-			'svelte/require-each-key': 'off'
+			'svelte/button-has-type': 'error',
+			'svelte/require-each-key': 'error'
 		}
 	}
 );

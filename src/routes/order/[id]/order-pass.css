@@ -1,0 +1,192 @@
+.tracking .pass-dialog {
+	margin: auto;
+	width: min(100% - 2rem, 29rem);
+	max-width: none;
+	max-height: calc(100dvh - 2rem);
+	padding: 0;
+	border: 0;
+	border-radius: 2rem;
+	color: var(--color-ink);
+	background: transparent;
+	overflow: visible;
+	filter: drop-shadow(0 28px 46px rgb(20 6 14 / 48%));
+}
+.tracking .pass-dialog::backdrop {
+	background: rgb(28 14 22 / 72%);
+	backdrop-filter: blur(10px);
+}
+.tracking .pass-content {
+	container-type: inline-size;
+	display: flex;
+	flex-direction: column;
+	text-align: center;
+	border-radius: 2rem;
+	overflow: hidden;
+}
+.tracking .pass-crown {
+	position: relative;
+	overflow: hidden;
+	padding: 1.25rem 1.35rem 1.35rem;
+	text-align: left;
+	color: white;
+	background:
+		radial-gradient(ellipse 68% 120% at 88% 16%, #ff6bb1 0%, transparent 62%),
+		linear-gradient(132deg, #d50564 0%, var(--color-brand) 64%);
+}
+.tracking .pass-mark {
+	position: absolute;
+	right: -0.9rem;
+	top: -1rem;
+	width: 6.75rem;
+	height: auto;
+	filter: brightness(0) invert(1);
+	opacity: 0.14;
+	rotate: -12deg;
+	pointer-events: none;
+}
+.tracking .pass-brand-row {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+}
+.tracking .pass-lockup {
+	height: 1.35rem;
+	width: auto;
+	filter: brightness(0) invert(1);
+}
+.tracking .pass-badge {
+	padding: 0.28rem 0.72rem;
+	border-radius: 999px;
+	background: rgb(255 255 255 / 18%);
+	border: 1px solid rgb(255 255 255 / 26%);
+	font-size: 0.75rem;
+	font-weight: 700;
+	color: white;
+}
+.tracking .pass-crown h2 {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.42rem;
+	margin-top: 0.95rem;
+	font-size: 1.02rem;
+	font-weight: 800;
+	line-height: 1.25;
+	color: white;
+}
+.tracking .pass-crown h2 svg {
+	width: 1rem;
+	height: 1rem;
+	flex: none;
+	opacity: 0.9;
+}
+.tracking .pass-stage {
+	position: relative;
+	padding: clamp(1.5rem, 4.5vw, 2.25rem) 1.25rem clamp(1.4rem, 4vw, 2rem);
+	background:
+		radial-gradient(circle 12px at 0 100%, transparent 11.5px, var(--color-cream) 12px) bottom
+			left / 50.5% 100% no-repeat,
+		radial-gradient(circle 12px at 100% 100%, transparent 11.5px, var(--color-cream) 12px) bottom
+			right / 50.5% 100% no-repeat;
+}
+.tracking .pass-stage .queue-caption {
+	font-size: 0.92rem;
+	font-weight: 700;
+	color: var(--color-muted);
+}
+.tracking .pass-content .queue {
+	font-size: min(11.5rem, 42cqi, calc(128cqi / var(--length)));
+	line-height: 0.94;
+	margin: 0.28rem 0 0;
+	text-shadow:
+		0 2px 0 rgb(207 0 96 / 16%),
+		0 18px 32px rgb(255 16 129 / 18%);
+}
+.tracking .pass-stage .hero-name {
+	font-size: clamp(2.1rem, 8vw, 3.1rem);
+	color: var(--color-brand);
+	margin-top: 0.4rem;
+}
+.tracking .pass-stub {
+	position: relative;
+	padding: 1.25rem 1.35rem 1.3rem;
+	background:
+		radial-gradient(circle 12px at 0 0, transparent 11.5px, var(--color-brand-wash) 12px) top left /
+			50.5% 100% no-repeat,
+		radial-gradient(circle 12px at 100% 0, transparent 11.5px, var(--color-brand-wash) 12px) top
+			right / 50.5% 100% no-repeat;
+}
+.tracking .pass-stub::before {
+	content: '';
+	position: absolute;
+	left: 1.25rem;
+	right: 1.25rem;
+	top: 0;
+	border-top: 1.5px dashed var(--color-brand-line);
+}
+.tracking .pass-meta {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.85rem;
+	text-align: left;
+}
+.tracking .pass-meta.single {
+	justify-content: center;
+	text-align: center;
+}
+.tracking .pass-field {
+	min-width: 0;
+}
+.tracking .pass-field span {
+	display: block;
+	font-size: 0.76rem;
+	font-weight: 650;
+	color: var(--color-muted);
+	margin-bottom: 0.18rem;
+}
+.tracking .pass-field .pickup-name {
+	font-size: clamp(1.35rem, 4.5vw, 1.75rem);
+	font-weight: 800;
+	line-height: 1.1;
+	color: var(--color-ink);
+}
+.tracking .code-field {
+	text-align: right;
+	flex: none;
+}
+.tracking .pass-meta.single .code-field {
+	text-align: center;
+}
+.tracking .pass-id {
+	display: inline-block;
+	padding: 0.34rem 0.78rem;
+	border-radius: 999px;
+	background: white;
+	border: 1px solid var(--color-brand-line);
+	font-size: 0.96rem;
+	font-weight: 800;
+	letter-spacing: 0.05em;
+	font-variant-numeric: tabular-nums;
+	color: var(--color-ink);
+	margin-top: 0.06rem;
+}
+.tracking .pass-close {
+	min-height: 48px;
+	width: 100%;
+	border-radius: 999px;
+	background: var(--color-ink);
+	color: white;
+	margin-top: 1.15rem;
+	font-weight: 750;
+	font-size: 1.05rem;
+	transition: background-color 180ms ease;
+}
+.tracking .pass-close:hover {
+	background: var(--color-brand-dark);
+}
+.tracking .pass-close:focus-visible {
+	outline-color: var(--color-ink);
+}

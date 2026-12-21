@@ -1,0 +1,198 @@
+.tracking .order-panel {
+	--inset: clamp(1.15rem, 2.5vw, 2rem);
+	min-width: 0;
+}
+.tracking .location,
+.tracking .amount-row,
+.tracking .deadline,
+.tracking .queue-top,
+.tracking .line-title,
+.tracking .details-heading,
+.tracking .actions,
+.tracking .details dl div {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.625rem;
+}
+.tracking .location {
+	min-height: 4.5rem;
+	color: var(--color-ink);
+	margin-inline: var(--inset);
+	padding-block: 0.55rem;
+	border-bottom: 1px solid var(--color-line);
+	font-size: 1rem;
+}
+.tracking .location > svg {
+	flex: none;
+	color: var(--color-brand);
+}
+.tracking .location strong {
+	margin-right: auto;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.tracking .auto-update {
+	color: var(--color-ink);
+	opacity: 0.68;
+	font-size: clamp(0.6875rem, 2.8vw, 0.8125rem);
+	text-align: right;
+	white-space: nowrap;
+	flex-shrink: 0;
+}
+.tracking .status-body {
+	padding: 1.25rem var(--inset) 1.5rem;
+	container-type: inline-size;
+	overflow-wrap: anywhere;
+}
+.tracking .status-body p {
+	text-wrap: pretty;
+}
+.tracking .amount-row,
+.tracking .queue-caption {
+	font-size: 0.94rem;
+	font-weight: 750;
+}
+.tracking .amount,
+.tracking .queue {
+	color: var(--color-ink);
+	line-height: 1.08;
+	letter-spacing: -0.035em;
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
+}
+.tracking .amount {
+	font-size: min(4.15rem, calc(144cqi / (var(--digits) + 3.6)));
+}
+.tracking .instruction,
+.tracking .address,
+.tracking .instructions p,
+.tracking .missing p {
+	font-size: 0.9375rem;
+	color: var(--color-muted);
+	line-height: 1.55;
+	margin-top: 0.85rem;
+}
+.tracking .queue {
+	font-size: min(7.5rem, 28cqi);
+	margin: 0.3rem 0 0.65rem;
+	color: var(--color-brand);
+}
+.tracking .address {
+	margin: 0 var(--inset);
+	padding-block: 1rem 1.25rem;
+	border-top: 1px solid var(--color-line);
+}
+.tracking .address strong {
+	display: block;
+	color: var(--color-ink);
+	margin-bottom: 0.3rem;
+}
+.tracking .deadline {
+	flex-wrap: wrap;
+	margin-top: 1.1rem;
+	font-size: 0.875rem;
+	border-radius: 1rem;
+	padding: 0.8rem 1rem;
+	background: var(--color-cream);
+}
+.tracking .deadline strong,
+.tracking .timer {
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+.tracking .timer {
+	display: inline-flex;
+	gap: 0.35rem;
+	align-items: center;
+	color: var(--color-brand-dark);
+	font-weight: 800;
+}
+.tracking .primary,
+.tracking .link,
+.tracking .refresh,
+.tracking .copy,
+.tracking summary {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.45rem;
+	min-height: 44px;
+	border-radius: 2rem;
+	font-size: 0.875rem;
+	font-weight: 750;
+}
+.tracking .copy {
+	padding-inline: 0.9rem;
+	background: var(--color-brand-soft);
+	color: var(--color-brand-dark);
+	flex: none;
+}
+/* Salin nominal: aksi kecil sebaris label total, bukan tombol besar. */
+.tracking .amount-row .copy {
+	min-height: 2rem;
+	gap: 0.3rem;
+	padding: 0.3rem 0.55rem;
+	font-size: 0.78rem;
+	font-weight: 700;
+}
+.tracking .amount-row .copy svg {
+	width: 14px;
+	height: 14px;
+}
+.tracking .primary {
+	background: var(--color-brand);
+	color: white;
+	font-size: 1.1875rem;
+	padding: 0.7rem 1.25rem;
+	min-height: 50px;
+	margin-top: 1.2rem;
+}
+.tracking .status-body .primary {
+	width: 100%;
+}
+.tracking .link,
+.tracking summary {
+	color: var(--color-brand-dark);
+}
+.tracking .refresh {
+	color: var(--color-ink);
+}
+.tracking .refresh:disabled {
+	opacity: 0.75;
+	cursor: wait;
+}
+.tracking .queue-top .refresh,
+.tracking .location .link {
+	flex: none;
+	color: var(--color-brand-dark);
+}
+.tracking .copy-feedback:not(.sr-only),
+.tracking .offline {
+	margin-top: 0.85rem;
+	color: var(--color-brand-dark);
+	font-size: 0.86rem;
+	font-weight: 650;
+}
+.tracking .qr {
+	display: block;
+	width: min(100%, 15.5rem);
+	height: auto;
+	margin: 1rem auto 0;
+}
+.tracking .instructions {
+	margin-top: 0.5rem;
+}
+.tracking summary {
+	cursor: pointer;
+	list-style: none;
+}
+.tracking summary::-webkit-details-marker {
+	display: none;
+}
+.tracking .instructions[open] svg {
+	rotate: 180deg;
+}
+.tracking .instructions p {
+	margin-top: 0;
+}

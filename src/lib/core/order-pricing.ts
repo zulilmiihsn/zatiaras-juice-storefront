@@ -3,6 +3,9 @@ import type { OrderItem } from './contracts';
 import { canAcceptWebOrders, getOutlet } from './outlets';
 import {
 	ICE,
+	MAX_ADD_ONS,
+	MAX_ITEM_NOTE,
+	addOnTotal,
 	SWEETNESS,
 	SIZES,
 	jumboEligible,
@@ -11,7 +14,14 @@ import {
 	type Size,
 	type Sweetness
 } from './options';
-import { PICKUP_CHOICES, pickupText } from './whatsapp-order';
+import { MAX_GROUP_LINES, MAX_GROUP_QTY } from '$lib/group/limits';
+import {
+	formatPickup,
+	outletWindow,
+	sameDayPickupWindow,
+	MAX_PICKUP_DELAY_MS
+} from '$lib/group/schedule';
+import { groupWhatsapp, PICKUP_CHOICES, orderNoteLimit } from './whatsapp-order';
 import {
 	AVAILABILITY_VERIFIED,
 	MENU_VERIFIED,
@@ -23,6 +33,8 @@ import { matchPosItem, posLineId, type LiveMenu, type PosMenuItem } from './live
 
 export interface OrderRequestItem {
 	slug?: string;
+	addOnIds?: string[];
+	note?: string;
 	posProductId?: string;
 	expectedUnitPrice?: number;
 	qty: number;
@@ -31,10 +43,17 @@ export interface OrderRequestItem {
 	ice?: Ice;
 }
 
+export interface GroupPickup {
+	whatsapp: string;
+	pickupAt: number;
+}
+
 export interface OrderRequest {
 	outletId: string;
 	name: string;
-	pickupChoiceId: string;
+	pickupChoiceId?: string;
+	pickupAt?: number;
+	group?: GroupPickup;
 	note?: string;
 	items: OrderRequestItem[];
 }
@@ -50,10 +69,24 @@ export type PriceError =
 	| 'item_sold_out'
 	| 'price_changed'
 	| 'option_invalid'
+	| 'add_on_unavailable'
+	| 'note_too_long'
+	| 'too_many_lines'
+	| 'whatsapp_invalid'
+	| 'pickup_closed'
+	| 'pickup_outside_hours'
 	| 'pickup_invalid';
 
 export type PriceResult =
-	| { ok: true; items: OrderItem[]; total: number; pickupNote: string; note?: string; name: string }
+	| {
+			ok: true;
+			group?: GroupPickup;
+			items: OrderItem[];
+			total: number;
+			pickupNote: string;
+			note?: string;
+			name: string;
+	  }
 	| { ok: false; error: PriceError };
 
 const fail = (error: PriceError): PriceResult => ({ ok: false, error });
@@ -76,7 +109,8 @@ export function priceOrder(
 	req: OrderRequest,
 	now: Date,
 	live?: LiveMenu | null,
-	resolved?: ReadonlyMap<string, PosMenuItem | null | undefined>
+	resolved?: ReadonlyMap<string, PosMenuItem | null | undefined>,
+	channel: 'WEB' | 'KIOSK' = 'WEB'
 ): PriceResult {
 	if (!MENU_VERIFIED || (!AVAILABILITY_VERIFIED && !live)) return fail('ordering_closed');
 	if (!req || typeof req !== 'object' || !Array.isArray(req.items)) return fail('bad_request');
@@ -85,18 +119,71 @@ export function priceOrder(
 	if (live && live.outletId !== outlet.id) return fail('outlet_invalid');
 	if (!canAcceptWebOrders(outlet)) return fail('outlet_paused');
 	const name = cleanText(req.name, 40);
-	if (!name) return fail('name_required');
+	if (typeof req.name !== 'string' || !name) return fail('name_required');
 	if (req.items.length === 0) return fail('cart_empty');
-	if (req.items.length > 30) return fail('bad_request');
+	const group = req.group;
+	if (req.items.length > (group ? MAX_GROUP_LINES : 20)) return fail('too_many_lines');
 	const choice = PICKUP_CHOICES.find((c) => c.id === req.pickupChoiceId);
-	if (!choice) return fail('pickup_invalid');
-
+	let pickupNote: string;
+	let scheduled: GroupPickup | undefined;
+	if (channel === 'KIOSK') {
+		if (group !== undefined || req.pickupChoiceId !== undefined || req.pickupAt !== undefined)
+			return fail('bad_request');
+		if (!live) return fail('ordering_closed');
+		const window = outletWindow(outlet.hours, now.getTime());
+		if (!window || now.getTime() < window.opens || now.getTime() >= window.latest)
+			return fail('pickup_closed');
+		pickupNote = 'Di outlet';
+	} else if (group !== undefined) {
+		if (
+			!group ||
+			typeof group !== 'object' ||
+			req.pickupChoiceId !== undefined ||
+			req.pickupAt !== undefined
+		)
+			return fail('bad_request');
+		if (!live) return fail('ordering_closed');
+		const { pickupAt, whatsapp } = group;
+		if (
+			!Number.isSafeInteger(pickupAt) ||
+			pickupAt % 60_000 !== 0 ||
+			pickupAt <= now.getTime() ||
+			pickupAt > now.getTime() + MAX_PICKUP_DELAY_MS
+		)
+			return fail('pickup_invalid');
+		const phone = groupWhatsapp(whatsapp);
+		if (!phone) return fail('whatsapp_invalid');
+		scheduled = { pickupAt, whatsapp: phone };
+		pickupNote = formatPickup(pickupAt);
+	} else {
+		const custom = req.pickupChoiceId === 'custom';
+		if (!custom && (!choice || req.pickupAt !== undefined)) return fail('pickup_invalid');
+		const window = sameDayPickupWindow(outlet.hours, now.getTime());
+		if (!window) return fail('pickup_closed');
+		// Existing clients may still send a relative slot. Apply today's minimum to those orders too.
+		const pickupAt = custom
+			? req.pickupAt
+			: Math.max(
+					window.earliest,
+					Math.ceil((now.getTime() + (choice?.minutes ?? 0) * 60_000) / 60_000) * 60_000
+				);
+		if (typeof pickupAt !== 'number' || !Number.isSafeInteger(pickupAt) || pickupAt % 60_000 !== 0)
+			return fail('pickup_invalid');
+		if (pickupAt < window.earliest || pickupAt > window.latest) return fail('pickup_outside_hours');
+		pickupNote = formatPickup(pickupAt);
+	}
 	const items: OrderItem[] = [];
 	let total = 0;
 	for (const it of req.items) {
 		if (!it || typeof it !== 'object') return fail('bad_request');
 		const qty = it.qty;
-		if (!Number.isInteger(qty) || qty < 1 || qty > 20) return fail('bad_request');
+		if (!Number.isInteger(qty) || qty < 1 || qty > (group ? MAX_GROUP_QTY : 20))
+			return fail('bad_request');
+		if (
+			(group || channel === 'KIOSK') &&
+			(it.posProductId === undefined || it.expectedUnitPrice === undefined)
+		)
+			return fail('bad_request');
 		const menu = typeof it.slug === 'string' ? getMenuItem(it.slug) : undefined;
 		if (!menu && (it.slug !== undefined || it.posProductId === undefined))
 			return fail('item_unknown');
@@ -131,7 +218,21 @@ export function priceOrder(
 		if (size === 'JUMBO' && live && !pos?.jumboPrice) return fail('option_invalid');
 		const base = pos?.price ?? (menu && priceFor(menu, outlet.id));
 		if (!base) return fail('item_unknown');
-		const unit = size === 'JUMBO' && pos?.jumboPrice ? pos.jumboPrice : unitPrice(base, size);
+		if (it.note !== undefined && typeof it.note !== 'string') return fail('bad_request');
+		if ((it.note?.length ?? 0) > MAX_ITEM_NOTE) return fail('note_too_long');
+		const itemNote = cleanText(it.note, MAX_ITEM_NOTE);
+		const ids = it.addOnIds === undefined ? [] : it.addOnIds;
+		if (
+			!Array.isArray(ids) ||
+			ids.length > MAX_ADD_ONS ||
+			new Set(ids).size !== ids.length ||
+			ids.some((id) => typeof id !== 'string' || !id || id !== id.trim() || id.length > 128)
+		)
+			return fail('option_invalid');
+		const addOns = pos?.addOns?.filter((extra) => ids.includes(extra.id)) ?? [];
+		if (addOns.length !== ids.length) return fail('add_on_unavailable');
+		const drinkPrice = size === 'JUMBO' && pos?.jumboPrice ? pos.jumboPrice : unitPrice(base, size);
+		const unit = drinkPrice + addOnTotal(addOns);
 		if (!Number.isSafeInteger(unit) || unit <= 0 || !Number.isSafeInteger(total + unit * qty))
 			return fail('item_sold_out');
 		if (it.expectedUnitPrice !== undefined && it.expectedUnitPrice !== unit)
@@ -142,6 +243,8 @@ export function priceOrder(
 		total += unit * qty;
 		items.push({
 			menuItemId,
+			...(addOns.length ? { addOns } : {}),
+			...(itemNote ? { note: itemNote } : {}),
 			...(pos?.id ? { posProductId: pos.id } : {}),
 			name,
 			qty,
@@ -151,13 +254,17 @@ export function priceOrder(
 			ice
 		});
 	}
-	const note = cleanText(req.note, 120);
+	if (req.note != null && typeof req.note !== 'string') return fail('bad_request');
+	const note = cleanText(req.note, 121);
+
+	if (note.length > orderNoteLimit(pickupNote, items[0].note)) return fail('note_too_long');
 	return {
 		ok: true,
 		items,
 		total,
 		name,
-		pickupNote: pickupText(choice, now),
+		pickupNote,
+		...(scheduled ? { group: scheduled } : {}),
 		...(note ? { note } : {})
 	};
 }

@@ -23,7 +23,7 @@ describe('priceOrder', () => {
 			expect(r.items[0].unitPrice).toBe(30000);
 			expect(r.total).toBe(60000);
 			expect(r.name).toBe('Iil');
-			expect(r.pickupNote).toBe('15 menit lagi (sekitar 11.15 WITA)');
+			expect(r.pickupNote).toBe('16 Nov 2026, 11:30 WITA');
 		}
 	});
 
@@ -42,6 +42,33 @@ describe('priceOrder', () => {
 			'option_invalid'
 		);
 		expect(err({ pickupChoiceId: 'besok' })).toBe('pickup_invalid');
+	});
+
+	it('mengizinkan pengambilan mulai 30 menit setelah checkout sampai jam tutup cabang hari ini', () => {
+		const send = (time: string, outletId = 'juanda') =>
+			priceOrder({ ...base, outletId, pickupChoiceId: 'custom', pickupAt: Date.parse(time) }, now);
+		expect(send('2026-11-16T11:30:00+08:00')).toMatchObject({
+			ok: true,
+			pickupNote: '16 Nov 2026, 11:30 WITA'
+		});
+		expect(send('2026-11-16T23:00:00+08:00')).toMatchObject({ ok: true });
+		expect(send('2026-11-16T22:30:00+08:00', 'kutilang')).toEqual({
+			ok: false,
+			error: 'pickup_outside_hours'
+		});
+		for (const time of [
+			'2026-11-16T11:29:00+08:00',
+			'2026-11-16T23:01:00+08:00',
+			'2026-11-17T07:00:00+08:00'
+		]) {
+			expect(send(time)).toEqual({ ok: false, error: 'pickup_outside_hours' });
+		}
+		expect(
+			priceOrder({ ...base, pickupChoiceId: 'now' }, new Date('2026-11-16T22:31:00+08:00'))
+		).toEqual({
+			ok: false,
+			error: 'pickup_closed'
+		});
 	});
 
 	it('Jumbo tersedia untuk semua kategori termasuk non-jus', () => {

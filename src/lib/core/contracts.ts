@@ -7,6 +7,8 @@ export type OutletLoad = (typeof OUTLET_LOAD)[number];
 
 export const ORDER_STATES = [
 	'DRAFT',
+	'PENDING_APPROVAL',
+	'REJECTED',
 	'PENDING_PAYMENT',
 	'AWAITING_CASHIER',
 	'PAID',
@@ -24,7 +26,9 @@ export type OrderState = (typeof ORDER_STATES)[number];
 
 // FR-ORDER-001/002/003. CANCELLED bukan pengganti vague paid failure.
 export const ALLOWED_ORDER_TRANSITIONS: Record<OrderState, OrderState[]> = {
-	DRAFT: ['PENDING_PAYMENT', 'AWAITING_CASHIER'],
+	DRAFT: ['PENDING_APPROVAL', 'PENDING_PAYMENT', 'AWAITING_CASHIER'],
+	PENDING_APPROVAL: ['PENDING_PAYMENT', 'AWAITING_CASHIER', 'REJECTED', 'EXPIRED'],
+	REJECTED: [],
 	PENDING_PAYMENT: ['PAID', 'EXPIRED'],
 	// Jalur kasir: tanpa gateway, bayar QRIS statis dengan kode unik. Kasir yang mencocokkan uang masuk.
 	AWAITING_CASHIER: ['CONFIRMED', 'EXPIRED', 'CANCELLED'],
@@ -52,7 +56,7 @@ export const PAYMENT_STATES = [
 export type PaymentState = (typeof PAYMENT_STATES)[number];
 
 // GATEWAY = lewat PaymentService + webhook. CASHIER = QRIS statis + kode unik, dicek kasir.
-export const PAYMENT_MODES = ['GATEWAY', 'CASHIER'] as const;
+export const PAYMENT_MODES = ['GATEWAY', 'CASHIER', 'KIOSK_QRIS'] as const;
 export type PaymentMode = (typeof PAYMENT_MODES)[number];
 
 export const GROUP_ORDER_STATES = [
@@ -169,8 +173,15 @@ export interface CustomerContact {
 	whatsapp: string;
 }
 
+export interface AddOn {
+	id: string;
+	name: string;
+	price: number;
+}
+
 export interface OrderItem {
 	menuItemId: string;
+	addOns?: AddOn[];
 	posProductId?: string;
 	name?: string;
 	variantId?: string;
@@ -190,7 +201,7 @@ export interface Order {
 	paymentMode?: PaymentMode;
 	pickupNote?: string; // teks waktu ambil yang diajukan pelanggan, mis. '15 menit lagi (sekitar 11.34 WITA)'
 	note?: string; // catatan pelanggan
-	uniqueCode?: number; // kode unik QRIS 1-99 dari server
+	uniqueCode?: number; // kode unik QRIS 1-50 dari server (unik per nominal bayar di satu outlet)
 	payTotal?: number; // total + kode unik: nominal yang dibayar lewat QRIS
 	expiresAt?: number; // batas waktu pembayaran (ms epoch)
 	queueNumber?: number; // nomor antrean harian dari ZatiarasPOS, ada setelah kasir menerima

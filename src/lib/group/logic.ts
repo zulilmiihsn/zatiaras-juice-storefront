@@ -4,6 +4,7 @@ import type { GroupOrderState, OutletId } from '$lib/core/contracts';
 
 export interface GroupLine {
 	menuItemId: string;
+	name?: string;
 	qty: number;
 }
 
@@ -13,6 +14,7 @@ export interface GroupRequest {
 	name: string;
 	whatsapp: string;
 	schedule: string;
+	pickupAt?: number;
 	lines: GroupLine[];
 	state: GroupOrderState;
 	note?: string;
@@ -64,6 +66,19 @@ export function getGroup(id: string): GroupRequest | undefined {
 	return listGroups().find((g) => g.id === id);
 }
 
+export function isGroupDraft(group: GroupRequest): boolean {
+	return group.state === 'REQUESTED' || group.state === 'REVIEWING';
+}
+
+export function deleteGroupDraft(id: string): void {
+	// Read again at confirmation time so changes from other tabs are preserved.
+	const groups = listGroups();
+	const index = groups.findIndex((group) => group.id === id);
+	if (index < 0 || !isGroupDraft(groups[index])) throw new Error('draft_unavailable');
+	groups.splice(index, 1);
+	persist(groups);
+}
+
 function persist(all: GroupRequest[]): void {
 	if (browser) localStorage.setItem(GKEY, JSON.stringify(all));
 }
@@ -89,8 +104,7 @@ export function reviewGroupPure(
 ): GroupRequest[] {
 	const i = all.findIndex((g) => g.id === id);
 	if (i < 0) throw new Error('group_not_found');
-	if (all[i].state !== 'REQUESTED' && all[i].state !== 'REVIEWING')
-		throw new Error('group_state_locked');
+	if (!isGroupDraft(all[i])) throw new Error('group_state_locked');
 	const next = [...all];
 	next[i] = { ...next[i], state: ok ? 'APPROVED' : 'REJECTED', note };
 	return next;

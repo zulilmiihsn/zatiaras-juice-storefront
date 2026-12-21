@@ -8,6 +8,7 @@ interface PendingCheckout {
 	name: string;
 	note: string;
 	pickupChoiceId: string;
+	pickupAt?: number;
 	lines: string;
 }
 
@@ -21,6 +22,7 @@ export function readPendingCheckout(): PendingCheckout | null {
 			)
 		)
 			return null;
+		if (saved.pickupAt !== undefined && !Number.isSafeInteger(saved.pickupAt)) return null;
 		return saved;
 	} catch {
 		return null;
@@ -33,6 +35,7 @@ export function beginCheckout(input: {
 	name: string;
 	note: string;
 	pickupChoiceId: string;
+	pickupAt?: number;
 	items: OrderRequestItem[];
 }): string {
 	const pending = readPendingCheckout();
@@ -42,6 +45,7 @@ export function beginCheckout(input: {
 		pending?.outletId === details.outletId &&
 		pending.name === details.name &&
 		pending.pickupChoiceId === details.pickupChoiceId &&
+		pending.pickupAt === details.pickupAt &&
 		pending.note === details.note &&
 		pending.lines === lines
 	)

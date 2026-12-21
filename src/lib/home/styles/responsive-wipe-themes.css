@@ -1,0 +1,222 @@
+/* Z-Flow edge: the notch cut from each rising section shows magenta (Mode A recognition colour) */
+.zh .proof,
+.zh .thick,
+.zh .pick,
+.zh .teaser,
+.zh .out {
+	background-color: var(--cream);
+}
+.zh .thick,
+.zh .pick,
+.zh .faq,
+.zh .soc {
+	contain: layout style;
+}
+.zh .teaser {
+	contain: style;
+}
+.zh .proof {
+	z-index: 3;
+}
+.zh :is(.proof, .pick, .order, .faq, .soc) h2 {
+	color: var(--ink);
+}
+/* Zatiaras stack: each section pins; the next one wipes over it along the Z-Flow edge */
+.zh .thick {
+	color: var(--cream);
+	background:
+		radial-gradient(ellipse 48% 84% at 78% 37%, #ff839d 0%, #ff579080 55%, transparent 100%),
+		linear-gradient(115deg, #dc0867 18%, var(--magenta) 64%);
+}
+@media (max-width: 820px) {
+	.zh .thick {
+		background:
+			radial-gradient(ellipse 85% 44% at 60% 72%, #ff839d 0%, #ff579080 55%, transparent 100%),
+			linear-gradient(170deg, #dc0867 27%, var(--magenta) 73%);
+	}
+}
+.zh .thick h2 {
+	color: var(--cream);
+}
+.zh .teaser {
+	background-color: var(--green);
+	color: var(--cream);
+}
+.zh .teaser h2,
+.zh .teaser p {
+	color: var(--cream);
+}
+.zh .thick-copy > p {
+	color: var(--cream);
+}
+.zh .teaser .cats li {
+	color: var(--ink);
+}
+/* headline reveal: lines rise cleanly out of each mask (1-2 GPU layers max instead of 6-25) */
+.zh .js .sp .line {
+	display: block;
+	overflow: hidden;
+	padding-bottom: 0.1em;
+	margin-bottom: -0.1em;
+}
+.zh .js .sp .line-in {
+	display: inline-block;
+	transform: translate3d(0, 115%, 0);
+	transition: transform 0.78s cubic-bezier(0.2, 0.7, 0.1, 1);
+	transition-delay: calc(var(--i) * 85ms);
+}
+.zh .js .sp.go .line-in {
+	transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+	.zh .js .sp .line-in {
+		transform: none;
+		transition: none;
+	}
+}
+/* the section being covered dims a little, so the wipe reads cleanly */
+.zh .stk-dim {
+	position: absolute;
+	inset: 0;
+	background: #241a20;
+	opacity: 0;
+	pointer-events: none;
+	z-index: 5;
+}
+/* Z-Flow liquid wave crest: constant 1:1 raster scale SVG moved via compositor translate3d (0 per-frame raster) */
+.zh .z-wipe-crest {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: calc(100% - 2px);
+	width: 100%;
+	height: clamp(120px, 24svh, 210px);
+	pointer-events: none;
+	z-index: 0;
+	transform: translate3d(0, 100%, 0);
+	will-change: transform;
+	visibility: hidden;
+	contain: strict;
+}
+.zh .z-wipe-crest path {
+	fill: var(--cream);
+}
+.zh .pin,
+.zh .order-pin {
+	z-index: 1;
+}
+.zh .out > .wrap {
+	position: relative;
+	z-index: 1;
+}
+.zh .out {
+	position: relative;
+	z-index: 6;
+	background-color: var(--cream);
+}
+.zh .order,
+.zh .faq,
+.zh .soc,
+.zh .foot {
+	position: relative;
+	z-index: 7;
+}
+.zh .faq,
+.zh .order {
+	background-color: var(--cream);
+}
+
+/* breathing room: the pinned proof scene fits the viewport with margins; headings never clip their descenders */
+.zh .pin {
+	padding: var(--sec-pad-y) var(--m);
+	gap: clamp(18px, 3dvh, 32px);
+}
+.zh .proof h2 {
+	font-size: clamp(26px, min(5.2vw, 6.2vh), 64px);
+}
+.zh .proof h2 .line {
+	display: block;
+	white-space: nowrap;
+}
+.zh .track {
+	overscroll-behavior: none;
+	touch-action: pan-y;
+}
+.zh .track img {
+	height: clamp(240px, 43vh, 500px);
+	min-width: 112vw;
+	object-fit: cover;
+}
+.zh .js .sp .line {
+	padding: 0.14em 0 0.24em;
+	margin: -0.14em 0 -0.24em;
+}
+@media (max-width: 720px) {
+	.zh .pin {
+		padding: 78px var(--m) 98px;
+		gap: 16px;
+	}
+	.zh .proof h2 {
+		font-size: clamp(26px, min(8.2vw, 5.2vh), 42px);
+	}
+	.zh .track img {
+		height: 36svh;
+	}
+	.zh .teaser .count {
+		font-size: clamp(54px, 15vw, 76px);
+	}
+	.zh .teaser h2 {
+		margin: 10px 0 8px;
+		font-size: clamp(28px, 7.9vw, 34px);
+	}
+	.zh .teaser p {
+		margin-bottom: 16px;
+		font-size: 15.5px;
+		line-height: 1.5;
+	}
+	.zh .teaser .cats {
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		scrollbar-width: none;
+		margin: 0 calc(var(--m) * -1) 20px;
+		padding: 2px var(--m);
+		gap: 8px;
+	}
+	.zh .teaser .cats::-webkit-scrollbar {
+		display: none;
+	}
+	.zh .teaser .cats li {
+		flex: none;
+		white-space: nowrap;
+		padding: 8px 14px;
+		font-size: 13.5px;
+		background: rgba(255, 251, 244, 0.12);
+		color: var(--cream);
+		box-shadow: inset 0 0 0 1px rgba(255, 251, 244, 0.22);
+	}
+	.zh .teaser .btn-ink {
+		min-height: 48px;
+		font-size: 16px;
+	}
+}
+
+.zh .thick .btn-magenta,
+.zh .teaser .btn-ink {
+	background: var(--cream);
+	color: var(--ink);
+	box-shadow: 0 14px 30px -14px rgba(36, 26, 32, 0.55);
+}
+.zh .thick .btn-magenta:hover,
+.zh .teaser .btn-ink:hover {
+	background: #fff;
+}
+.zh .thick .btn-magenta .arr,
+.zh .teaser .btn-ink .arr {
+	background: rgba(255, 16, 129, 0.13);
+	color: var(--magenta);
+}
+.zh .thick .btn-magenta:hover .arr,
+.zh .teaser .btn-ink:hover .arr {
+	background: var(--magenta);
+	color: #fff;
+}

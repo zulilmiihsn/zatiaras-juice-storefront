@@ -1,0 +1,207 @@
+@media (max-width: 820px) {
+	.tracking {
+		--wash-x: 50%;
+		max-width: 35rem;
+		padding-top: 1.5rem;
+	}
+	.tracking::before {
+		max-height: 38rem;
+	}
+	.tracking .order-view,
+	.tracking .loading {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1.5rem;
+	}
+	.tracking .marker {
+		width: 2.125rem;
+		height: 2.125rem;
+	}
+	.tracking .marker svg {
+		width: 18px;
+		height: 18px;
+	}
+	.tracking .current .marker {
+		box-shadow: 0 0 0 4px var(--color-brand-soft);
+	}
+	.tracking .steps li {
+		gap: 0.45rem;
+		font-size: 0.8125rem;
+	}
+	.tracking .steps li + li::before {
+		top: 1rem;
+		height: 2px;
+		right: calc(50% + 1.4rem);
+		width: calc(100% - 2.8rem);
+	}
+	.tracking .steps + .headline {
+		margin-top: 1.65rem;
+	}
+	.tracking .headline {
+		flex-direction: row;
+		justify-content: space-between;
+		text-align: left;
+		gap: 0.5rem;
+	}
+	.tracking h1 {
+		font-size: clamp(1.85rem, 8.65vw, 3rem);
+	}
+	.tracking .art {
+		flex: none;
+		width: 32%;
+	}
+	.tracking .order-panel {
+		--inset: clamp(1rem, 5vw, 1.5rem);
+	}
+	.tracking .loading > div {
+		min-height: 11rem;
+	}
+	.tracking .status-summary {
+		background: white;
+		border-radius: 1.5rem;
+		box-shadow: 0 0 0 1px var(--color-line);
+	}
+	.tracking .location {
+		padding-block: 0.375rem;
+		font-size: 0.9375rem;
+		min-height: 3.75rem;
+		gap: 0.4rem;
+	}
+	.tracking .location > svg {
+		width: 17px;
+	}
+	.tracking .status-body {
+		padding-block: 0.875rem 1.25rem;
+	}
+	.tracking .queue-top .refresh,
+	.tracking .location .link {
+		font-size: 0.8125rem;
+	}
+	.tracking .amount-row,
+	.tracking .queue-caption {
+		font-size: 0.9375rem;
+	}
+	.tracking .amount-row .copy {
+		padding-inline: 0.4rem;
+		background: transparent;
+		font-size: 0.8125rem;
+	}
+	.tracking .amount-row .copy:hover {
+		color: var(--color-brand-dark);
+	}
+	.tracking .amount {
+		margin-top: 0.15rem;
+		font-size: min(3.4rem, calc(135cqi / (var(--digits) + 3.6)));
+	}
+	.tracking .queue {
+		font-size: min(5rem, 24cqi);
+		margin: 0.2rem 0 0.7rem;
+	}
+	.tracking .status-body p:not(.amount, .queue, .queue-caption, .pickup-name, .pass-id),
+	.tracking .address {
+		font-size: 0.9rem;
+	}
+	.tracking .instruction {
+		margin-top: 0.6rem;
+	}
+	.tracking .deadline {
+		margin-top: 1rem;
+		padding: 0.7rem 0.8rem;
+		gap: 0.35rem;
+		font-size: 0.8125rem;
+	}
+	.tracking .details {
+		margin: 1.875rem 0.25rem 0;
+		padding: 0;
+		border-top: none;
+	}
+	.tracking .details-heading {
+		margin-bottom: 0.15rem;
+	}
+	.tracking .details-heading h2 {
+		font-size: 1.5rem;
+	}
+	.tracking .details-heading span {
+		font-size: 0.9375rem;
+	}
+	.tracking .details li {
+		padding-block: 1.15rem;
+		gap: 0.875rem;
+	}
+	.tracking .details li .thumb {
+		width: 3.5rem;
+		height: 3.5rem;
+	}
+	.tracking .line-title {
+		gap: 0.45rem;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		line-height: 1.35;
+	}
+	.tracking .line-title b {
+		font-size: 0.9375rem;
+	}
+	.tracking .details li p {
+		margin-top: 0.28rem;
+		line-height: 1.5;
+	}
+	.tracking .details li .unit {
+		font-size: 0.875rem;
+		font-weight: 600;
+		color: var(--color-muted);
+	}
+	.tracking .details li .options {
+		text-wrap: pretty;
+	}
+	.tracking .details dl {
+		margin-top: 1rem;
+	}
+	.tracking .details dl div {
+		padding-block: 0.475rem;
+		gap: 1rem;
+	}
+	.tracking .details dl div:last-child {
+		padding-top: 1rem;
+		margin-top: 0.7rem;
+	}
+	.tracking .details dl div:last-child dt {
+		color: var(--color-ink);
+		font-weight: 750;
+	}
+	.tracking .details dl div:last-child dd {
+		font: 800 1.45rem/1.1 var(--font-editorial);
+	}
+	.tracking .address {
+		margin: 1.1rem 0.25rem 0;
+		padding-block: 1.25rem 0;
+	}
+	.tracking .code {
+		margin-top: 1.5rem;
+		border-radius: 1.25rem;
+	}
+}
+@media (max-width: 365px) {
+	.tracking .steps li {
+		font-size: 0.75rem;
+	}
+	.tracking .details-heading h2 {
+		font-size: 1.35rem;
+	}
+	.tracking .details li {
+		gap: 0.7rem;
+	}
+	.tracking .details li .thumb {
+		width: 2.875rem;
+		height: 2.875rem;
+	}
+	.tracking .details li strong,
+	.tracking .line-title b {
+		font-size: 0.9rem;
+	}
+	.tracking .deadline strong {
+		display: block;
+	}
+	.tracking .copy {
+		font-size: 0.8rem;
+		padding-inline: 0.625rem;
+	}
+}

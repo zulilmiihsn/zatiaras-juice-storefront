@@ -1,16 +1,9 @@
 <!-- OutletSelector: manual city/outlet selection. Selalu tersedia, cepat, plain Indonesian.
-Props: open, onselect(outletId), onclose. Akses: dialog modal, Escape tutup, fokus restore. -->
+Props: open, onselect(outletId), onclose. Akses: dialog modal, Escape/klik luar tutup, fokus restore. -->
 <script lang="ts">
-	import { onDestroy } from 'svelte';
-	import {
-		CITIES,
-		OUTLETS,
-		canAcceptWebOrders,
-		formatOutletHours,
-		getCity,
-		getOutlet
-	} from '$lib/core/outlets';
+	import { CITIES, getCity, getOutlet, getOutletsByCity } from '$lib/core/outlets';
 	import { track } from '$lib/analytics/events';
+	import OutletOptionRow from './outlet-selector/OutletOptionRow.svelte';
 
 	interface Props {
 		open: boolean;
@@ -21,157 +14,196 @@ Props: open, onselect(outletId), onclose. Akses: dialog modal, Escape tutup, fok
 	}
 
 	const { open, selectedId, suggestedCityId, onselect, onclose }: Props = $props();
-
-	let cityId = $state('samarinda');
-	let panel: HTMLElement | null = $state(null);
-
+	let dialog: HTMLDialogElement;
+	let cityId = $state<string>(CITIES[0].id);
 	const suggestedCity = $derived(suggestedCityId ? getCity(suggestedCityId) : undefined);
-
-	function pick(id: string): void {
-		onselect?.(id);
-	}
-
-	function onkeydown(e: KeyboardEvent): void {
-		if (e.key === 'Escape') {
-			e.preventDefault();
-			onclose?.();
-		}
-	}
+	const outlets = $derived(getOutletsByCity(cityId));
 
 	$effect(() => {
-		if (open) {
-			const selectedCity = selectedId ? getOutlet(selectedId)?.cityId : undefined;
-			if (selectedCity) {
-				cityId = selectedCity;
-			} else if (suggestedCityId) {
-				cityId = suggestedCityId;
-			}
-			document.body.style.overflow = 'hidden';
-			track('outlet_selector_opened', {
-				suggested_city: suggestedCity?.name ?? 'none'
-			});
-			if (suggestedCity) {
-				track('location_suggested', { city: suggestedCity.name, source: 'ip' });
-			}
-			requestAnimationFrame(() => panel?.querySelector<HTMLElement>('button')?.focus());
-		} else {
-			document.body.style.overflow = '';
+		if (!open) return;
+		const selectedCity = selectedId ? getOutlet(selectedId)?.cityId : undefined;
+		cityId = selectedCity ?? suggestedCity?.id ?? CITIES[0].id;
+		track('outlet_selector_opened', {
+			suggested_city: suggestedCity?.name ?? 'none'
+		});
+		if (suggestedCity) {
+			track('location_suggested', { city: suggestedCity.name, source: 'ip' });
 		}
-		return () => {
-			document.body.style.overflow = '';
-		};
-	});
 
-	onDestroy(() => {
-		if (typeof document !== 'undefined') document.body.style.overflow = '';
+		const root = document.documentElement;
+		const previousOverflow = root.style.overflow;
+		root.style.overflow = 'hidden';
+		dialog.showModal();
+		return () => {
+			dialog.close();
+			root.style.overflow = previousOverflow;
+		};
 	});
 </script>
 
-{#if open}
-	<div
-		class="fixed inset-0 z-50"
-		role="dialog"
-		aria-modal="true"
-		aria-label="Pilih outlet"
-		tabindex="-1"
-		{onkeydown}
-	>
-		<button
-			type="button"
-			class="absolute inset-0 bg-ink/40"
-			aria-label="Tutup pemilih outlet"
-			onclick={onclose}
-			tabindex="-1"
-		></button>
+<dialog
+	bind:this={dialog}
+	aria-label="Pilih outlet"
+	oncancel={onclose}
+	onclick={(event) => {
+		if (event.target === dialog) onclose?.();
+	}}
+	class="mx-auto mt-auto mb-0 max-h-[92dvh] w-full max-w-[29rem] overflow-y-auto rounded-t-[2rem] bg-cream text-ink shadow-2xl sm:m-auto sm:rounded-[2rem]"
+>
+	<div class="panel">
+		<div class="illustration relative flex items-center">
+			<h2 class="motion-heading font-editorial font-extrabold">
+				<span>Ambil di</span>
+				<span class="text-brand">mana?</span>
+			</h2>
+			{#if open}
+				<div class="kiosk" aria-hidden="true">
+					<img src="/images/outlet-finder/kiosk-3d.webp" alt="" width="640" height="640" />
+				</div>
+			{/if}
+		</div>
+
 		<div
-			bind:this={panel}
-			class="absolute right-0 bottom-0 left-0 mx-auto max-h-[86dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-cream p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:top-1/2 sm:right-auto sm:bottom-auto sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl sm:p-6"
+			class="cities relative flex border-b border-line"
+			role="group"
+			aria-label="Pilih kota"
+			style:--index={CITIES.findIndex((city) => city.id === cityId)}
+			style:--count={CITIES.length}
 		>
-			<div class="flex items-center justify-between">
-				<h2 class="font-editorial text-2xl font-extrabold text-ink">Mau ambil di mana?</h2>
+			{#each CITIES as city (city.id)}
 				<button
 					type="button"
-					onclick={onclose}
-					aria-label="Tutup"
-					class="tap-scale flex h-11 w-11 items-center justify-center rounded-full border border-black/10 bg-white text-ink transition hover:border-brand/40"
+					aria-pressed={cityId === city.id}
+					onclick={() => (cityId = city.id)}
+					class="tap-scale flex min-h-12 min-w-0 flex-1 items-center justify-center gap-1 font-bold hover:text-brand-dark"
+					title={city.id === suggestedCity?.id ? 'Perkiraan lokasi, bisa berbeda' : undefined}
 				>
-					<svg
-						class="h-4 w-4"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2.4"
-						stroke-linecap="round"
-						aria-hidden="true"
-					>
-						<path d="M6 6l12 12M18 6L6 18" />
-					</svg>
+					{#if city.id === suggestedCity?.id}
+						<svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+							<path
+								d="M14.6 1.4c-.25-.25-.6-.3-.94-.16L1.9 6.16c-.9.37-.79 1.67.16 1.88l4.87 1.03 1.03 4.87c.21.95 1.51 1.06 1.88.16l4.92-11.76a.85.85 0 0 0-.16-.94Z"
+							/>
+						</svg>
+						<span class="sr-only">Saran berdasarkan perkiraan lokasi, </span>
+					{/if}
+					{city.name}
 				</button>
-			</div>
+			{/each}
+		</div>
 
-			<div class="mt-4 flex gap-2" role="group" aria-label="Pilih kota">
-				{#each CITIES as c (c.id)}
-					<button
-						type="button"
-						aria-pressed={cityId === c.id}
-						onclick={() => (cityId = c.id)}
-						class="tap-scale min-h-11 flex-1 rounded-full px-3 py-2.5 text-sm font-bold transition {cityId ===
-						c.id
-							? 'bg-ink text-white'
-							: 'bg-white text-ink ring-1 ring-ink/12 hover:ring-ink/35'}"
-					>
-						{c.name}
-					</button>
-				{/each}
-			</div>
-
-			{#if suggestedCity}
-				<p class="mt-3 rounded-xl bg-neutral-50 px-3 py-2 text-center text-xs text-neutral-500">
-					Saran berdasarkan lokasimu: <strong class="text-ink">{suggestedCity.name}</strong>. Bisa
-					salah — silakan pilih manual.
-				</p>
-			{/if}
-
-			<ul class="mt-4 space-y-2.5">
-				{#each OUTLETS.filter((o) => o.cityId === cityId) as o (o.id)}
-					{@const online = canAcceptWebOrders(o)}
-					<li>
-						<button
-							type="button"
-							onclick={() => pick(o.id)}
-							aria-current={selectedId === o.id ? 'true' : undefined}
-							class="tap-scale flex w-full items-center justify-between gap-3 rounded-2xl border p-4 text-left transition {selectedId ===
-							o.id
-								? 'border-brand bg-white shadow-xs'
-								: 'border-black/10 bg-white hover:border-brand/40'}"
-						>
-							<span>
-								<span class="block text-base font-bold text-ink">Zatiaras {o.name}</span>
-								<span class="mt-0.5 block text-sm text-neutral-600">{o.city}</span>
-								{#if o.hours && !o.hours.startsWith('VERIFY')}
-									<span class="block text-sm text-neutral-600">{formatOutletHours(o.hours)}</span>
-								{/if}
-								{#if !online}
-									<span class="mt-1 inline-block text-xs font-semibold text-amber-800">
-										Pesan langsung di outlet
-									</span>
-								{/if}
-							</span>
-							<span
-								class="shrink-0 rounded-full px-3.5 py-1.5 text-sm font-bold {selectedId === o.id
-									? 'bg-brand text-white'
-									: 'bg-ink text-white'}"
-							>
-								{selectedId === o.id ? 'Dipilih' : 'Pilih'}
-							</span>
-						</button>
-					</li>
+		{#key cityId}
+			<ul class="outlets divide-y divide-line" aria-label={getCity(cityId)?.name}>
+				{#each outlets as outlet, index (outlet.id)}
+					<OutletOptionRow
+						{outlet}
+						selected={selectedId === outlet.id}
+						{index}
+						onselect={() => onselect?.(outlet.id)}
+					/>
 				{/each}
 			</ul>
-
-			<p class="mt-4 text-center text-xs text-neutral-500">
-				Satu pesanan untuk satu outlet. Harga/ketersediaan ikut outlet yang dipilih.
-			</p>
-		</div>
+		{/key}
 	</div>
-{/if}
+</dialog>
+
+<style>
+	dialog {
+		--gutter: clamp(1.1rem, 5.5vw, 1.75rem);
+		overscroll-behavior: contain;
+	}
+	dialog::backdrop {
+		background: rgb(36 26 32 / 0.42);
+		backdrop-filter: blur(5px);
+	}
+	.panel {
+		padding-bottom: calc(0.6rem + env(safe-area-inset-bottom));
+	}
+	.illustration {
+		min-height: clamp(7.5rem, 32vw, 9rem);
+		padding-left: var(--gutter);
+		background: radial-gradient(ellipse at 76% 5%, var(--color-brand-soft), transparent 71%);
+	}
+	h2 {
+		color: var(--color-ink);
+		font-size: clamp(1.95rem, 8.6vw, 2.55rem);
+		line-height: 0.99;
+		letter-spacing: -0.035em;
+	}
+	.kiosk {
+		position: absolute;
+		width: 39%;
+		right: 9%;
+		top: 50%;
+		transform: translateY(-49%);
+		pointer-events: none;
+	}
+	.kiosk img {
+		width: 100%;
+		height: auto;
+	}
+	.cities,
+	.outlets {
+		margin-inline: var(--gutter);
+	}
+	.cities {
+		font-size: clamp(0.76rem, 3.5vw, 0.91rem);
+		color: var(--color-muted);
+	}
+	.cities button[aria-pressed='true'] {
+		color: var(--color-brand-dark);
+	}
+	.cities::after {
+		content: '';
+		position: absolute;
+		bottom: -2px;
+		width: calc(100% / var(--count));
+		height: 4px;
+		background: var(--color-brand);
+		border-radius: 100% 35% 65% 30%;
+		transform: translateX(calc(100% * var(--index))) scaleX(0.76);
+		pointer-events: none;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		dialog[open] {
+			--sheet-lift: 1.65rem;
+			transform-origin: center bottom;
+			animation: selector-open 0.42s cubic-bezier(0.18, 0.88, 0.27, 1) backwards;
+		}
+		dialog[open]::backdrop {
+			animation: veil 0.32s ease-out backwards;
+		}
+		.kiosk img {
+			animation: kiosk-land 0.65s cubic-bezier(0.18, 0.86, 0.28, 1) 70ms backwards;
+			transform-origin: 50% 82%;
+		}
+		.cities::after {
+			transition: transform 0.36s cubic-bezier(0.19, 0.89, 0.28, 1.12);
+		}
+	}
+	@media (prefers-reduced-motion: no-preference) and (min-width: 640px) {
+		dialog[open] {
+			--sheet-lift: 0.75rem;
+			transform-origin: center;
+		}
+	}
+	@keyframes selector-open {
+		from {
+			opacity: 0;
+			transform: translateY(var(--sheet-lift)) scale(0.98);
+		}
+	}
+	@keyframes kiosk-land {
+		from {
+			opacity: 0;
+			transform: translateY(16%) scale(0.85) rotate(8deg);
+		}
+		65% {
+			transform: translateY(-2%) scale(1.04) rotate(-1deg);
+		}
+	}
+	@keyframes veil {
+		from {
+			opacity: 0;
+		}
+	}
+</style>

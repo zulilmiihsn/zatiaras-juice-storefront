@@ -1,8 +1,15 @@
 // Logika cart murni. FR-CART-001/002/003. Satu outlet per order.
 // ADR 2026-09-25: satu cart normal = satu outlet; pindah outlet wajib revalidasi.
-import type { Availability, OutletId } from '$lib/core/contracts';
+import type { AddOn, Availability, OutletId } from '$lib/core/contracts';
 import { posLineId, type PosCatalogItem } from '$lib/core/live-menu';
-import { jumboEligible, unitPrice, type Ice, type Size, type Sweetness } from '$lib/core/options';
+import {
+	addOnTotal,
+	jumboEligible,
+	unitPrice,
+	type Ice,
+	type Size,
+	type Sweetness
+} from '$lib/core/options';
 import type { CategorySlug, PublicMenuItem } from '$lib/data/menu';
 import {
 	AVAILABILITY_VERIFIED,
@@ -13,6 +20,8 @@ import {
 } from '$lib/data/menu';
 
 export interface Line {
+	addOns?: AddOn[];
+	note?: string;
 	menuItemId: string;
 	posProductId?: string;
 	name: string;
@@ -32,9 +41,18 @@ export interface Line {
 // Kunci baris: item yang sama dengan opsi berbeda adalah baris berbeda.
 // Tanpa opsi, kunci = menuItemId (kompatibel dengan pemakaian lama).
 export function lineKey(
-	l: Pick<Line, 'menuItemId' | 'posProductId' | 'size' | 'sweet' | 'ice'>
+	l: Pick<Line, 'menuItemId' | 'posProductId' | 'size' | 'sweet' | 'ice' | 'addOns' | 'note'>
 ): string {
 	const id = l.posProductId ? posLineId(l.posProductId) : l.menuItemId;
+	if (l.addOns?.length || l.note?.trim())
+		return JSON.stringify([
+			id,
+			l.size ?? 'REG',
+			l.sweet ?? 'NORMAL',
+			l.ice ?? 'NORMAL',
+			l.addOns?.map((a) => a.id).sort() ?? [],
+			l.note?.trim() ?? ''
+		]);
 	if (!l.size && !l.sweet && !l.ice) return id;
 	return [id, l.size ?? '', l.sweet ?? '', l.ice ?? ''].join('|');
 }
@@ -59,8 +77,13 @@ export function setQty(lines: Line[], key: string, qty: number): Line[] {
 
 function jumboForLine(line: Line): number | null {
 	if (line.size !== 'REG' || line.basePrice === undefined) return null;
-	if (line.posProductId || line.jumboPrice !== undefined) return line.jumboPrice ?? null;
-	return jumboEligible(line.category) ? unitPrice(line.basePrice, 'JUMBO') : null;
+	const jumbo =
+		line.posProductId || line.jumboPrice !== undefined
+			? line.jumboPrice
+			: jumboEligible(line.category)
+				? unitPrice(line.basePrice, 'JUMBO')
+				: null;
+	return jumbo ? jumbo + addOnTotal(line.addOns) : null;
 }
 
 // Tawaran naik ukuran: Reguler jadi Jumbo. Baris yang sudah sama dengan Jumbo digabung.
@@ -96,6 +119,20 @@ export function upsizeGain(line: Line): number {
 
 export function subtotal(lines: Line[]): number {
 	return lines.reduce((s, l) => s + l.price * l.qty, 0);
+}
+
+export function checkoutLines(lines: readonly Line[]) {
+	return lines.map((line) => ({
+		slug: line.posProductId && line.menuItemId.startsWith('pos:') ? undefined : line.menuItemId,
+		posProductId: line.posProductId,
+		...(line.addOns?.length ? { addOnIds: line.addOns.map((extra) => extra.id) } : {}),
+		...(line.note ? { note: line.note } : {}),
+		qty: line.qty,
+		size: line.size,
+		sweet: line.sweet,
+		ice: line.ice,
+		expectedUnitPrice: line.price
+	}));
 }
 
 export type RevalidateStatus = 'unchanged' | 'price-changed' | 'unavailable';
@@ -136,7 +173,7 @@ export function revalidateForOutlet(
 		const removed: RevalidatedLine[] = [];
 		for (const line of lines) {
 			const switched = line.outletId !== targetOutlet;
-			if (switched && line.menuItemId.startsWith('pos:')) {
+			if (switched && (line.menuItemId.startsWith('pos:') || line.addOns?.length)) {
 				removed.push({ ...line, outletId: targetOutlet, status: 'unavailable' });
 				continue;
 			}
@@ -167,13 +204,24 @@ export function revalidateForOutlet(
 			});
 			continue;
 		}
-		const price = l.size === 'JUMBO' ? match.jumboPrice : match.basePrice;
-		if (!price) {
+		const drinkPrice = l.size === 'JUMBO' ? match.jumboPrice : match.basePrice;
+		// Extras are scoped to a branch. The same ID elsewhere may mean a different topping.
+		const offers =
+			l.addOns?.length && match.posProductId && l.outletId === targetOutlet
+				? live?.productById?.(match.posProductId)?.addOns
+				: undefined;
+		const selected =
+			offers?.filter((extra) =>
+				l.addOns?.some((chosen) => chosen.id === extra.id && chosen.name === extra.name)
+			) ?? [];
+		if (!drinkPrice || selected.length !== (l.addOns?.length ?? 0)) {
 			removed.push({ ...l, outletId: targetOutlet, status: 'unavailable' });
 			continue;
 		}
+		const price = drinkPrice + addOnTotal(selected);
 		const current: RevalidatedLine = {
 			...l,
+			...(selected.length ? { addOns: selected } : {}),
 			...match,
 			outletId: targetOutlet,
 			price,

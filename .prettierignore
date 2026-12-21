@@ -12,7 +12,13 @@ bun.lockb
 worker-configuration.d.ts
 
 # Non-app sources: skill packs, scratch experiments, frozen planning pack.
-# These are not application code; `pnpm lint` must not fail on them.
+# These are not application code; `bun run lint` must not fail on them.
+/.claude/
 /.opencode/
+/.superpowers/
+/.taste-skill/
+/docs/superpowers/
 /scratch/
+/scripts/
 /ZATIARAS_WEB_V1_SOURCE_OF_TRUTH_2026-09-15/
+skills-lock.json

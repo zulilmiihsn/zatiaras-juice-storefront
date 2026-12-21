@@ -30,6 +30,37 @@ const item = (over: Partial<PosMenuItem> = {}): PosMenuItem => ({
 });
 
 describe('priceOrder dengan menu hidup POS', () => {
+	it('menghitung ulang ekstra per cup dari katalog dan membatasi catatan', () => {
+		const jelly = { id: 'jelly', name: 'Jelly', price: 2000 };
+		const product = item({ id: 'juice', addOns: [jelly], jumboPrice: 31000 });
+		const catalog = { ...live([product]), byId: new Map([['juice', product]]) };
+		const line = {
+			posProductId: 'juice',
+			qty: 2,
+			addOnIds: ['jelly'],
+			size: 'JUMBO' as const,
+			note: ' Es\ndipisah '
+		};
+		const price = (patch: Partial<typeof line> & { expectedUnitPrice?: number }) =>
+			priceOrder({ ...req, items: [{ ...line, ...patch }] }, now, catalog);
+		expect(price({})).toMatchObject({
+			ok: true,
+			total: 66000,
+			items: [{ unitPrice: 33000, addOns: [jelly], note: 'Es dipisah' }]
+		});
+		expect(price({ expectedUnitPrice: 31000 })).toEqual({ ok: false, error: 'price_changed' });
+		expect(price({ addOnIds: ['jelly', 'jelly'] })).toEqual({ ok: false, error: 'option_invalid' });
+		expect(price({ addOnIds: ['lain'] })).toEqual({ ok: false, error: 'add_on_unavailable' });
+		expect(price({ note: 'x'.repeat(121) })).toEqual({ ok: false, error: 'note_too_long' });
+		expect(price({ note: 'x'.repeat(120) })).toMatchObject({ ok: true });
+		expect(
+			priceOrder(
+				{ ...req, items: [{ ...line, note: 'x'.repeat(120) }], note: 'y'.repeat(50) },
+				now,
+				catalog
+			)
+		).toMatchObject({ ok: false, error: 'note_too_long' });
+	});
 	it('menerima produk POS tanpa slug dan menghitung harga dari ID walau namanya sama', () => {
 		const juice = item({ id: 'juice', name: 'Jus Uji', price: 10000, jumboPrice: 17500 });
 		const other = { ...juice, id: 'other', price: 5000 };

@@ -1,0 +1,207 @@
+.tracking .fruit-clock {
+	height: 88%;
+	top: 6%;
+	rotate: -9deg;
+	border-radius: 50%;
+	background: linear-gradient(145deg, #fff5d8, #ffdf96);
+	box-shadow:
+		0 0.4em 0 #f2ab33,
+		0 0.9em 1.3em #773f1021;
+}
+.tracking .fruit-clock svg {
+	position: absolute;
+	inset: 9%;
+	width: 82%;
+	background: var(--color-cream);
+	border-radius: 50%;
+	box-shadow: inset 0 3px 8px #9f521a29;
+}
+.tracking .fruit-clock img {
+	position: absolute;
+	width: 39%;
+	top: -12%;
+	right: -2%;
+	rotate: 15deg;
+}
+.tracking .timeout .headline {
+	gap: 2.5rem;
+}
+.tracking .expiry h2 {
+	font-size: clamp(1.45rem, 3vw, 1.95rem);
+	font-weight: 800;
+	line-height: 1.1;
+}
+.tracking .expiry h2 + p {
+	margin-top: 0.55rem;
+	color: var(--color-muted);
+}
+.tracking .paid-help {
+	margin-top: 1.4rem;
+	padding-top: 1.15rem;
+	border-top: 1px solid var(--color-line);
+}
+.tracking .paid-help h3 {
+	font-size: 1rem;
+	font-weight: 800;
+	margin-bottom: 0.35rem;
+}
+.tracking .paid-help strong {
+	white-space: nowrap;
+}
+.tracking .paid-help p {
+	color: var(--color-muted);
+	font-size: 0.925rem;
+	line-height: 1.55;
+}
+.tracking .paid-help .link {
+	margin-top: 0.35rem;
+}
+@media (max-width: 820px) {
+	.tracking .timeout .headline {
+		gap: 0.5rem;
+		min-height: 6.25rem;
+	}
+	.tracking .ready .status-body {
+		padding-block: 1.1rem 1.25rem;
+	}
+	.tracking .preparing .queue {
+		font-size: min(4.25rem, 22cqi);
+		margin-block: 0 0.85rem;
+	}
+	.tracking .expiry {
+		padding-top: 0.4rem;
+	}
+}
+@media (prefers-reduced-motion: no-preference) {
+	.tracking .activity i {
+		animation: bob 1.35s ease-in-out infinite;
+	}
+	.tracking .activity i:nth-child(2) {
+		animation-delay: 0.13s;
+	}
+	.tracking .activity i:nth-child(3) {
+		animation-delay: 0.26s;
+	}
+	.tracking .drink-scene .thumb {
+		animation: stir 2.8s ease-in-out 2;
+	}
+	.tracking .ready .status-summary {
+		animation: unfold 0.38s cubic-bezier(0.22, 0.88, 0.3, 1);
+	}
+	.tracking .done .marker path,
+	.tracking .copy path[pathLength] {
+		stroke-dasharray: 1;
+		animation: draw-check 0.34s ease-out backwards;
+	}
+	.tracking .fruit-clock .hands {
+		transform-origin: 50% 50%;
+		animation: wind 0.82s cubic-bezier(0.2, 0.8, 0.3, 1.13) backwards;
+	}
+	.tracking .fruit-clock img {
+		transform-origin: bottom left;
+		animation: leaf-settle 0.68s cubic-bezier(0.16, 0.9, 0.28, 1.22) backwards;
+	}
+	.tracking .ready .kiosk {
+		animation: counter-land 0.58s cubic-bezier(0.18, 0.75, 0.22, 1.18) backwards;
+	}
+	.tracking .preparing .drink-scene::before {
+		animation: blend 0.85s cubic-bezier(0.18, 0.82, 0.3, 1) backwards;
+	}
+	.tracking .pickup-pass .queue,
+	.tracking .pass-dialog[open] .queue {
+		animation: stamp-number 0.44s cubic-bezier(0.2, 0.85, 0.24, 1.13) 0.08s backwards;
+	}
+	.tracking .pass-dialog[open]::backdrop {
+		animation: dim 0.28s ease-out;
+	}
+	.tracking .pass-dialog[open] {
+		animation: present 0.38s cubic-bezier(0.17, 0.83, 0.23, 1.05);
+	}
+	.tracking .address {
+		animation: unfold 0.36s ease-out;
+	}
+	.tracking .expiry .primary svg,
+	.tracking .directions svg {
+		transition: translate 0.26s ease-out;
+	}
+	.tracking .expiry .primary:is(:hover, :focus-visible) svg {
+		translate: 3px;
+	}
+	.tracking .directions:is(:hover, :focus-visible) svg {
+		translate: 2px -2px;
+	}
+}
+@media (forced-colors: active) {
+	.tracking .ready .status-summary,
+	.tracking .pass-dialog,
+	.tracking .primary {
+		border: 1px solid CanvasText;
+	}
+}
+@keyframes bob {
+	0%,
+	55%,
+	100% {
+		translate: 0;
+	}
+	25% {
+		translate: 0 -5px;
+	}
+}
+@keyframes stir {
+	50% {
+		rotate: 5deg;
+		translate: 0 -3%;
+	}
+}
+@keyframes draw-check {
+	from {
+		stroke-dashoffset: 1;
+	}
+	to {
+		stroke-dashoffset: 0;
+	}
+}
+@keyframes wind {
+	from {
+		rotate: -105deg;
+	}
+}
+@keyframes leaf-settle {
+	from {
+		rotate: 42deg;
+		scale: 0.74;
+	}
+}
+@keyframes counter-land {
+	from {
+		scale: 0.86;
+		translate: 0 -6%;
+		rotate: 4deg;
+	}
+}
+@keyframes blend {
+	from {
+		scale: 0.8;
+		rotate: 12deg;
+	}
+}
+@keyframes stamp-number {
+	from {
+		scale: 1.09;
+		rotate: -2deg;
+		opacity: 0.45;
+	}
+}
+@keyframes present {
+	from {
+		scale: 0.93;
+		translate: 0 1.4rem;
+		opacity: 0;
+	}
+}
+@keyframes dim {
+	from {
+		opacity: 0;
+	}
+}

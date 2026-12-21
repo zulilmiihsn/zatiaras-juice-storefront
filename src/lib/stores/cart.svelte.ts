@@ -49,6 +49,7 @@ function loadOutlet(): string {
 
 let lines = $state<Line[]>(loadLines());
 let outletId = $state<string>(loadOutlet());
+let lastAddition = $state.raw<{ slug: string }>();
 
 function save(): void {
 	if (!browser) return;
@@ -62,6 +63,9 @@ export const cart = {
 	},
 	get count(): number {
 		return lines.reduce((s, l) => s + l.qty, 0);
+	},
+	get lastAddition() {
+		return lastAddition;
 	},
 	get outletId(): string {
 		return outletId;
@@ -96,6 +100,7 @@ export const cart = {
 			outletId = next.outletId;
 			rememberOutlet(next.outletId, 'manual');
 			save();
+			lastAddition = { slug: next.menuItemId };
 		}
 	},
 	// key = lineKey(baris); untuk baris tanpa opsi sama dengan menuItemId.
