@@ -11,7 +11,7 @@
 	<div class="intro-copy">
 		<h1 class="motion-title font-editorial font-extrabold">Pesan <span>rame-rame</span></h1>
 		<p class="motion-arrive">
-			Pilih minuman dan jadwal ambil. Outlet akan mengecek pesananmu sebelum kamu bayar lewat QRIS.
+			Pilih menu dan jadwal ambil. Outlet akan mengecek pesananmu sebelum kamu bayar lewat QRIS.
 		</p>
 		{#if savedDraftsCount}
 			<button

@@ -2,7 +2,7 @@ import { renderSVG } from 'uqr';
 import type { PageServerLoad } from './$types';
 import { OUTLETS, canAcceptWebOrders } from '$lib/core/outlets';
 import { kioskSecret } from '$lib/server/kiosk-session';
-import type { ServerEnv } from '$lib/server/staff-session';
+import type { ServerEnv } from '$lib/server/secrets';
 
 export const load: PageServerLoad = ({ url, platform, setHeaders }) => {
 	setHeaders({ 'cache-control': 'private, no-store' });

@@ -113,7 +113,7 @@ change brand identity or product scope.
     Cards are flat flavor-colour fields holding
     the official photos from `static/images/assortment/` (`avocado`, `avocado-chocolate`,
     `mango`); the cup never overlaps card text. One `Pesan` link per card (whole card is the
-    hit area) to `/menu/[slug]`; analytics `product_clicked` with source `terlaris`.
+    hit area) to `/menu/[slug]`.
     No price (owner decision), never stock or availability. Bento from
     768px, one column below. From 1024px the whole section fits one viewport height (100dvh
     minus 96px header clearance, minimum 560px) with type and gaps scaled by dvh. Keyboard focus ring sits on the card; hover lifts and tilts the
@@ -245,7 +245,7 @@ change brand identity or product scope.
 - Forms: single column on phone, grouped columns only when related fields fit;
   labels stay visible, errors inline, action full-width on narrow viewports.
 - Checkout/order: minimal header and no marketing footer/navigation.
-- Outlet crew/admin tools: dedicated internal header, no storefront CTA/nav/footer.
+
 - Empty/loading/error states retain the same page frame and explain next action.
 - While menu prices/availability remain unverified, discovery stays open but prices
   are labeled pending confirmation and cart/checkout actions remain unavailable; never
@@ -325,7 +325,7 @@ change brand identity or product scope.
 
 ## 5. Responsive quality checks
 
-- Route smoke every public, commerce, support, and crew route at 320px and 1440px.
+- Route smoke every public, commerce, and support route at 320px and 1440px.
 - Measure `documentElement.scrollWidth <= innerWidth` at 320/360/375/390/768/1024/
   1280/1440px.
 - Check header/drawer, page H1 wrap, cards, forms, sticky controls, footer, empty/error

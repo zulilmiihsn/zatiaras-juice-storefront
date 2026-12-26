@@ -1,5 +1,5 @@
-// See https://svelte.dev/docs/kit/types#app.d.ts
-// for information about these interfaces
+// Lihat https://svelte.dev/docs/kit/types#app.d.ts
+// untuk informasi tentang interface ini
 declare global {
 	namespace App {
 		interface Platform {

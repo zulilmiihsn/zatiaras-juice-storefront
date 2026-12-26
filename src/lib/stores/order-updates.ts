@@ -1,5 +1,5 @@
-// WebSocket messages only invalidate the current view. Fetch the authoritative order after
-// subscribing as well, to cover changes between opening the page and connecting.
+// Pesan WebSocket hanya meng-invalidate tampilan saat ini. Ambil pesanan otoritatif setelah
+// subscribe juga, untuk menangkap perubahan antara halaman dibuka dan koneksi tersambung.
 type ReadStatus = boolean | 'reconcile' | 'manual';
 export function watchOrder(id: string, read: (signal: AbortSignal) => Promise<ReadStatus>) {
 	return watchUpdates('/api/orders/' + encodeURIComponent(id) + '/events', read, 4000);

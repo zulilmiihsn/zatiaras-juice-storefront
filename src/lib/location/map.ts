@@ -1,7 +1,7 @@
 import type { Outlet } from '$lib/core/contracts';
 import { CITY_CENTROIDS } from './suggest';
 
-/** City overview only: never use a centroid as an outlet marker or distance claim. */
+/** Hanya untuk tampilan kota: jangan pernah pakai centroid sebagai marker outlet atau klaim jarak. */
 export function cityMapView(
 	cityId: string
 ): { center: [number, number]; zoom: number } | undefined {
@@ -9,7 +9,7 @@ export function cityMapView(
 	return city ? { center: [city.lon, city.lat], zoom: 11 } : undefined;
 }
 
-/** Coordinate verification is separate from the legacy outlet.verified flag. */
+/** Verifikasi koordinat terpisah dari flag lama outlet.verified. */
 export function outletMapPoint(outlet: Outlet): [number, number] | null {
 	const point = outlet.coordinates;
 	if (
@@ -23,4 +23,14 @@ export function outletMapPoint(outlet: Outlet): [number, number] | null {
 	)
 		return null;
 	return [point.longitude, point.latitude];
+}
+
+/** Petunjuk arah Google Maps ke titik [longitude, latitude]. */
+export function directionsUrl([longitude, latitude]: [number, number]): string {
+	return `https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}`;
+}
+
+export function outletRouteUrl(outlet: Outlet | undefined): string | undefined {
+	const point = outlet && outletMapPoint(outlet);
+	return point ? directionsUrl(point) : outlet?.mapsUrl;
 }

@@ -1,4 +1,4 @@
-import { WITA_OFFSET_MIN } from '$lib/core/whatsapp-order';
+import { WITA_OFFSET_MIN } from '$lib/core/format';
 
 // Sisakan satu hari untuk penyelesaian sebelum data pesanan dihapus.
 export const ORDER_RETENTION_MS = 60 * 24 * 60 * 60 * 1000;

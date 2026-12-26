@@ -59,17 +59,12 @@
 							</svg>
 							<span class="sr-only">Selesai</span>
 						{:else if i === 0}
-							<svg viewBox="0 0 24 24" aria-hidden="true"
-								><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect
-									x="14"
-									y="3"
-									width="7"
-									height="7"
-									rx="1.5"
-								/><rect x="3" y="14" width="7" height="7" rx="1.5" /><path
-									d="M21 14v.01M14 14v.01M14 21v.01M18 18h3v3h-4"
-								/><path d="M14 17h.01M17 21v.01M21 17v.01" /></svg
-							>
+							<svg viewBox="0 0 24 24" aria-hidden="true">
+								<path
+									d="M4 9V6.5A2.5 2.5 0 0 1 6.5 4H9M15 4h2.5A2.5 2.5 0 0 1 20 6.5V9M20 15v2.5a2.5 2.5 0 0 1-2.5 2.5H15M9 20H6.5A2.5 2.5 0 0 1 4 17.5V15"
+								/>
+								<path d="M7.5 12h9" />
+							</svg>
 						{:else if i === 1}
 							<svg viewBox="0 0 24 24" aria-hidden="true"
 								><path

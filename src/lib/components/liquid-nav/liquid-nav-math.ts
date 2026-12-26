@@ -68,7 +68,7 @@ export function dropPath(x: number, y: number, r: number, bend: number) {
 	);
 }
 
-/** Observe untransformed header items when trigger attaches or resizes, never on a scroll frame. */
+/** Amati item header yang tidak di-transform saat trigger terpasang atau berubah ukuran, tidak pernah pada frame scroll. */
 export function observeLiquidRow(
 	triggerEl: HTMLButtonElement,
 	onMeasure: (data: {

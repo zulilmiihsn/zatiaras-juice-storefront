@@ -4,7 +4,7 @@ import { AWAITING_TTL_MS } from '$lib/server/orders-db';
 import { gatewayConfig, simulationEnabled } from '$lib/server/qris';
 import { OUTLETS } from '$lib/core/outlets';
 import { staticQrisImage } from '$lib/core/static-qris';
-import type { ServerEnv } from '$lib/server/staff-session';
+import type { ServerEnv } from '$lib/server/secrets';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ request, platform, url }) => {

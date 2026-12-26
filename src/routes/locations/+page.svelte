@@ -10,7 +10,6 @@
 		readRememberedOutlet,
 		suggestFromCf
 	} from '$lib/location/suggest';
-	import { track } from '$lib/analytics/events';
 	import OutletAccordionItem from './OutletAccordionItem.svelte';
 	import './locations-base.css';
 	import './locations-items.css';
@@ -44,7 +43,7 @@
 		};
 	});
 
-	// Browsing the map never changes the cart's pickup outlet.
+	// Menjelajah peta tidak pernah mengubah outlet pengambilan di keranjang.
 	function chooseCity(id: string) {
 		locationRequest++;
 		geoState = 'idle';
@@ -63,20 +62,17 @@
 			geoState = 'denied';
 			return;
 		}
-		track('browser_location_requested', {});
 		const request = ++locationRequest;
 		geoState = 'asking';
 		navigator.geolocation.getCurrentPosition(
 			(pos) => {
-				track('browser_location_granted', {});
-				// A later manual selection wins over an outstanding GPS request.
+				// Pilihan manual yang lebih baru mengalahkan permintaan GPS yang belum selesai.
 				if (request !== locationRequest) return;
 				const found = nearestCityFromCoords(pos.coords.latitude, pos.coords.longitude);
 				if (found) chooseCity(found.id);
 				geoState = found ? 'done' : 'outside';
 			},
 			() => {
-				track('browser_location_denied', {});
 				if (request === locationRequest) geoState = 'denied';
 			},
 			{ timeout: 10000, maximumAge: 300000 }

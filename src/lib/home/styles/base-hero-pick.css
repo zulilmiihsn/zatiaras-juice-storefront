@@ -38,7 +38,7 @@
 	transition: color 0.25s;
 }
 
-/* ───────── HERO · the promise ───────── */
+/* ───────── HERO · janjinya ───────── */
 .zh .hero {
 	background: var(--magenta);
 	height: 100svh;
@@ -57,7 +57,7 @@
 	flex-direction: column;
 	gap: clamp(16px, 3vh, 28px);
 }
-/* the slogan, set flat in the brand face: one colour, no effects */
+/* slogan, ditata datar dengan font brand: satu warna, tanpa efek */
 .zh .hero h1 {
 	margin: 0;
 	font: 800 clamp(72px, min(10vw, 19svh), 144px)/0.9 var(--display);
@@ -72,7 +72,7 @@
 .zh .hero h1 .b {
 	margin-left: 0.42em;
 }
-/* Z-Crop: the symbol, cropped huge, one tone under the magenta */
+/* Z-Crop: simbol, di-crop sangat besar, satu tone di bawah magenta */
 .zh .zcrop {
 	position: absolute;
 	z-index: 1;
@@ -84,7 +84,7 @@
 	opacity: 0.2;
 	pointer-events: none;
 }
-/* Z-Flow: the hero pours into the page */
+/* Z-Flow: hero tertuang ke dalam halaman */
 .zh .flow {
 	position: absolute;
 	z-index: 1;
@@ -155,7 +155,7 @@
 	color: var(--cream);
 }
 
-/* ───────── PICK · the live thing ───────── */
+/* ───────── PICK · bagian yang hidup ───────── */
 .zh .pick {
 	padding: var(--gap) var(--m);
 }

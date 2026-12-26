@@ -83,7 +83,7 @@ export function createCupAnimator(ctx: CupAnimatorCtx) {
 		cam.updateProjectionMatrix();
 	}
 
-	// Past the hero the worker no longer hears about scrolling, so a hidden cup must not count as idle.
+	// Setelah lewat hero, worker tidak lagi mendapat kabar scroll, jadi cup yang tersembunyi tidak boleh dihitung idle.
 	const prewarm = createPrewarmScheduler(
 		shim,
 		ZJ,

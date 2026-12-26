@@ -1,12 +1,13 @@
 import storefront from '../.svelte-kit/cloudflare/_worker.js';
 import { isValidOutletId } from '../src/lib/core/outlets.ts';
+import { purgeOld } from '../src/lib/server/orders-db/lifecycle.ts';
 
 export interface OrderEventsEnv extends Cloudflare.Env {
 	ORDER_EVENTS: DurableObjectNamespace;
 }
 
-// One hibernating room per pickup code. Only the Worker binding can publish.
-// The separate menu namespace carries one cache revision per outlet and no order data.
+// Satu room hibernasi per kode pengambilan. Hanya binding Worker yang bisa publish.
+// Namespace menu terpisah menyimpan satu revisi cache per outlet, tanpa data pesanan.
 export class OrderEvents implements DurableObject {
 	private readonly state: DurableObjectState;
 
@@ -17,13 +18,13 @@ export class OrderEvents implements DurableObject {
 	async fetch(request: Request): Promise<Response> {
 		const menu = new URL(request.url).pathname.startsWith('/api/menu/');
 		if (request.method === 'POST') {
-			// Commit the new revision before browsers refetch from any Worker isolate.
+			// Simpan revisi baru sebelum browser melakukan fetch ulang dari isolate Worker mana pun.
 			if (menu) await this.state.storage.put('revision', crypto.randomUUID());
 			for (const socket of this.state.getWebSockets()) {
 				try {
 					socket.send('changed');
 				} catch {
-					// A browser can disconnect while a notification is in flight.
+					// Browser bisa putus saat notifikasi sedang dikirim.
 				}
 			}
 			return new Response(null, { status: 204 });
@@ -67,5 +68,9 @@ export default {
 		const order = await env.DB.prepare('SELECT 1 FROM orders WHERE id = ?').bind(match![1]).first();
 		if (!order) return new Response(null, { status: 404 });
 		return env.ORDER_EVENTS.getByName(match![1]).fetch(request);
+	},
+	// Janji hapus 60 hari di halaman Privasi tetap berlaku walau tidak ada pesanan baru.
+	async scheduled(event: ScheduledController, env: OrderEventsEnv): Promise<void> {
+		await purgeOld(env.DB, event.scheduledTime);
 	}
 } satisfies ExportedHandler<OrderEventsEnv>;

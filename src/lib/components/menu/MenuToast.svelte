@@ -10,7 +10,7 @@
 <div role="status" aria-atomic="true" class="sr-only">
 	{#if notice}
 		{#key notice}
-			{notice.message}{notice.added ? ` ditambahkan. Keranjang berisi ${cartCount} cup.` : ''}
+			{notice.message}{notice.added ? ` ditambahkan. Keranjang berisi ${cartCount} item.` : ''}
 		{/key}
 	{/if}
 </div>

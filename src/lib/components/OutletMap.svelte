@@ -48,7 +48,7 @@
 	let startupTimer: ReturnType<typeof setTimeout> | undefined;
 	let creditsInitialized = false;
 	let previousCity = '';
-	// MapLibre owns marker updates; this lifecycle registry must not retrigger Svelte effects.
+	// MapLibre yang mengurus update marker; registry lifecycle ini tidak boleh memicu ulang effect Svelte.
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	const markers = new Map<OutletId, { marker: Marker; button: HTMLButtonElement }>();
 	const selected = $derived(outlets.find((outlet) => outlet.id === selectedOutletId));

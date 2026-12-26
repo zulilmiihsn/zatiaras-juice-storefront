@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { FINAL_ORDER_STATES } from '$lib/core/order-machine';
+import { outletRouteUrl } from '$lib/location/map';
 import type { Order, Outlet } from '$lib/core/contracts';
 import { getOutlet } from '$lib/core/outlets';
 import {
-	FINAL_ORDER_STATES,
 	orderWatchStatus,
 	ORDER_STEPS,
 	fetchPublicOrder,
 	formatTimeLeft,
 	fromPublicOrder,
-	routeUrlForOutlet,
 	stageForState,
 	type PublicOrder
 } from './order-helpers';
@@ -138,7 +138,7 @@ describe('order-helpers', () => {
 
 	it('computes Google Maps route URLs and formats countdown timers', () => {
 		const juanda = getOutlet('juanda')!;
-		expect(routeUrlForOutlet(juanda)).toBe(
+		expect(outletRouteUrl(juanda)).toBe(
 			'https://www.google.com/maps/dir/?api=1&destination=-0.4760393,117.1375474'
 		);
 
@@ -147,11 +147,11 @@ describe('order-helpers', () => {
 			coordinates: undefined,
 			mapsUrl: 'https://maps.example.test/juanda'
 		};
-		expect(routeUrlForOutlet(unverifiedWithFallback)).toBe('https://maps.example.test/juanda');
+		expect(outletRouteUrl(unverifiedWithFallback)).toBe('https://maps.example.test/juanda');
 		expect(
-			routeUrlForOutlet({ ...juanda, coordinates: undefined, mapsUrl: undefined })
+			outletRouteUrl({ ...juanda, coordinates: undefined, mapsUrl: undefined })
 		).toBeUndefined();
-		expect(routeUrlForOutlet(undefined)).toBeUndefined();
+		expect(outletRouteUrl(undefined)).toBeUndefined();
 
 		expect(formatTimeLeft(125_001, 0)).toBe('2:06');
 		expect(formatTimeLeft(65_000, 0)).toBe('1:05');

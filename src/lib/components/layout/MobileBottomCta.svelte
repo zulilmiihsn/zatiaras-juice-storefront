@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { rupiah } from '$lib/core/format';
 	import ArrowIcon from '$lib/components/ArrowIcon.svelte';
 
 	let {
@@ -46,9 +47,7 @@
 			</div>
 			<div class="flex items-center gap-2.5">
 				{#if verifiedPrice}
-					<span class="font-display text-sm font-bold text-ink"
-						>Rp{cartSubtotal.toLocaleString('id-ID')}</span
-					>
+					<span class="font-display text-sm font-bold text-ink">{rupiah(cartSubtotal)}</span>
 				{:else}
 					<span class="text-xs font-semibold text-muted">Lihat pesanan</span>
 				{/if}

@@ -142,7 +142,7 @@
 </div>
 
 <style>
-	/* The mockup reserves its full size even when the screen contents are off camera. */
+	/* Mockup tetap memesan ukuran penuh meski isi layarnya di luar jangkauan camera. */
 	.zh :global(.phone .screen) {
 		content-visibility: auto;
 	}

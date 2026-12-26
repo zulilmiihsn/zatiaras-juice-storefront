@@ -75,7 +75,7 @@ export async function listAwaiting(
 	});
 }
 
-// Rotate through outstanding status updates so an old order cannot block later ones.
+// Gilir update status yang tertunda supaya satu pesanan lama tidak menahan yang sesudahnya.
 export async function listReconciliation(db: D1Database, outletId: string, now = Date.now()) {
 	const { results } = await db
 		.prepare(
@@ -90,21 +90,4 @@ export async function listReconciliation(db: D1Database, outletId: string, now =
 		.bind(outletId, now - 24 * 60 * 60_000, Math.floor(now / 30_000))
 		.all<{ id: string; outletId: string; state: 'CONFIRMED' | 'PREPARING' | 'EXPIRED' }>();
 	return results ?? [];
-}
-
-// Daftar kerja panel kasir web lama (/outlet/kasir). Pesanan kini dikelola di antrean ZatiarasPOS;
-// fungsi ini dipertahankan sampai route panel lama dihapus dari repo.
-export async function listActive(
-	db: D1Database,
-	outletId: string,
-	now: number
-): Promise<StoredOrder[]> {
-	await expireStale(db, outletId, now);
-	const { results } = await db
-		.prepare(
-			`SELECT * FROM orders WHERE outlet_id = ? AND (state IN ('AWAITING_CASHIER','CONFIRMED','PREPARING','READY') OR (state = 'COMPLETED' AND updated_at > ?)) ORDER BY created_at ASC LIMIT 100`
-		)
-		.bind(outletId, now - 3 * 60 * 60 * 1000)
-		.all<Row>();
-	return (results ?? []).map(fromRow);
 }

@@ -1,6 +1,6 @@
 import type { Outlet } from './contracts';
 
-// Only filenames are bundled. Operations supplies and verifies the merchant QR before configuring it.
+// Hanya nama file yang ikut di-bundle. Tim operasional menyediakan dan memverifikasi QR merchant sebelum mengonfigurasinya.
 const assets = new Set(Object.keys(import.meta.glob('/static/qris/*.{png,jpg,jpeg,webp}')));
 
 export function staticQrisImage(

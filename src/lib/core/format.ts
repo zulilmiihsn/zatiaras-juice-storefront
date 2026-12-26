@@ -1,7 +1,4 @@
-// Pesan WhatsApp untuk jalur kasir (tanpa gateway). Murni, tanpa DOM, mudah dites.
-// Kasir membaca pesan ini dan mengetik ulang ke POS, jadi formatnya tetap, satu baris per item.
-import type { Order, Outlet } from './contracts';
-import { ICE_LABEL, SIZE_LABEL, SWEET_LABEL } from './options';
+// Format teks dan angka untuk pelanggan: rupiah, jam WITA, nomor WhatsApp. Murni, tanpa DOM.
 
 export interface PickupChoice {
 	id: string;
@@ -33,7 +30,7 @@ export function pickupText(choice: PickupChoice, now: Date): string {
 		: `${choice.label} (sekitar ${witaClock(now, choice.minutes)} WITA)`;
 }
 
-// POS stores pickup time and both notes in the first line's 160-character field.
+// POS menyimpan waktu ambil dan kedua catatan di field 160 karakter pada baris pertama.
 export function orderNoteLimit(pickup: string, firstItemNote?: string): number {
 	const separator = ' · ';
 	const reserved = [firstItemNote?.trim(), pickup].filter(Boolean).join(separator);
@@ -65,54 +62,6 @@ export function groupWhatsapp(raw: unknown): string {
 		return '';
 	const number = normalizeWaNumber(raw);
 	return number.startsWith('8') ? '62' + number : number;
-}
-
-// Nomor tujuan pesanan: telepon outlet bila ada, jika tidak nomor resmi yang sudah dikonfigurasi.
-// Null = belum ada nomor terverifikasi, UI wajib menutup tombol kirim (fail-closed).
-export function resolveOrderNumber(
-	outlet: Pick<Outlet, 'phone'>,
-	fallback: { number: string; configured: boolean }
-): string | null {
-	if (outlet.phone) return normalizeWaNumber(outlet.phone);
-	return fallback.configured ? normalizeWaNumber(fallback.number) : null;
-}
-
-export interface MessageInput {
-	order: Order;
-	outletName: string;
-	city: string;
-	pickupLabel: string;
-	note?: string;
-}
-
-function itemLine(i: Order['items'][number], n: number): string {
-	const size = i.size ? `, ${SIZE_LABEL[i.size]}` : '';
-	const head = `${n}. ${i.name ?? i.menuItemId}${size} x${i.qty} = ${rupiah(i.unitPrice * i.qty)}`;
-	const opts: string[] = [];
-	if (i.sweet) opts.push(`Manis: ${SWEET_LABEL[i.sweet]}`);
-	if (i.ice) opts.push(`Es: ${ICE_LABEL[i.ice]}`);
-	if (i.addOns?.length) opts.push('Tambahan: ' + i.addOns.map((extra) => extra.name).join(', '));
-	if (i.note) opts.push('Catatan: ' + i.note);
-	return opts.length ? `${head}\n   ${opts.join(', ')}` : head;
-}
-
-export function buildOrderMessage(m: MessageInput): string {
-	const { order } = m;
-	const lines = [
-		'Halo Zatiaras Juice, saya mau pesan untuk diambil',
-		'',
-		`Kode: ${order.id}`,
-		`Outlet: ${m.outletName} (${m.city})`,
-		`Diambil: ${m.pickupLabel}`,
-		`Nama: ${order.contact.name}`,
-		'',
-		...order.items.map((i, k) => itemLine(i, k + 1)),
-		'',
-		`Total: ${rupiah(order.total)}`,
-		'Bayar: saat ambil di kasir, tunai atau QRIS'
-	];
-	if (m.note?.trim()) lines.push(`Catatan: ${m.note.trim()}`);
-	return lines.join('\n');
 }
 
 export function waOrderLink(number: string, message: string): string {

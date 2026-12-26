@@ -107,6 +107,10 @@
 				lewat 60 hari.
 			</li>
 			<li>
+				Untuk mencegah pesanan palsu, server mencatat kode acak dari alamat internetmu saat memesan.
+				Kode ini dipakai selama 30 menit dan dihapus paling lambat keesokan harinya.
+			</li>
+			<li>
 				Catatan transaksi penjualan di sistem kasir outlet disimpan sebagai pembukuan usaha, selama
 				diperlukan untuk keperluan itu dan kewajiban hukum.
 			</li>
@@ -123,9 +127,6 @@
 				outlet.
 			</li>
 			<li>Isian formulir feedback.</li>
-			<li>
-				Catatan interaksi website, seperti halaman dan menu yang dilihat, tanpa nama dan kontak.
-			</li>
 		</ul>
 		<p>
 			Saat Pesan Rame-Rame dikirim, tab ini juga menyimpan salinan sementara supaya pesanan bisa

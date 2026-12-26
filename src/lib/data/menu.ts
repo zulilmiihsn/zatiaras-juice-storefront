@@ -43,7 +43,7 @@ export interface PublicMenuItem {
 // Harga reguler dari daftar menu resmi 2026-06-18 (seed POS), sama di semua outlet.
 // Pesan online tetap tertutup selama AVAILABILITY_VERIFIED false.
 export const MENU_VERIFIED = true;
-// Outlet states below include legacy/demo values, not a published live feed.
+// Status outlet di bawah memuat nilai lama/demo, bukan feed live yang dipublikasikan.
 export const AVAILABILITY_VERIFIED = false;
 
 export { MENU };
@@ -61,8 +61,4 @@ export function priceFor(item: PublicMenuItem, outletId: OutletId): number {
 
 export function availabilityFor(item: PublicMenuItem, outletId: OutletId): Availability {
 	return item.availability[outletId] ?? 'AVAILABLE';
-}
-
-export function isOrderable(item: PublicMenuItem, outletId: OutletId): boolean {
-	return availabilityFor(item, outletId) !== 'SOLD_OUT';
 }

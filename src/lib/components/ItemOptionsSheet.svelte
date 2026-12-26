@@ -10,7 +10,8 @@
 	} from '$lib/core/options';
 	import type { AddOn } from '$lib/core/contracts';
 	import DrinkOptions from './DrinkOptions.svelte';
-	import { rupiah } from '$lib/core/whatsapp-order';
+	import { liveMenu } from '$lib/stores/live-menu.svelte';
+	import { rupiah } from '$lib/core/format';
 	import ProductThumb from '$lib/components/ProductThumb.svelte';
 	import { flavourFor } from '$lib/data/flavours';
 
@@ -90,6 +91,7 @@
 				</div>
 			</div>
 			<DrinkOptions
+				food={liveMenu.isFood(item.slug)}
 				offers={item.addOns}
 				bind:note
 				bind:addOns

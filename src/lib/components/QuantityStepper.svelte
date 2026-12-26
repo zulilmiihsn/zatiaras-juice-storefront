@@ -16,7 +16,7 @@
 	} = $props();
 
 	function edit(input: HTMLInputElement) {
-		// Allow a blank field while replacing a quantity with the keyboard.
+		// Izinkan field kosong saat mengganti jumlah lewat keyboard.
 		if (!input.value) return;
 		const next = Math.max(min, Math.min(max, Math.floor(input.valueAsNumber)));
 		input.value = String(next);

@@ -2,10 +2,10 @@
 // ADR 2026-09-25: multi-city entity hierarchy Samarinda/Berau/Balikpapan.
 import type { Outlet } from './core/contracts';
 import { CITIES, outletPath } from './core/outlets';
-import { normalizeWaNumber } from './core/whatsapp-order';
+import { normalizeWaNumber } from './core/format';
 import { outletMapPoint } from './location/map';
 
-export const SITE_URL = 'https://www.zatiarasjuice.biz.id'; // Canonical host verified 2026-12-24.
+export const SITE_URL = 'https://www.zatiarasjuice.biz.id'; // Host canonical diverifikasi 2026-12-24.
 export const SITE_NAME = 'Zatiaras Juice';
 export const INSTAGRAM_URL = 'https://instagram.com/zatiaras_juice';
 
@@ -13,8 +13,8 @@ export function canonical(path: string): string {
 	return `${SITE_URL}${path}`;
 }
 
-// Wrap a JSON-LD payload in its script tag and neutralize `<` so untrusted strings
-// can never break out of `<script>` inside HTML.
+// Bungkus payload JSON-LD dalam tag script dan netralkan `<` supaya string tak tepercaya
+// tidak pernah bisa keluar dari `<script>` di dalam HTML.
 export function jsonLdTag(json: string): string {
 	return `<script type="application/ld+json">${json.replace(/</g, '\\u003c')}</` + 'script>';
 }

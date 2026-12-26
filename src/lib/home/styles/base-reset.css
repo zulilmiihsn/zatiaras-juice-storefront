@@ -62,7 +62,7 @@ html.lenis.lenis-smooth {
 	margin: 0 auto;
 }
 
-/* one fixed canvas: above every ground, below the words */
+/* satu canvas fixed: di atas semua latar, di bawah tulisan */
 .zh #cupclip {
 	position: fixed;
 	inset: 0;
@@ -143,7 +143,7 @@ html:has(.zh) {
 .zh.js .still {
 	display: none;
 }
-/* Keep the server photo in the same slot as the moving cup until its first placement. */
+/* Foto dari server tetap di slot yang sama dengan cup bergerak sampai penempatan pertamanya. */
 .zh:not(.cup-placed) .hero .still {
 	display: block;
 	position: absolute;

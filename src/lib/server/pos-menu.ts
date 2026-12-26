@@ -155,7 +155,7 @@ export async function getLiveMenu(
 	const cfg = posMenuConfig(env);
 	if (!cfg) return null;
 	const now = opts.now ?? Date.now();
-	// Checkout always needs a new quote, including when the browsing cache is still fresh.
+	// Checkout selalu butuh quote baru, termasuk saat cache untuk browsing masih segar.
 	const entry = opts.forCheckout ? undefined : memory.get(outletId);
 	const cached =
 		opts.revision === undefined || opts.revision === entry?.revision ? entry?.menu : undefined;

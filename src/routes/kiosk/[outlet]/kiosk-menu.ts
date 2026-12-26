@@ -4,6 +4,7 @@ import type { MenuCard } from '$lib/core/menu-sections';
 import type { DrinkExtras, ItemOptions } from '$lib/core/options';
 import { addLine, checkoutLines, type Line } from '$lib/stores/cart-logic';
 import { saveOrder } from '$lib/stores/orders';
+import { liveMenu } from '$lib/stores/live-menu.svelte';
 
 export function setupTabletIdleWatch(options: {
 	idleUrl: () => string;
@@ -62,19 +63,22 @@ export function addKioskCardLine(
 ): { lines?: Line[]; problem?: string } {
 	if (!card.pos) return {};
 	const pos = card.pos;
-	const next = addLine(lines, {
-		menuItemId: card.website?.slug ?? posLineId(pos.id),
-		posProductId: pos.id,
-		name: pos.name,
-		price,
-		qty,
-		...opts,
-		...extras,
-		outletId,
-		availability: 'AVAILABLE'
-	});
+	const next = addLine(
+		lines,
+		liveMenu.withoutDrinkOptions({
+			menuItemId: card.website?.slug ?? posLineId(pos.id),
+			posProductId: pos.id,
+			name: pos.name,
+			price,
+			qty,
+			...opts,
+			...extras,
+			outletId,
+			availability: 'AVAILABLE'
+		})
+	);
 	if (next.length > 20 || next.some((line) => line.qty > 20)) {
-		return { problem: 'Maksimal 20 pilihan dan 20 cup per pilihan.' };
+		return { problem: 'Maksimal 20 pilihan dan 20 item per pilihan.' };
 	}
 	return { lines: next };
 }
@@ -148,7 +152,7 @@ export async function submitKioskOrder(params: {
 			return {
 				ok: false,
 				uncertain: false,
-				problem: 'Periksa pilihan minuman atau minta bantuan kasir.'
+				problem: 'Periksa pilihan menu atau minta bantuan kasir.'
 			};
 		}
 
@@ -165,7 +169,7 @@ export async function submitKioskOrder(params: {
 			throw new Error('Invalid receipt');
 		}
 		if (tablet) {
-			// Only show the order code and amount on a shared device.
+			// Di perangkat bersama, hanya tampilkan kode pesanan dan nominal.
 			location.reload();
 			return { ok: true };
 		}
@@ -186,7 +190,7 @@ export async function submitKioskOrder(params: {
 		try {
 			saveOrder(order);
 		} catch {
-			/* The server receipt is still reachable without local storage. */
+			/* Struk dari server tetap bisa diakses tanpa local storage. */
 		}
 		location.replace('/order/' + order.id);
 		return { ok: true };

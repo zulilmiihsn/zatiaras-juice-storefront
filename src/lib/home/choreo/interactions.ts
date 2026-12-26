@@ -17,7 +17,7 @@ export function setupInteractions(data: HomeData, sh: PageShim): void {
 	);
 	document.querySelectorAll('[data-rise]').forEach((el) => io.observe(el));
 
-	// FAQ: one answer open at a time
+	// FAQ: hanya satu jawaban terbuka dalam satu waktu
 	document.querySelectorAll<HTMLButtonElement>('.qa button').forEach((b) => {
 		b.addEventListener('click', () => {
 			const li = b.parentElement;

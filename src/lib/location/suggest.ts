@@ -1,8 +1,8 @@
-// Smart location: remembered > IP suggestion > manual > browser-geo (explicit only).
+// Lokasi pintar: yang diingat > saran IP > manual > geo browser (hanya jika diminta).
 // IP tidak pernah lock outlet. Browser geo hanya setelah klik "Gunakan Lokasi Saya".
 import { browser } from '$app/environment';
 import type { CityInfo, LocationSource, Outlet } from '$lib/core/contracts';
-import { CITIES, OUTLETS, getCity, getOutlet, suggestCityFromLabel } from '$lib/core/outlets';
+import { OUTLETS, getCity, getOutlet, suggestCityFromLabel } from '$lib/core/outlets';
 
 export { suggestCityFromLabel };
 
@@ -93,32 +93,15 @@ export function suggestionWithRememberedFirst(
 	};
 }
 
-export function allCities(): CityInfo[] {
-	return CITIES;
-}
-
-export function outletsOf(cityId: string): Outlet[] {
-	return OUTLETS.filter((o) => o.cityId === cityId);
-}
-
-// Browser geo: hitung outlet terdekat hanya bila koordinat outlet terverifikasi.
-// V1: only Juanda has a sourced point; incomplete coverage cannot prove nearest outlet.
-// Keep manual/IP fallback rather than rank one verified branch against missing points.
-export function nearestOutlet(lat: number, lon: number): Outlet | null {
-	void lat;
-	void lon;
-	return null;
-}
-
 // Centroid kota kasar (publik, untuk saran kota saja — BUKAN pin outlet).
 // Samarinda dari repo resmi tim; Balikpapan pusat kota umum.
-// Berau corrected 2026-10-12 from Kelurahan Tanjung Redeb's published profile:
+// Berau dikoreksi 2026-10-12 dari profil terbitan Kelurahan Tanjung Redeb:
 // https://kel-tanjungredeb.beraukab.go.id/profil (117.5186 E, 2.1406 N).
 // Jangan pernah dipakai untuk klaim jarak presisi / lock outlet otomatis.
 export const CITY_CENTROIDS: { cityId: string; lat: number; lon: number }[] = [
 	{ cityId: 'samarinda', lat: -0.5021, lon: 117.1536 },
 	{ cityId: 'berau', lat: 2.1406, lon: 117.5186 },
-	// OSM place=city node 2417847197, checked 2026-10-17. City reference only, never an outlet pin.
+	// Node OSM place=city 2417847197, dicek 2026-10-17. Hanya acuan kota, tidak pernah jadi pin outlet.
 	// https://api.openstreetmap.org/api/0.6/node/2417847197.json
 	{ cityId: 'balikpapan', lat: -1.2398711, lon: 116.8593379 }
 ];

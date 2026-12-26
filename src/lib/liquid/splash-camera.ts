@@ -1,4 +1,4 @@
-// Product-shot camera geometry and smoothstep utilities for LiquidSplash.
+// Geometri camera product-shot dan utilitas smoothstep untuk LiquidSplash.
 import { liquidBackingSize } from './wave';
 
 export type V3 = [number, number, number];
@@ -19,12 +19,12 @@ export const smooth = (a: number, b: number, x: number) => {
 	return t * t * (3 - 2 * t);
 };
 
-// Product-shot camera: slightly above the rim, long lens.
+// Camera product-shot: sedikit di atas rim, lensa panjang.
 export const CAM: V3 = [0, 2.2, 7.8];
 export const FWD = norm(sub([0, 1.25, 0], CAM));
 export const RIGHT = norm(cross(FWD, [0, 1, 0]));
 export const UP = cross(RIGHT, FWD);
-/** Crown half width (arm reach) in world units. */
+/** Setengah lebar crown (jangkauan lengan) dalam unit world. */
 export const REACH = 1.85;
 
 export function computeSplashFraming(

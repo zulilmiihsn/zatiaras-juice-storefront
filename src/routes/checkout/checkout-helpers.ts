@@ -98,7 +98,7 @@ export function getCheckoutErrorMessage(code: string): string {
 		case 'add_on_unavailable':
 			return 'Tambahan berubah atau habis. Cek kembali keranjang.';
 		case 'too_many_lines':
-			return 'Maksimal 20 pilihan minuman per pesanan.';
+			return 'Maksimal 20 pilihan menu per pesanan.';
 		case 'name_required':
 			return 'Nama pemesan wajib diisi.';
 		case 'slot_required':

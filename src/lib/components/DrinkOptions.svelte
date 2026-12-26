@@ -11,7 +11,7 @@
 	} from '$lib/core/options';
 	import QuantityStepper from './QuantityStepper.svelte';
 	import AddOnPicker from './drink-options/AddOnPicker.svelte';
-	import { rupiah } from '$lib/core/whatsapp-order';
+	import { rupiah } from '$lib/core/format';
 	import type { AddOn } from '$lib/core/contracts';
 
 	let {
@@ -22,6 +22,7 @@
 		offers = [],
 		basePrice,
 		jumboPrice,
+		food = false,
 		unit,
 		onadd,
 		onchange
@@ -33,6 +34,7 @@
 		offers?: AddOn[];
 		basePrice: number;
 		jumboPrice: number | null;
+		food?: boolean;
 		unit: number;
 		onadd: () => void;
 		onchange?: () => void;
@@ -77,11 +79,13 @@
 {/snippet}
 
 <div class="options">
-	{#if jumboPrice !== null}
-		{@render choices('Ukuran', 'size', SIZES, SIZE_LABEL)}
+	{#if !food}
+		{#if jumboPrice !== null}
+			{@render choices('Ukuran', 'size', SIZES, SIZE_LABEL)}
+		{/if}
+		{@render choices('Tingkat manis', 'sweet', SWEETNESS, SWEET_LABEL)}
+		{@render choices('Es', 'ice', ICE, ICE_LABEL)}
 	{/if}
-	{@render choices('Tingkat manis', 'sweet', SWEETNESS, SWEET_LABEL)}
-	{@render choices('Es', 'ice', ICE, ICE_LABEL)}
 	{#if offers.length}
 		<AddOnPicker {offers} bind:addOns {onchange} />
 	{/if}
@@ -236,7 +240,7 @@
 			scale: 0.97;
 		}
 	}
-	@media (max-width: 360px) {
+	@media (max-width: 365px) {
 		.segments button {
 			font-size: 0.75rem;
 		}

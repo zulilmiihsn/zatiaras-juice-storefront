@@ -11,38 +11,6 @@
 .zh.js .how li[data-rise].in.on {
 	opacity: 1;
 }
-.zh .chip {
-	transition:
-		background-color 0.3s,
-		color 0.3s,
-		box-shadow 0.3s;
-}
-.zh .phone .sw0,
-.zh .phone .ic0 {
-	background: var(--ink);
-	color: #fff;
-	box-shadow: none;
-}
-.zh .phone[data-s='1'] .sw0,
-.zh .phone[data-s='2'] .sw0,
-.zh .phone[data-s='3'] .sw0,
-.zh .phone[data-s='1'] .ic0,
-.zh .phone[data-s='2'] .ic0,
-.zh .phone[data-s='3'] .ic0 {
-	background: #fff;
-	color: var(--ink);
-	box-shadow: inset 0 0 0 1px rgba(36, 26, 32, 0.16);
-}
-.zh .phone[data-s='1'] .sw1,
-.zh .phone[data-s='2'] .sw1,
-.zh .phone[data-s='3'] .sw1,
-.zh .phone[data-s='1'] .ic1,
-.zh .phone[data-s='2'] .ic1,
-.zh .phone[data-s='3'] .ic1 {
-	background: var(--ink);
-	color: #fff;
-	box-shadow: none;
-}
 .zh .pay {
 	transition: background-color 0.4s;
 }
@@ -180,8 +148,7 @@
 		padding-top: 4px;
 	}
 	.zh .hero h1 .a,
-	.zh .hero h1 .b,
-	.zh .menu-head h2 span {
+	.zh .hero h1 .b {
 		translate: none !important;
 	}
 	.zh .phone[data-s='2'] .pay .p1 {
@@ -189,7 +156,7 @@
 	}
 }
 
-/* ── depth: light, layers, perspective ── */
+/* ── kedalaman: cahaya, layer, perspektif ── */
 .zh {
 	background: linear-gradient(180deg, #fffbf4 0%, #fff6ea 100%);
 }
@@ -223,7 +190,7 @@
 	inherits: true;
 	initial-value: #241a20;
 }
-/* each slide hands the hero a palette; the room re-lights between them */
+/* tiap slide memberi hero sebuah palet; pencahayaan ruangan berganti di antaranya */
 .zh .hero {
 	--hHi: #ff58a9;
 	--hBase: #ff1081;
@@ -254,7 +221,7 @@
 .zh .zcrop {
 	fill: var(--hShade);
 }
-/* slides change behind a 3D juice sweep (assets/splash.js); without WebGL they crossfade */
+/* slide berganti di balik sapuan jus 3D (src/lib/home/splash.ts); tanpa WebGL slide melakukan crossfade */
 .zh .hero {
 	position: relative;
 }

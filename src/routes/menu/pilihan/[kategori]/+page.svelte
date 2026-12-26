@@ -1,6 +1,6 @@
 <script lang="ts">
 	import ArrowIcon from '$lib/components/ArrowIcon.svelte';
-	import { rupiah } from '$lib/core/whatsapp-order';
+	import { rupiah } from '$lib/core/format';
 	import { guidePath, MENU_GUIDES } from '$lib/data/menu-guides';
 	import { breadcrumbJsonLd, canonical, jsonLdTag, SITE_NAME } from '$lib/seo';
 	import type { PageProps } from './$types';

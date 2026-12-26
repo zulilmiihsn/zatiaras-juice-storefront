@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import type { PageProps } from './$types';
-	import { rupiah } from '$lib/core/whatsapp-order';
+	import { rupiah } from '$lib/core/format';
 	import { formatOutletHours } from '$lib/core/outlets';
 	import JuiceStillLife from '$lib/components/JuiceStillLife.svelte';
 	import ArrowIcon from '$lib/components/ArrowIcon.svelte';
@@ -12,7 +12,7 @@
 	const idleUrl = $derived('/kiosk/' + data.outlet.id + '?tablet=1');
 
 	onMount(() => {
-		// A tablet returns to a blank start screen. Reopening a cached page must recheck its session.
+		// Tablet kembali ke layar awal kosong. Membuka ulang halaman dari cache harus mengecek sesinya lagi.
 		const restore = (event: PageTransitionEvent) => {
 			if (event.persisted) location.reload();
 		};
@@ -71,7 +71,7 @@
 				<p class="place">{data.outlet.name}, {data.outlet.city}</p>
 				{#if data.view === 'idle'}
 					<h1 class="font-editorial">Pesan <span>di sini.</span></h1>
-					<p>Pilih minuman, lalu bayar lewat QRIS di kasir.</p>
+					<p>Pilih menu, lalu bayar lewat QRIS di kasir.</p>
 					<button
 						type="button"
 						class="tap-scale"

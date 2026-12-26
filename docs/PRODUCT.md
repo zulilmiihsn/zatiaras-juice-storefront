@@ -21,15 +21,15 @@ menu, order, pay safely, know what is happening, and receive my order without un
 
 ## Geography (V1 launch scope)
 
-- Samarinda: Juanda (Jl. Ir. H. Juanda samping Ami Ali Parfum — official team repo),
-  Slamet Riyadi (07:00–22:00 Mon–Sat, Sunday closed — owner-confirmed; street
-  address `VERIFY_VIA_GBP`).
-- Berau: Merah Delima (Jl. Merah Delima depan Klinik Berlian Bakti, 08:00–22:00 WITA,
-  +62813-4988-2015 — triple-corroborated: official team repo + live site + GoFood receipt).
-- Balikpapan: MT Haryono only (owner 2026-11-16; hours `VERIFY_VIA_OPS`).
+- Samarinda: Juanda (07:00–23:00), Wahid Hasyim 1 / M Yamin (07:00–22:00; web orders closed
+  until POS mapping).
+- Berau: Merah Delima (07:00–22:00).
+- Balikpapan: Kutilang (07:00–23:30).
+
+All open daily (WITA). Addresses and phones: `src/lib/core/outlets.ts`.
 
 City/outlet are discovery context, fulfillment context, pricing context, availability
-context, pickup-capacity context, and analytics dimensions.
+context, and pickup-capacity context.
 
 ## Channel role
 
@@ -42,10 +42,10 @@ fulfillment → Pickup → Support/Feedback → Repeat → First-party data.
 Public site, brand homepage, menu + product pages, city + branch pages, outlet selection
 (with IP suggestion + remembered outlet + manual + explicit browser-geo), outlet-aware
 cart, guest checkout, pickup slot, server-verified payment, tracking, WhatsApp exception
-handoff, feedback, group-order request (outlet-aware, approval-gated), crew queue,
-availability + busy/pause, multi-city SEO, analytics with city/outlet dimensions.
+handoff, feedback, group-order request (outlet-aware, approval-gated),
+availability + busy/pause, multi-city SEO. Order handling by crew lives in ZatiarasPOS.
 
 ## Non-goals
 
 Native app, courier fleet, exact omnichannel inventory, marketplace API integration,
-full CRM, loyalty, AI chatbot, kiosk, ERP, mandatory accounts.
+full CRM, loyalty, AI chatbot, ERP, mandatory accounts.

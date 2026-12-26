@@ -62,7 +62,6 @@
 			{#each outlets as outlet (outlet.id)}
 				<OutletCard
 					{outlet}
-					source={'city-' + cityId}
 					selected={outlet.id === selectedId}
 					onlocate={mapped.length > 1 ? showOnMap : undefined}
 				/>

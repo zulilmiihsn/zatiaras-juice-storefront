@@ -55,8 +55,8 @@ export function mountMapObservers(deps: MapObserverDeps): () => void {
 	const scheduleWhenIdle = () => {
 		if (deps.isDisposed() || deps.isStarting() || deps.getStatus() === 'ready' || !mapNear) return;
 		clearTimeout(scrollSettleTimer);
-		// Direct jump / initial view with no active scroll starts immediately;
-		// while scrolling, wait ~500ms after input settles so MapLibre WebGL boot never stalls scroll.
+		// Lompatan langsung / tampilan awal tanpa scroll aktif langsung mulai;
+		// selagi scroll, tunggu ~500ms setelah input tenang supaya boot WebGL MapLibre tidak menghambat scroll.
 		if (lastScrollAt === 0 && isScrollIdle()) {
 			deps.onStartMap();
 			return;

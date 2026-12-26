@@ -67,7 +67,7 @@ export function isNonFatalMapError(event: { error?: unknown; sourceId?: string }
 
 export function compactMapCredits(container: HTMLElement): boolean {
 	const credits = container.querySelector<HTMLDetailsElement>('.maplibregl-ctrl-attrib');
-	// The native control gains its content asynchronously from the active sources.
+	// Control bawaan mendapat isinya secara asynchronous dari source yang aktif.
 	if (!credits?.classList.contains('maplibregl-compact')) return false;
 	credits.open = false;
 	credits.classList.remove('maplibregl-compact-show');

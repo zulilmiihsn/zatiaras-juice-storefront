@@ -1,6 +1,6 @@
 import type { PageShim, TimerId } from '../types.ts';
 
-/* Gentle proximity settle: ease onto rTop=0 after wheel/trackpad scroll stops near a section edge. */
+/* Settle halus berdasarkan jarak: meluncur ke rTop=0 setelah scroll wheel/trackpad berhenti dekat tepi section. */
 export function setupSettle(sh: PageShim): void {
 	const ZJ = window.ZJ;
 	const lenis = ZJ?.lenis;

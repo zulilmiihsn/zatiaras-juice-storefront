@@ -1,7 +1,6 @@
 <script lang="ts">
 	import type { Order, Outlet } from '$lib/core/contracts';
-	import { rupiah } from '$lib/core/whatsapp-order';
-	import { track } from '$lib/analytics/events';
+	import { rupiah } from '$lib/core/format';
 	import OrderCopyButton from './OrderCopyButton.svelte';
 
 	interface Props {
@@ -59,14 +58,7 @@
 			Masukkan tepat {rupiah(payTotal)}, termasuk kode unik {rupiah(order.uniqueCode ?? 0)}. Kasir {outlet.name}
 			akan mencocokkan pembayaran.
 		</p>
-		<a
-			class="primary tap-scale"
-			href={qrImage}
-			download
-			onclick={() => track('payment_created', { outlet: outlet?.id ?? '' })}
-		>
-			Simpan gambar QRIS
-		</a>
+		<a class="primary tap-scale" href={qrImage} download> Simpan gambar QRIS </a>
 		<details class="instructions">
 			<summary>
 				Cara bayar dari galeri

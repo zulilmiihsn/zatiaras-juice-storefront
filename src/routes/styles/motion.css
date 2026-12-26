@@ -8,10 +8,6 @@
 	}
 }
 
-.animate-float {
-	animation: float-y 4s ease-in-out infinite;
-}
-
 @media (prefers-reduced-motion: reduce) {
 	*,
 	*::before,
@@ -21,17 +17,13 @@
 		animation-iteration-count: 1 !important;
 		transition-duration: 0.01ms !important;
 	}
-
-	.animate-float {
-		animation: none;
-	}
 	html {
 		scroll-behavior: auto;
 	}
 }
 
-/* Motion for the outlet, tracking, feedback and about pages. */
-/* Single-line titles and keyed values also share these effects across the storefront. */
+/* Motion untuk halaman outlet, tracking, feedback, dan about. */
+/* Judul satu baris dan nilai ber-key juga memakai efek ini di seluruh storefront. */
 .motion-heading > span {
 	display: block;
 }
@@ -53,9 +45,6 @@
 	}
 	.motion-pop {
 		animation: value-pop 310ms cubic-bezier(0.23, 0.88, 0.29, 1.28) backwards;
-	}
-	.legal-list .legal-title::before {
-		animation: value-pop 360ms cubic-bezier(0.23, 0.88, 0.29, 1.18) 0.13s backwards;
 	}
 	@keyframes value-pop {
 		from {
@@ -84,17 +73,12 @@
 		}
 	}
 	@supports (animation-timeline: view(block 0px)) and (animation-range: entry 65%) {
-		.motion-scroll,
-		.legal-list > section {
+		.motion-scroll {
 			animation: content-lift ease-out backwards;
 			animation-timeline: view(block 0px);
 			animation-range: entry 0% entry 65%;
 		}
-		.legal-list > section {
-			animation-range: entry 0% entry 2rem;
-		}
-		.motion-scroll:focus-within,
-		.legal-list > section:focus-within {
+		.motion-scroll:focus-within {
 			animation: none;
 		}
 	}

@@ -13,7 +13,7 @@ async function loadPackedAsset(
 		const decoder = new DecompressionStream('gzip');
 		const packed = await fetch(`${url}.gz`, { signal });
 		if (packed.ok && packed.body) {
-			// Vite sends .gz with Content-Encoding; Fetch has already unpacked it in that case.
+			// Vite mengirim .gz dengan Content-Encoding; dalam kasus itu Fetch sudah membongkarnya.
 			const data = await (packed.headers.get('content-encoding') === 'gzip'
 				? packed.arrayBuffer()
 				: new Response(packed.body.pipeThrough(decoder)).arrayBuffer());
@@ -41,7 +41,7 @@ export function createHomeAssets(signal: AbortSignal): HomeAssets {
 			));
 		},
 		makeEnvironment(renderer, pixels) {
-			// The decoded pixels are shared, but each WebGL context needs its own reflection map.
+			// Pixel hasil decode dipakai bersama, tetapi tiap context WebGL butuh reflection map sendiri.
 			const texture = new THREE.DataTexture(
 				pixels.data,
 				pixels.width,
@@ -86,19 +86,19 @@ export async function startHomeGraphics(shim: Shim): Promise<void> {
 	try {
 		await startCup3d(shim, assets);
 	} catch {
-		/* fallback stays visible */
+		/* fallback tetap terlihat */
 	}
 	if (!shim.dead && !window.ZJ.reduce) {
-		// Splash only runs when the visitor stays at the hero (scrollY < 8) or clicks a hero dot.
-		// Defer its WebGL2 context + PMREM + shader compile until the page is idle at top (before the 7s slide timer)
-		// or on first hero dot interaction, so early scrolling never stalls on a second WebGL context.
+		// Splash hanya berjalan jika pengunjung tetap di hero (scrollY < 8) atau mengeklik dot hero.
+		// Tunda context WebGL2 + PMREM + compile shader miliknya sampai halaman idle di atas (sebelum timer slide 7 dtk)
+		// atau saat interaksi dot hero pertama, supaya scroll awal tidak pernah macet karena context WebGL kedua.
 		let splashStarted = false;
 		const bootSplash = () => {
 			if (splashStarted || shim.dead || window.ZJ.reduce) return;
 			splashStarted = true;
 			void startSplash(shim, assets)
 				.catch(() => {
-					/* slide swap falls back to CSS crossfade */
+					/* pergantian slide memakai fallback crossfade CSS */
 				})
 				.finally(() => {
 					assets.clearStudio();

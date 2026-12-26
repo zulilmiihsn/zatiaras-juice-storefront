@@ -30,6 +30,19 @@ const item = (over: Partial<PosMenuItem> = {}): PosMenuItem => ({
 });
 
 describe('priceOrder dengan menu hidup POS', () => {
+	it('tidak memberi ukuran, manis, atau es pada camilan', () => {
+		const product = item({ id: 'snack' });
+		const catalog = {
+			...live([product]),
+			byId: new Map([['snack', product]]),
+			catalog: [{ ...product, id: 'snack', category: 'Camilan' }]
+		};
+		const line = { posProductId: 'snack', qty: 1, sweet: 'LESS' as const };
+		const priced = priceOrder({ ...req, items: [line] }, now, catalog);
+		expect(priced.ok && priced.items[0]).toMatchObject({ posProductId: 'snack' });
+		expect(priced.ok && Object.keys(priced.items[0])).not.toContain('sweet');
+	});
+
 	it('membatasi jumlah gabungan per produk POS pada checkout biasa dan grup', () => {
 		const product = item({ id: 'juice', addOns: [{ id: 'jelly', name: 'Jelly', price: 2000 }] });
 		const other = item({ id: 'other' });

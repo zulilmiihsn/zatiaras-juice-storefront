@@ -1,9 +1,7 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import { canonical, productOffer } from '$lib/seo';
 	import { cart } from '$lib/stores/cart.svelte';
-	import { track } from '$lib/analytics/events';
 	import { MENU_VERIFIED } from '$lib/data/menu';
 	import { posImagePath } from '$lib/core/live-menu';
 	import { hasQrisOrSim } from '$lib/core/checkout-gate';
@@ -13,7 +11,7 @@
 	import { DEFAULT_OPTIONS, addOnTotal, jumboEligible, type ItemOptions } from '$lib/core/options';
 	import DrinkOptions from '$lib/components/DrinkOptions.svelte';
 	import OutletChoice from '$lib/components/OutletChoice.svelte';
-	import { rupiah } from '$lib/core/whatsapp-order';
+	import { rupiah } from '$lib/core/format';
 	import ProductThumb from '$lib/components/ProductThumb.svelte';
 	import { flavourFor } from '$lib/data/flavours';
 	import OutletSelector from '$lib/components/OutletSelector.svelte';
@@ -25,8 +23,7 @@
 		buildProductBreadcrumbJsonLd,
 		buildProductJsonLd,
 		getProductStatusBadge,
-		hasInvalidAddOns,
-		revalidateAndSwitchProductOutlet
+		hasInvalidAddOns
 	} from './product-helpers';
 	import './product-page.css';
 
@@ -109,10 +106,6 @@
 	);
 	const ldCrumb = $derived(buildProductBreadcrumbJsonLd(item.name, url));
 
-	onMount(() => {
-		track('product_view', { menu: item.slug, outlet });
-	});
-
 	function pickOutlet(id: string): void {
 		if (!isValidOutletId(id)) return;
 		if (id !== outlet && addOns.length) {
@@ -149,7 +142,7 @@
 	}
 
 	function confirmSwitchAndAdd(): void {
-		revalidateAndSwitchProductOutlet(outlet);
+		cart.switchOutletWithRevalidation(outlet, liveMenu.resolverFor(outlet));
 		confirmOutletSwitch = false;
 		addToCart();
 	}
@@ -226,6 +219,7 @@
 					</p>
 				{/if}
 				<DrinkOptions
+					food={liveMenu.isFood(item.slug)}
 					offers={product?.addOns}
 					bind:note
 					bind:addOns

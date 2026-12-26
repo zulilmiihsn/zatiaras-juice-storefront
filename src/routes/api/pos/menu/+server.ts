@@ -3,7 +3,7 @@ import type { RequestHandler } from './$types';
 import { isValidOutletId } from '$lib/core/outlets';
 import { posAuthorized } from '../_auth';
 
-// The POS sends an invalidation only. Prices and availability still come from its public menu.
+// POS hanya mengirim invalidasi. Harga dan ketersediaan tetap diambil dari menu publiknya.
 export const POST: RequestHandler = async ({ request, platform, url }) => {
 	const env = platform?.env;
 	if (!posAuthorized(request, env)) return json({ error: 'unauthorized' }, { status: 401 });

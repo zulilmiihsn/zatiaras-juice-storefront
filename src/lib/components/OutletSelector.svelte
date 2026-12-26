@@ -1,8 +1,7 @@
-<!-- OutletSelector: manual city/outlet selection. Selalu tersedia, cepat, plain Indonesian.
+<!-- OutletSelector: pilihan kota/outlet manual. Selalu tersedia, cepat, plain Indonesian.
 Props: open, onselect(outletId), onclose. Akses: dialog modal, Escape/klik luar tutup, fokus restore. -->
 <script lang="ts">
 	import { CITIES, getCity, getOutlet, getOutletsByCity } from '$lib/core/outlets';
-	import { track } from '$lib/analytics/events';
 	import OutletOptionRow from './outlet-selector/OutletOptionRow.svelte';
 
 	interface Props {
@@ -23,12 +22,6 @@ Props: open, onselect(outletId), onclose. Akses: dialog modal, Escape/klik luar 
 		if (!open) return;
 		const selectedCity = selectedId ? getOutlet(selectedId)?.cityId : undefined;
 		cityId = selectedCity ?? suggestedCity?.id ?? CITIES[0].id;
-		track('outlet_selector_opened', {
-			suggested_city: suggestedCity?.name ?? 'none'
-		});
-		if (suggestedCity) {
-			track('location_suggested', { city: suggestedCity.name, source: 'ip' });
-		}
 
 		const root = document.documentElement;
 		const previousOverflow = root.style.overflow;

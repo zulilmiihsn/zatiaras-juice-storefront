@@ -132,7 +132,7 @@
 		font-size: 0.95rem;
 	}
 }
-@media (max-width: 360px) {
+@media (max-width: 365px) {
 	.group-detail .ticket header {
 		gap: 0.45rem;
 	}

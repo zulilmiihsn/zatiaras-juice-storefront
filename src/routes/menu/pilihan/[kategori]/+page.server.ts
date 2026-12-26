@@ -15,7 +15,7 @@ export const load: PageServerLoad = async ({ params, platform }) => {
 		outlets.map(async (outlet) => {
 			const live =
 				MENU_VERIFIED && canAcceptWebOrders(outlet) ? await getLiveMenu(env, outlet.id) : null;
-			// A partial feed makes /menu fall back to the editorial catalog without POS-only items.
+			// Feed yang tidak lengkap membuat /menu fallback ke katalog editorial tanpa item khusus POS.
 			const choices = live?.catalog ? (guide.selections[outlet.id] ?? []) : [];
 			const items = choices.flatMap((label) => {
 				const product = live?.items.get(menuKey(label));

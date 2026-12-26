@@ -30,8 +30,8 @@
 	let origin = $state({ x: 0, y: 0 });
 	let pieces = $state.raw<LiquidPiece[]>([]);
 	const amount = $derived(reduced ? Number(compact) : progress);
-	// On desktop the cart and drop share one grid cell. Wait until the cart fully fades out before handing off.
-	const desktop = new MediaQuery('(min-width: 48rem)', true);
+	// Di desktop, keranjang dan tetesan berbagi satu sel grid. Tunggu keranjang memudar penuh sebelum serah terima.
+	const desktop = new MediaQuery('(min-width: 768px)', true);
 	const merged = $derived(amount >= (desktop.current ? 0.45 : 0.4));
 	const waiting = $derived(desktop.current && !merged);
 	const moving = $derived(amount > 0 && amount < 1);
@@ -142,7 +142,7 @@
 		opacity: var(--edge, 1);
 		transition: background-color 0.22s ease-out;
 	}
-	@media (min-width: 48rem) {
+	@media (min-width: 768px) {
 		.trigger {
 			grid-area: 1 / 1;
 		}

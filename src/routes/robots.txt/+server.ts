@@ -1,7 +1,7 @@
 import { SITE_URL } from '$lib/seo';
 
 export function GET(): Response {
-	// Allow crawling public pages by default.
+	// Secara default, izinkan crawling halaman publik.
 	const body = [
 		'User-agent: *',
 		'Allow: /',
@@ -11,8 +11,6 @@ export function GET(): Response {
 		'Disallow: /order/',
 		'Disallow: /track',
 		'Disallow: /group/',
-		'Disallow: /outlet',
-		'Disallow: /analytics',
 		'Disallow: /qa',
 		'Disallow: /api/',
 		`Sitemap: ${SITE_URL}/sitemap.xml`,

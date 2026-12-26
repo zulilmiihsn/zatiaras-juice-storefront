@@ -72,7 +72,7 @@
 		padding: clamp(4.25rem, 8svh, 5rem) var(--m) clamp(2.5rem, 5svh, 3.5rem);
 	}
 }
-/* Desktop visual stages share symmetric vertical padding; #pesan uses a sticky 3-step scroll runway. */
+/* Stage visual desktop memakai padding vertikal simetris yang sama; #pesan memakai runway scroll sticky 3 langkah. */
 @media (min-width: 821px) and (min-height: 600px) {
 	.zh .pin {
 		height: 100dvh;
@@ -197,8 +197,7 @@
 		transition: opacity 0.2s ease;
 		transform: none !important;
 	}
-	.zh .qris-scan,
-	.zh .pay-dot {
+	.zh .qris-scan {
 		animation: none !important;
 	}
 }

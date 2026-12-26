@@ -70,7 +70,7 @@
 	overscroll-behavior-y: contain;
 	scrollbar-width: thin;
 	scrollbar-color: #f4c5d9 transparent;
-	/* Local layers cover each edge shadow when the list reaches that end. */
+	/* Lapisan local menutup bayangan tiap tepi saat daftar mencapai ujung tersebut. */
 	background:
 		linear-gradient(white 45%, transparent) top / 100% 1.5rem no-repeat local,
 		linear-gradient(transparent, white 55%) bottom / 100% 1.5rem no-repeat local,

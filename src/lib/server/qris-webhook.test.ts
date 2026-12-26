@@ -67,10 +67,10 @@ it.each([false, true])(
 		let qrIssued = false;
 		let allowSettlement = false;
 		vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
-			if (url === 'https://pos.test/api/public/menu?outlet=juanda')
+			if (url === 'https://pos.test/api/public/menu?outlet=kutilang')
 				return Response.json({
 					ok: true,
-					outletId: 'juanda',
+					outletId: 'kutilang',
 					items: [{ id: 'juice', name: 'Jus Uji', price: 10000, available: true }]
 				});
 			expect(new Headers(init?.headers).get('authorization')).toBe(
@@ -103,7 +103,7 @@ it.each([false, true])(
 					method: 'POST',
 					headers: { 'idempotency-key': key },
 					body: JSON.stringify({
-						outletId: 'juanda',
+						outletId: 'kutilang',
 						name: 'Kasir Uji',
 						...(group
 							? { group: { pickupAt, whatsapp: '081234567890' } }
@@ -134,11 +134,11 @@ it.each([false, true])(
 						request: new Request('http://localhost/api/pos/orders/' + order.id + '/state', {
 							method: 'POST',
 							headers: { authorization: 'Bearer ' + env.POS_API_TOKEN },
-							body: JSON.stringify({ outletId: 'juanda', to: 'APPROVED' })
+							body: JSON.stringify({ outletId: 'kutilang', to: 'APPROVED' })
 						})
 					} as unknown as Parameters<typeof postPosState>[0]);
 				expect((await review()).status).toBe(503);
-				expect(await listAwaiting(db, 'juanda', Date.now())).toMatchObject([
+				expect(await listAwaiting(db, 'kutilang', Date.now())).toMatchObject([
 					{ group: { retryPayment: true } }
 				]);
 				expect((await Promise.all([review(), review()])).map((r) => r.status)).toEqual([200, 200]);
@@ -166,11 +166,11 @@ it.each([false, true])(
 			).join('');
 			statusAmount = '9999.00';
 			expect((await notify(signature)).status).toBe(403);
-			expect(await listAwaiting(db, 'juanda', Date.now())).toHaveLength(0);
+			expect(await listAwaiting(db, 'kutilang', Date.now())).toHaveLength(0);
 			statusAmount = event.gross_amount;
 			expect(await (await notify(signature)).json()).toEqual({ result: 'applied' });
 			expect(await (await notify(signature)).json()).toEqual({ result: 'duplicate' });
-			expect(await listAwaiting(db, 'juanda', Date.now())).toMatchObject([
+			expect(await listAwaiting(db, 'kutilang', Date.now())).toMatchObject([
 				{ id: order.id, state: 'PAID', uniqueCode: 0 }
 			]);
 			expect(
@@ -178,7 +178,7 @@ it.each([false, true])(
 			).toMatchObject({ n: 1 });
 			event.transaction_status = 'refund';
 			expect(await (await notify(signature)).json()).toEqual({ result: 'applied' });
-			expect(await listAwaiting(db, 'juanda', Date.now())).toHaveLength(0);
+			expect(await listAwaiting(db, 'kutilang', Date.now())).toHaveLength(0);
 			expect((await getPublicOrder(db, order.id))?.state).toBe('REFUNDED');
 			expect(await (await notify(signature)).json()).toEqual({ result: 'duplicate' });
 		} finally {

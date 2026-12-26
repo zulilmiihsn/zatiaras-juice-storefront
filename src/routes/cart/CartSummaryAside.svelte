@@ -2,7 +2,7 @@
 	import { cart } from '$lib/stores/cart.svelte';
 	import { MENU_VERIFIED } from '$lib/data/menu';
 	import { liveMenu } from '$lib/stores/live-menu.svelte';
-	import { rupiah } from '$lib/core/whatsapp-order';
+	import { rupiah } from '$lib/core/format';
 	import type { GateReason } from '$lib/core/checkout-gate';
 	import type { Outlet } from '$lib/core/contracts';
 	import ArrowIcon from '$lib/components/ArrowIcon.svelte';
@@ -27,7 +27,7 @@
 	<OrderSummaryTicket variant="cart">
 		<div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
 			<h2 class="font-editorial text-xl font-extrabold">Total</h2>
-			{#key cart.count}<span class="receipt-count motion-pop tabular-nums">{cart.count} cup</span
+			{#key cart.count}<span class="receipt-count motion-pop tabular-nums">{cart.count} item</span
 				>{/key}
 		</div>
 

@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import { gatewayConfig, verifyQrisNotification } from '$lib/server/qris';
-import type { ServerEnv } from '$lib/server/staff-session';
+import type { ServerEnv } from '$lib/server/secrets';
 import type { RequestHandler } from './$types';
 import { notifyPayment } from '$lib/server/order-events';
 

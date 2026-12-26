@@ -4,8 +4,8 @@ import type { HomeAssets, Shim, SplashPalette } from './types.ts';
 
 export default async function startSplash(sh: Shim, assets: HomeAssets): Promise<void> {
 	const { addEventListener, requestAnimationFrame } = sh;
-	/* Hero slide change: a 3D liquid sheet sweeps the hero; the leading edge rolls into a glossy lip,
-	   the page swaps behind it, and the sheet clears. Idle cost is zero. */
+	/* Pergantian slide hero: lembaran cairan 3D menyapu hero; tepi depannya menggulung jadi bibir mengilap,
+	   halaman berganti di belakangnya, lalu lembaran menghilang. Biaya saat idle nol. */
 	const studioPixels = await assets.loadStudio();
 	if (sh.dead) return;
 	const ZJ = sh.state ?? window.ZJ;
@@ -14,7 +14,7 @@ export default async function startSplash(sh: Shim, assets: HomeAssets): Promise
 	if (!sh.state && canvas instanceof HTMLCanvasElement) {
 		canvas.id = 'splash3d';
 		canvas.setAttribute('aria-hidden', 'true');
-		// Root level: the hero is sticky (own stacking context), so the sweep must sit outside to cover the cup too.
+		// Level root: hero itu sticky (stacking context sendiri), jadi sapuan harus berada di luarnya agar cup ikut tertutup.
 		document.body.appendChild(canvas);
 	}
 	let renderer: THREE.WebGLRenderer;
@@ -31,16 +31,16 @@ export default async function startSplash(sh: Shim, assets: HomeAssets): Promise
 	}
 	renderer.setPixelRatio(Math.min(1.5, ZJ.pixelRatio ?? window.devicePixelRatio));
 	renderer.setClearColor(0x000000, 0);
-	// Reading shader logs waits for the GPU and stalls the page on the first frame.
+	// Membaca log shader menunggu GPU dan membuat halaman macet pada frame pertama.
 	renderer.debug.checkShaderErrors = import.meta.env.DEV;
 
 	const scene = new THREE.Scene();
 	const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
-	camera.position.set(0, 0, 1 / Math.tan(THREE.MathUtils.degToRad(15))); // view height = 2 world units at z=0
+	camera.position.set(0, 0, 1 / Math.tan(THREE.MathUtils.degToRad(15))); // tinggi view = 2 unit world pada z=0
 	camera.lookAt(0, 0, 0);
 
 	const DIR = new THREE.Vector2(1, 0.3).normalize();
-	// Reflect the same photo studio as the cup (Poly Haven "studio_small_09", CC0).
+	// Pantulkan studio foto yang sama dengan cup (Poly Haven "studio_small_09", CC0).
 	const environment = assets.makeEnvironment(renderer, studioPixels);
 	scene.environment = environment.texture;
 	scene.environmentIntensity = 0.8;
@@ -198,7 +198,7 @@ export default async function startSplash(sh: Shim, assets: HomeAssets): Promise
 			renderer.forceContextLoss();
 			if ('remove' in canvas) canvas.remove();
 		} catch {
-			/* ignore teardown error */
+			/* abaikan error teardown */
 		}
 	});
 }

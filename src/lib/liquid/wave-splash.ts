@@ -1,4 +1,4 @@
-// Two-pass half-resolution splash droplet density renderer.
+// Renderer densitas droplet splash dua pass pada setengah resolusi.
 import { DROPLET_STRIDE } from './wave-line';
 import {
 	COMP_UNIFORMS,

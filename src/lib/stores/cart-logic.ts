@@ -166,8 +166,8 @@ export function revalidateForOutlet(
 	live?: LiveOutletResolver
 ): RevalidationResult {
 	const dataVerified = MENU_VERIFIED && (live ? live.verified : AVAILABILITY_VERIFIED);
-	// Without approved outlet data, never alter or drop customer items based on demo
-	// price/availability values. Keep intent and require operator verification later.
+	// Tanpa data outlet yang disetujui, jangan pernah mengubah atau membuang item pelanggan berdasarkan nilai
+	// harga/ketersediaan demo. Simpan niat pelanggan dan wajibkan verifikasi operator nanti.
 	if (!dataVerified) {
 		const kept: RevalidatedLine[] = [];
 		const removed: RevalidatedLine[] = [];
@@ -205,7 +205,7 @@ export function revalidateForOutlet(
 			continue;
 		}
 		const drinkPrice = l.size === 'JUMBO' ? match.jumboPrice : match.basePrice;
-		// Extras are scoped to a branch. The same ID elsewhere may mean a different topping.
+		// Extra berlaku per cabang. ID yang sama di tempat lain bisa berarti topping berbeda.
 		const offers =
 			l.addOns?.length && match.posProductId && l.outletId === targetOutlet
 				? live?.productById?.(match.posProductId)?.addOns

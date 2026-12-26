@@ -40,6 +40,13 @@ describe('outlets', () => {
 		expect(formatOutletHours('08:00-22:00 WITA')).toBe('08:00-22:00 WITA');
 	});
 
+	it('mengikat QRIS statis hanya ke outlet yang sudah terverifikasi', () => {
+		expect(getOutlet('juanda')?.qrisImage).toBe('/qris/juanda.png');
+		for (const outlet of OUTLETS.filter((o) => o.id !== 'juanda')) {
+			expect(outlet.qrisImage).toBeUndefined();
+		}
+	});
+
 	it('checks canAcceptWebOrders against acceptsWebOrders and load', () => {
 		const juanda = getOutlet('juanda')!;
 		const wahid = getOutlet('wahid-hasyim')!;

@@ -1,4 +1,4 @@
-/* Z-Flow edge: the notch cut from each rising section shows magenta (Mode A recognition colour) */
+/* tepi Z-Flow: takik yang dipotong dari tiap section yang naik menampakkan magenta (warna pengenal Mode A) */
 .zh .proof,
 .zh .thick,
 .zh .pick,
@@ -21,7 +21,7 @@
 .zh :is(.proof, .pick, .order, .faq, .soc) h2 {
 	color: var(--ink);
 }
-/* Zatiaras stack: each section pins; the next one wipes over it along the Z-Flow edge */
+/* tumpukan Zatiaras: tiap section di-pin; section berikutnya menyapu di atasnya mengikuti tepi Z-Flow */
 .zh .z-wipe-lead {
 	display: block;
 	height: 0;
@@ -57,7 +57,7 @@
 .zh .teaser .cats li {
 	color: var(--ink);
 }
-/* headline reveal: lines rise cleanly out of each mask (1-2 GPU layers max instead of 6-25) */
+/* reveal headline: baris naik bersih dari tiap mask (maksimal 1-2 layer GPU, bukan 6-25) */
 .zh .js .sp .line {
 	display: block;
 	overflow: hidden;
@@ -79,7 +79,7 @@
 		transition: none;
 	}
 }
-/* the section being covered dims a little, so the wipe reads cleanly */
+/* section yang tertutup sedikit meredup, supaya wipe terbaca jelas */
 .zh .stk-dim {
 	position: absolute;
 	inset: 0;
@@ -88,7 +88,7 @@
 	pointer-events: none;
 	z-index: 5;
 }
-/* Z-Flow liquid wave crest: constant 1:1 raster scale SVG moved via compositor translate3d (0 per-frame raster) */
+/* puncak wave cairan Z-Flow: SVG dengan skala raster tetap 1:1 digerakkan lewat translate3d di compositor (0 raster per frame) */
 .zh .z-wipe-crest {
 	position: absolute;
 	left: 0;
@@ -142,7 +142,7 @@
 	background-color: var(--cream);
 }
 
-/* breathing room: the pinned proof scene fits the viewport with margins; headings never clip their descenders */
+/* ruang napas: scene proof yang di-pin muat di viewport dengan margin; heading tidak pernah memotong descender */
 .zh .pin {
 	padding: var(--sec-pad-y) var(--m);
 	gap: clamp(18px, 3dvh, 32px);

@@ -3,7 +3,6 @@ import { d1, items, mk } from './d1-fixture';
 import {
 	createOrder,
 	getPublicOrder,
-	listActive,
 	listAwaiting,
 	listReconciliation,
 	moveState,
@@ -123,7 +122,7 @@ describe('orders-db (SQL sungguhan)', () => {
 		const a = ((await mk(db, now - 61 * 60e3)) as { id: string }).id; // menggantung > 30 menit
 		const b = ((await mk(db, now - 60e3)) as { id: string }).id;
 		await mk(db, now - 60e3, 'merah-delima');
-		const list = await listActive(db, 'juanda', now);
+		const list = await listAwaiting(db, 'juanda', now);
 		expect(list.map((o) => o.id)).toEqual([b]);
 		expect((await getPublicOrder(db, a, now))?.state).toBe('EXPIRED');
 	});
@@ -155,7 +154,6 @@ describe('orders-db (SQL sungguhan)', () => {
 		expect(await moveState(db, id, 'juanda', 'CONFIRMED', 2000, 12)).toBe('ok');
 		expect(await moveState(db, id, 'juanda', 'CONFIRMED', 3000, 13)).toBe('illegal');
 		expect((await getPublicOrder(db, id, 3500))?.queueNumber).toBe(12);
-		expect((await listActive(db, 'juanda', 3500))[0]?.queueNumber).toBe(12);
 	});
 
 	it('pembatas laju: 20 pesanan per menit per outlet', async () => {

@@ -25,7 +25,7 @@
 
 	let categoryNav: HTMLElement;
 
-	// Keep the active category visible when following a link from the homepage.
+	// Jaga kategori aktif tetap terlihat saat datang dari link di homepage.
 	$effect(() => {
 		const slug = activeCategorySlug;
 		const frame = requestAnimationFrame(() => {

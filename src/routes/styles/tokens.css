@@ -1,10 +1,10 @@
 /*
 Brand: Heritage Magenta #FF1081, Fruit Cream #FFFBF4, Fruit Ink #241A20.
-Product colors stay contextual; no page invents a replacement brand palette.
+Warna produk tetap kontekstual; tidak ada halaman yang mengarang palet brand pengganti.
 */
 @theme {
 	--color-brand: #ff1081;
-	/* Darker magenta is reserved for small text and focus contrast. */
+	/* Magenta lebih gelap khusus untuk teks kecil dan kontras fokus. */
 	--color-brand-dark: #cf0060;
 	--color-brand-contrast: #e0006b;
 	--color-brand-hover: #ed0074;
@@ -60,7 +60,7 @@ main > * {
 	min-width: 0;
 }
 
-/* The backdrop spans the full storefront width, even when the content is capped. */
+/* Backdrop membentang selebar storefront, meski kontennya dibatasi. */
 #konten:has(> .page-wash) {
 	position: relative;
 }
@@ -142,10 +142,10 @@ textarea {
 }
 
 /*
-Zatiaras Display: every glyph carries 0.05em side bearings, so the stock gap is wide.
-Tighten it here once. This sits in @layer base on purpose: an unlayered rule would beat
-every tracking-* utility and silently ignore them. Hero-scale type sets its own tracking.
-Per-glyph baseline and pair kerning live in $lib/kern and KernedText.
+Zatiaras Display: tiap glyph punya side bearing 0.05em, jadi jarak bawaannya lebar.
+Rapatkan di sini sekali saja. Ini sengaja di @layer base: rule tanpa layer akan mengalahkan
+semua utility tracking-* dan diam-diam mengabaikannya. Teks skala hero mengatur tracking sendiri.
+Baseline per glyph dan pair kerning ada di $lib/kern dan KernedText.
 */
 @layer base {
 	/* Zatiaras Display hanya dipakai KAPITAL (keputusan pemilik 2026-11-28): huruf kecilnya tidak
@@ -156,7 +156,7 @@ Per-glyph baseline and pair kerning live in $lib/kern and KernedText.
 		letter-spacing: -0.03em;
 		font-kerning: normal;
 		font-synthesis: none;
-		/* Unhinted, subpixel-positioned outlines: smooth curves at hero sizes. */
+		/* Outline tanpa hinting dengan posisi subpixel: kurva halus pada ukuran hero. */
 		text-rendering: geometricPrecision;
 		-webkit-font-smoothing: antialiased;
 		-moz-osx-font-smoothing: grayscale;
@@ -172,7 +172,7 @@ Per-glyph baseline and pair kerning live in $lib/kern and KernedText.
 		-moz-osx-font-smoothing: grayscale;
 	}
 
-	/* Warm Fruit Cream editorial canvas matching homepage .zh */
+	/* Canvas editorial Fruit Cream hangat, sama dengan .zh di homepage */
 	.commerce-canvas {
 		background:
 			radial-gradient(48% 36% at 100% 0%, rgba(255, 16, 129, 0.06) 0%, transparent 100%),

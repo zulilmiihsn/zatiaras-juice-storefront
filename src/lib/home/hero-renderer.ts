@@ -1,6 +1,6 @@
 import type { NetworkNavigator, PageShim, SplashPalette } from './types.ts';
 
-/* Keep layout, gestures and slide timing on the page. Only the renderer owns the WebGL contexts. */
+/* Layout, gesture, dan timing slide tetap di halaman. Hanya renderer yang memegang context WebGL. */
 export function startHeroRenderer(shim: PageShim): void {
 	const state = window.ZJ;
 	const nav = navigator as NetworkNavigator;
@@ -12,7 +12,7 @@ export function startHeroRenderer(shim: PageShim): void {
 	)
 		return;
 
-	// Give the first frame to the HTML and photo before starting the graphics pipeline.
+	// Beri frame pertama untuk HTML dan foto sebelum memulai pipeline grafis.
 	if (document.readyState !== 'complete') {
 		shim.addEventListener('load', () => startHeroRenderer(shim), { once: true });
 		return;

@@ -94,7 +94,7 @@ export type City = (typeof CITY_NAMES)[number];
 export const OUTLET_IDS = ['juanda', 'wahid-hasyim', 'merah-delima', 'kutilang'] as const;
 export type OutletId = (typeof OUTLET_IDS)[number];
 
-export const FULFILLMENT_METHODS = ['PICKUP'] as const; // future: 'DELIVERY'
+export const FULFILLMENT_METHODS = ['PICKUP'] as const; // nanti: 'DELIVERY'
 export type FulfillmentMethod = (typeof FULFILLMENT_METHODS)[number];
 
 export const LOCATION_SOURCES = ['remembered', 'ip', 'manual', 'browser-geolocation'] as const;
@@ -166,7 +166,7 @@ export interface PickupSlot {
 	id: string;
 	outletId: OutletId;
 	label: string;
-	capacityRule: string; // OPEN, configurable
+	capacityRule: string; // OPEN, bisa dikonfigurasi
 }
 
 export interface CustomerContact {

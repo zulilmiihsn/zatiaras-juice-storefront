@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { AddOn } from '$lib/core/contracts';
 	import { MAX_ADD_ONS } from '$lib/core/options';
-	import { rupiah } from '$lib/core/whatsapp-order';
+	import { rupiah } from '$lib/core/format';
 
 	let {
 		offers,
@@ -15,7 +15,7 @@
 </script>
 
 <fieldset class="extras">
-	<legend>Tambahan <span>per cup</span></legend>
+	<legend>Tambahan <span>per item</span></legend>
 	<div class="extra-list">
 		{#each offers as offer (offer.id)}
 			{@const selected = addOns.some((extra) => extra.id === offer.id)}

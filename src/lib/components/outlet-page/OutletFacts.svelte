@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { normalizeWaNumber } from '$lib/core/whatsapp-order';
+	import { normalizeWaNumber } from '$lib/core/format';
 	import ArrowIcon from '../ArrowIcon.svelte';
 
 	let {

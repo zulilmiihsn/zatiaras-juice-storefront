@@ -123,13 +123,6 @@
 		font-size: 17px;
 	}
 }
-/* still render mode, used to make the light pictures */
-.zh-never {
-	visibility: hidden;
-}
-.zh-never {
-	background: transparent;
-}
 
 /* ───────── TABLET (721px - 1024px) ───────── */
 @media (min-width: 721px) and (max-width: 1024px) {

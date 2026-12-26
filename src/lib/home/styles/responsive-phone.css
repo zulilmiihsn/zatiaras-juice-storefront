@@ -164,36 +164,11 @@
 		grid-template-columns: 1fr;
 		gap: 10px;
 	}
-	.zh .menu-head {
-		height: 42svh;
-	}
-	.zh .menu-head h2 {
-		gap: 0;
-		font-size: 11vw;
-		flex-direction: column;
-		justify-content: space-between;
-		align-items: stretch;
-	}
-	.zh .menu-head h2 span:first-child {
-		align-self: flex-start;
-	}
-	.zh .menu-head h2 span:last-child {
-		align-self: flex-end;
-	}
-	.zh .menu-head .slot {
-		width: 18svh;
-		height: 30svh;
-		margin-left: -9svh;
-		top: 6svh;
-	}
 	.zh .menu .end {
 		display: none;
 	}
 	.zh .rows li {
 		padding: 14px 20px;
-	}
-	.zh .rows .nm {
-		font-size: 21px;
 	}
 	.zh .rows .pr {
 		font-size: 19px;
@@ -206,22 +181,12 @@
 		width: min(320px, 86vw);
 		margin-top: 16px;
 	}
-	.zh .postcard {
-		grid-template-columns: 1fr;
-		padding-top: 72px;
-	}
-	.zh .postcard > div:first-child {
-		padding-right: 80px;
-	}
 	.zh .stamp {
 		width: 64px;
 		top: 52px;
 	}
 	.zh .hero .tag {
 		display: none;
-	}
-	.zh .imprint {
-		overflow-wrap: anywhere;
 	}
 }
 /* Dua tombol tetap sebaris supaya tidak menimpa gambar cup. */

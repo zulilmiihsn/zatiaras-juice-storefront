@@ -14,8 +14,9 @@
 	import { page } from '$app/state';
 	import { getOrder, syncOrderState } from '$lib/stores/orders';
 	import type { Order } from '$lib/core/contracts';
+	import { outletRouteUrl } from '$lib/location/map';
 	import { waLink } from '$lib/support';
-	import { witaClock } from '$lib/core/whatsapp-order';
+	import { witaClock } from '$lib/core/format';
 	import { getOutlet } from '$lib/core/outlets';
 	import { staticQrisImage } from '$lib/core/static-qris';
 	import { formatQueueNumber } from '$lib/core/order-number';
@@ -24,7 +25,6 @@
 		fetchPublicOrder,
 		formatTimeLeft,
 		fromPublicOrder,
-		routeUrlForOutlet,
 		stageForState
 	} from './order-helpers';
 	import OrderStoryHero from './OrderStoryHero.svelte';
@@ -63,7 +63,7 @@
 		try {
 			syncOrderState(id, p.state, p.queueNumber, p);
 		} catch {
-			// The live status must still render if local storage is unavailable.
+			// Status live harus tetap tampil walau local storage tidak tersedia.
 		}
 		order = fromPublicOrder(p, order);
 		return orderWatchStatus(p, clock);
@@ -144,7 +144,7 @@
 	);
 	const expiresAt = $derived(order?.expiresAt);
 	const timeLeft = $derived(formatTimeLeft(expiresAt, clock));
-	const routeUrl = $derived(routeUrlForOutlet(outlet));
+	const routeUrl = $derived(outletRouteUrl(outlet));
 	const qrImage = $derived(
 		unavailable ? undefined : order?.state === 'PENDING_PAYMENT' ? qrUrl : staticImage
 	);

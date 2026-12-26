@@ -40,8 +40,8 @@ export async function initOutletLibreMap(
 	]);
 	if (params.isDisposed()) return { kind: 'aborted' };
 	engine.setWorkerUrl(worker.default);
-	// If the visitor scrolled past #outlet while MapLibre was downloading/parsing,
-	// defer WebGL map creation + shader compile until #outlet is visible and settled again.
+	// Jika pengunjung sudah scroll melewati #outlet selagi MapLibre diunduh/di-parse,
+	// tunda pembuatan peta WebGL + kompilasi shader sampai #outlet terlihat dan diam lagi.
 	if (!params.force && !params.canCreateMapNow()) {
 		return { kind: 'deferred' };
 	}
@@ -118,7 +118,7 @@ export async function initOutletLibreMap(
 	map.on('error', (event) => {
 		console.warn('[OutletMap] map error:', event.error ?? event);
 		if (params.getStatus() !== 'loading' || isNonFatalMapError(event)) return;
-		// Defer removal until MapLibre's event dispatch has completed.
+		// Tunda penghapusan sampai dispatch event MapLibre selesai.
 		queueMicrotask(() => {
 			if (params.getStatus() === 'loading') params.onFail('generic');
 		});
@@ -126,7 +126,7 @@ export async function initOutletLibreMap(
 
 	if (!params.isDisposed()) {
 		map.setStyle('/maps/zatiaras.json', {
-			// MapLibre requires absolute sprite URLs; keep the checked-in style host-independent.
+			// MapLibre mewajibkan URL sprite absolut; style yang di-commit tetap tidak bergantung pada host.
 			transformStyle: (_, style) => ({
 				...style,
 				sprite: Array.isArray(style.sprite)

@@ -1,13 +1,12 @@
 import type { OutletId } from '$lib/core/contracts';
 import { posImagePath, posLineId } from '$lib/core/live-menu';
 import { menuSections } from '$lib/core/menu-sections';
-import { groupWhatsapp } from '$lib/core/whatsapp-order';
+import { groupWhatsapp } from '$lib/core/format';
 import { MAX_GROUP_LINES, MAX_GROUP_QTY } from '$lib/group/limits';
 import { submitGroup } from '$lib/group/logic';
 import { MAX_PICKUP_DELAY_MS, formatPickup, pickupTimestamp } from '$lib/group/schedule';
 import { liveMenu } from '$lib/stores/live-menu.svelte';
 import { getOrder, saveOrder } from '$lib/stores/orders';
-import { track } from '$lib/analytics/events';
 import {
 	PENDING_GROUP_KEY,
 	RETRY_MESSAGE,
@@ -61,7 +60,7 @@ export function validateGroupDetails(input: {
 		!input.lines.length
 	) {
 		return {
-			error: 'Isi nama, nomor WhatsApp, tanggal dan jam ambil, lalu pilih minimal satu minuman.'
+			error: 'Isi nama, nomor WhatsApp, tanggal dan jam ambil, lalu pilih minimal satu menu.'
 		};
 	}
 	if (!phone) return { error: 'Gunakan nomor WhatsApp berawalan 08 atau +628.' };
@@ -76,7 +75,7 @@ export function validateGroupDetails(input: {
 		input.lines.some((line) => line.qty > MAX_GROUP_QTY)
 	) {
 		return {
-			error: `Maksimal ${MAX_GROUP_LINES} jenis minuman, ${MAX_GROUP_QTY} cup per jenis.`
+			error: `Maksimal ${MAX_GROUP_LINES} jenis menu, ${MAX_GROUP_QTY} item per jenis.`
 		};
 	}
 	return { details: { name: cleanName, whatsapp: phone, pickupAt } };
@@ -168,7 +167,7 @@ function mapGroupApiError(
 			return { error: 'Gunakan nomor WhatsApp berawalan 08 atau +628.' };
 		case 'item_sold_out':
 		case 'item_unknown':
-			return { error: 'Stok minuman berubah. Periksa kembali pilihanmu.', refreshMenu: true };
+			return { error: 'Stok menu berubah. Periksa kembali pilihanmu.', refreshMenu: true };
 		case 'price_changed':
 			return {
 				error: 'Harga menu berubah. Periksa kembali total sebelum mengirim.',
@@ -180,13 +179,13 @@ function mapGroupApiError(
 				error: 'Outlet sedang menutup pesanan online. Pilih outlet lain atau coba lagi nanti.'
 			};
 		case 'too_many_lines':
-			return { error: `Pesanan bisa memuat maksimal ${MAX_GROUP_LINES} jenis minuman.` };
+			return { error: `Pesanan bisa memuat maksimal ${MAX_GROUP_LINES} jenis menu.` };
 		case 'bad_request':
 		case 'outlet_invalid':
 		case 'name_required':
 		case 'cart_empty':
 		case 'option_invalid':
-			return { error: 'Data pesanan belum valid. Periksa jadwal, outlet, dan pilihan minuman.' };
+			return { error: 'Data pesanan belum valid. Periksa jadwal, outlet, dan pilihan menu.' };
 		case 'idempotency_conflict':
 			return { error: 'Kiriman tidak dapat dicocokkan. Periksa pesananmu lalu kirim ulang.' };
 		case 'payment_unavailable':
@@ -236,7 +235,6 @@ export async function postPendingGroupOrder(
 				contact: { name: order.name ?? payload.name, whatsapp: '' },
 				pickupSlotId: `${payload.outletId}-group`
 			});
-			track('group_order_submitted', { outlet: payload.outletId, value: order.total });
 		}
 		return { ok: true, orderId: order.id };
 	} catch {

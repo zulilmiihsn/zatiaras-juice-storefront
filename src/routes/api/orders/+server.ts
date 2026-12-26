@@ -4,6 +4,7 @@ import { getOutlet, isValidOutletId } from '$lib/core/outlets';
 import { hasQrisOrSim } from '$lib/core/checkout-gate';
 import { priceOrder, type OrderRequest } from '$lib/core/order-pricing';
 import {
+	admitVisitor,
 	AWAITING_TTL_MS,
 	createOrder,
 	findCheckout,
@@ -12,7 +13,7 @@ import {
 } from '$lib/server/orders-db';
 import { getLiveMenu } from '$lib/server/pos-menu';
 import { resolveMenu } from '$lib/server/pos-binding';
-import type { ServerEnv } from '$lib/server/staff-session';
+import type { ServerEnv } from '$lib/server/secrets';
 import { gatewayConfig, simulationEnabled, startQris } from '$lib/server/qris';
 import { notifyPayment, notifyPos } from '$lib/server/order-events';
 import { MIN_GROUP_ORDER_TOTAL } from '$lib/group/limits';
@@ -74,7 +75,7 @@ async function checkoutResponse(
 }
 
 async function fingerprint(body: OrderRequest): Promise<string> {
-	// Field order in the JSON object may differ on resend. Preserve the order of lines.
+	// Urutan field di objek JSON bisa berbeda saat dikirim ulang. Pertahankan urutan baris.
 	const input = JSON.stringify([
 		body.outletId,
 		body.name,
@@ -89,7 +90,7 @@ async function fingerprint(body: OrderRequest): Promise<string> {
 					item?.sweet,
 					item?.ice,
 					item?.expectedUnitPrice,
-					// Keep fingerprints of existing carts without customisations replayable.
+					// Fingerprint keranjang lama tanpa kustomisasi harus tetap bisa di-replay.
 					...(item?.addOnIds !== undefined || item?.note !== undefined
 						? [
 								Array.isArray(item?.addOnIds) && item.addOnIds.every((id) => typeof id === 'string')
@@ -150,7 +151,7 @@ export const POST: RequestHandler = async ({ request, platform, cookies }) => {
 		if (!kiosk) return json({ error: 'kiosk_invalid' }, { status: 403 });
 	}
 	const gateway = gatewayConfig(env, url);
-	// Kiosk QRIS is paid at the counter and confirmed by the cashier, not by a gateway callback.
+	// QRIS kiosk dibayar di kasir dan dikonfirmasi kasir, bukan lewat callback gateway.
 	const simulation = simulationEnabled(env, url.hostname);
 	const cashier = hasQrisOrSim(getOutlet(outletId), simulation);
 	const paymentMode = kiosk ? 'KIOSK_QRIS' : cashier ? 'CASHIER' : gateway ? 'GATEWAY' : null;
@@ -159,7 +160,7 @@ export const POST: RequestHandler = async ({ request, platform, cookies }) => {
 		return json({ error: 'idempotency_key_required' }, { status: 400 });
 	let identity: CheckoutIdentity | undefined;
 	if (kiosk) {
-		// The unique checkout key limits a scan to one order, even across concurrent retries.
+		// Checkout key yang unik membatasi satu scan untuk satu pesanan, bahkan pada retry bersamaan.
 		identity = { key: kiosk.key, fingerprint: await fingerprint(body) };
 	} else if (key !== null) {
 		if (!/^[A-Za-z0-9_-]{16,128}$/.test(key))
@@ -197,6 +198,15 @@ export const POST: RequestHandler = async ({ request, platform, cookies }) => {
 	if (priced.group && priced.total < MIN_GROUP_ORDER_TOTAL) {
 		return json({ error: 'group_minimum_not_met' }, { status: 400 });
 	}
+	// Cloudflare selalu menimpa header ini, jadi pengunjung tidak bisa memalsukannya.
+	const ip = request.headers.get('cf-connecting-ip');
+	const secret = env.POS_API_TOKEN?.trim();
+	if (
+		ip &&
+		secret &&
+		!(await admitVisitor(env.DB, secret, ip, kiosk ? 'KIOSK' : 'WEB', now.getTime()))
+	)
+		return json({ error: 'rate_limited' }, { status: 429 });
 	const made = await createOrder(
 		env.DB,
 		{

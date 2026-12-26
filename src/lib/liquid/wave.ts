@@ -1,7 +1,7 @@
-// Rasterized liquid sheet: deformation runs on a bounded mesh, once per vertex.
-// The fragment shader only lights the surface; it never traces rays through it.
-// The top edge follows a simulated wave line; droplets thrown by colliding crests
-// are drawn as lit, velocity-stretched sphere impostors in the same material.
+// Lembaran cairan ter-rasterisasi: deformasi berjalan di mesh terbatas, sekali per vertex.
+// Fragment shader hanya menerangi permukaan; tidak pernah melakukan ray tracing menembusnya.
+// Tepi atas mengikuti garis gelombang simulasi; droplet yang terlempar dari puncak bertabrakan
+// digambar sebagai impostor bola berpencahayaan, ditarik sesuai velocity, dengan material yang sama.
 import { FIELD_HEIGHT, FIELD_WIDTH, SurfaceWaves } from './surface-waves';
 import { CREST_BASE, LINE_CELLS, WaveLine, shapeCrest } from './wave-line';
 import {
@@ -47,7 +47,7 @@ export class WaveRenderer {
 		gl.enable(gl.DEPTH_TEST);
 	}
 
-	/** Null when WebGL2 or the shader is unavailable; callers show the static fallback. */
+	/** Null jika WebGL2 atau shader tidak tersedia; pemanggil menampilkan fallback statis. */
 	static async create(
 		canvas: HTMLCanvasElement,
 		coarse: boolean,
@@ -92,7 +92,7 @@ export class WaveRenderer {
 		}
 	}
 
-	/** False stops crests from throwing droplets; the surface still swells and breaks. */
+	/** False menghentikan puncak melempar droplet; permukaan tetap bergelombang dan pecah. */
 	set spray(value: boolean) {
 		this.line.spray = value;
 	}

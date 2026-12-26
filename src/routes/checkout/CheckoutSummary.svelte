@@ -2,7 +2,7 @@
 	import { cart } from '$lib/stores/cart.svelte';
 	import { receiptOptions } from '$lib/core/options';
 	import { lineKey } from '$lib/stores/cart-logic';
-	import { rupiah } from '$lib/core/whatsapp-order';
+	import { rupiah } from '$lib/core/format';
 	import { posImagePath, type PosCatalogItem } from '$lib/core/live-menu';
 	import ArrowIcon from '$lib/components/ArrowIcon.svelte';
 	import ProductThumb from '$lib/components/ProductThumb.svelte';
@@ -42,17 +42,11 @@
 	<OrderSummaryTicket variant="checkout">
 		<header class="receipt-heading">
 			<h2 class="font-editorial" id="order-title">Pesananmu</h2>
-			<span>{cart.count} cup</span>
+			<span>{cart.count} item</span>
 		</header>
 		<!-- ITEMS LIST -->
-		<!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard users need to focus and scroll the item list.) -->
-		<div
-			class="receipt-items"
-			class:expanded
-			role="region"
-			aria-label="Daftar minuman"
-			tabindex="0"
-		>
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex (Pengguna keyboard perlu fokus dan men-scroll daftar item.) -->
+		<div class="receipt-items" class:expanded role="region" aria-label="Daftar menu" tabindex="0">
 			<ul id="checkout-items">
 				{#each visibleLines as line, i (lineKey(line))}
 					{@const imageKey = catalog?.find((product) => product.id === line.posProductId)?.imageKey}

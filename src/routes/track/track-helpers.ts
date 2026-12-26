@@ -1,13 +1,6 @@
+import { FINAL_ORDER_STATES } from '$lib/core/order-machine';
 import { listOrders, syncOrderState } from '$lib/stores/orders';
-import type { Order, OrderState } from '$lib/core/contracts';
-
-export const FINAL_ORDER_STATES: OrderState[] = [
-	'COMPLETED',
-	'REJECTED',
-	'CANCELLED',
-	'EXPIRED',
-	'REFUNDED'
-];
+import type { Order } from '$lib/core/contracts';
 
 export function normalizeTrackCode(raw: string): string {
 	return raw.trim().replace(/^#/, '').trim().toUpperCase();

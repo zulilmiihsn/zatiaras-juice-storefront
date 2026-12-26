@@ -5,9 +5,9 @@
 ## Routes
 
 `/`, `/menu`, `/menu/[slug]`, `/locations`, `/samarinda`, `/samarinda/juanda`,
-`/samarinda/slamet-riyadi`, `/berau`, `/berau/merah-delima`, `/balikpapan`,
-`/balikpapan/mt-haryono`, `/cart`, `/checkout`,
-`/order/[id]`, `/track`, `/feedback`, `/about`, `/group`, `/privacy`, `/terms`.
+`/samarinda/wahid-hasyim`, `/berau`, `/berau/merah-delima`, `/balikpapan`,
+`/balikpapan/kutilang`, `/menu/pilihan/[kategori]`, `/cart`, `/checkout`,
+`/order/[id]`, `/track`, `/feedback`, `/about`, `/group`, `/group/[id]`, `/kiosk`, `/kiosk/[outlet]`, `/privacy`, `/terms`.
 Unknown routes use the branded error page (`+error.svelte`). No standalone `/order` page:
 ordering starts at `/menu` and follows `/cart` → `/checkout` → `/order/[id]`.
 No fake delivery routes.

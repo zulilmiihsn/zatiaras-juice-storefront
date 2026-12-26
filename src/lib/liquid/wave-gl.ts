@@ -1,10 +1,10 @@
-// WebGL2 buffer, texture, program, and uniform helpers for WaveRenderer.
+// Helper buffer, texture, program, dan uniform WebGL2 untuk WaveRenderer.
 import { DROPLET_STRIDE, MAX_DROPLETS } from './wave-line';
 
 export type Vec3 = readonly [number, number, number];
 
 export interface WaveFrame {
-	/** Backing-pixel point (GL origin, bottom-left) the camera target lands on. */
+	/** Titik backing-pixel (origin GL, kiri bawah) tempat target camera jatuh. */
 	principal: readonly [number, number];
 	focal: number;
 	cam: Vec3;
@@ -12,13 +12,13 @@ export interface WaveFrame {
 	up: Vec3;
 	fwd: Vec3;
 	time: number;
-	/** Swell energy: 0 is a calm, wind-stirred surface; 1 is fully driven colliding waves. */
+	/** Energi swell: 0 berarti permukaan tenang tertiup angin; 1 berarti gelombang bertabrakan dengan dorongan penuh. */
 	h: number;
 	lag: number;
 	level: number;
-	/** Display-space liquid dye; defaults to brand pink (1, 0.035, 0.4). */
+	/** Pewarna cairan dalam display space; default-nya pink brand (1, 0.035, 0.4). */
 	dye?: Vec3;
-	/** Eases the liquid into a flat display-space colour over this fraction of the canvas bottom. */
+	/** Meluluhkan cairan ke warna datar display space sepanjang fraksi ini dari bagian bawah canvas. */
 	fade?: { color: Vec3; height: number };
 }
 
@@ -107,8 +107,8 @@ export function createProgram(gl: WebGL2RenderingContext, vs: string, fs: string
 }
 
 /**
- * Waits for the driver without blocking the page: asking for LINK_STATUS right away froze scrolling
- * for up to a second. Without the extension the status check below simply stays synchronous.
+ * Menunggu driver tanpa memblokir halaman: meminta LINK_STATUS seketika membuat scroll membeku
+ * sampai satu detik. Tanpa extension, cek status di bawah tetap berjalan sinkron saja.
  */
 export async function programsLinked(gl: WebGL2RenderingContext, programs: WebGLProgram[]) {
 	const parallel = gl.getExtension('KHR_parallel_shader_compile');

@@ -56,7 +56,7 @@ JavaScript. These wave assets are separate from the official logo and Z-Flow ass
 Start the dev server, then run:
 
 ```sh
-rtk pnpm dev --host 127.0.0.1 --port 5199
+rtk bun run dev --host 127.0.0.1 --port 5199
 rtk node scripts/qa-liquid.mjs
 ```
 

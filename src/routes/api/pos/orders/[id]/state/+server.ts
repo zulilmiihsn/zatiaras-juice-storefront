@@ -8,7 +8,7 @@ import { getLiveMenu } from '$lib/server/pos-menu';
 import { resolveMenu } from '$lib/server/pos-binding';
 import { priceOrder } from '$lib/core/order-pricing';
 import { getPublicOrder, moveState, reviewGroupOrder, STAFF_TARGETS } from '$lib/server/orders-db';
-import type { ServerEnv } from '$lib/server/staff-session';
+import type { ServerEnv } from '$lib/server/secrets';
 import { posAuthorized } from '../../../_auth';
 import { notifyCustomer, notifyPayment, notifyPos } from '$lib/server/order-events';
 
@@ -143,7 +143,7 @@ export const POST: RequestHandler = async ({ request, params, platform }) => {
 	);
 	if (res === 'not_found') return json({ error: 'not_found' }, { status: 404 });
 	if (res === 'illegal') {
-		// A late POS confirmation must not be mistaken for a transition already applied.
+		// Konfirmasi POS yang terlambat tidak boleh dikira transisi yang sudah diterapkan.
 		const current = await getPublicOrder(env.DB, params.id);
 		const progress: OrderState[] = ['CONFIRMED', 'PREPARING', 'READY', 'COMPLETED'];
 		if (

@@ -1,4 +1,4 @@
-// Multi-city outlet truth.
+// Data acuan outlet multi-kota.
 // Sumber operasional (research 2026-09-25):
 // - Repo publik resmi tim (zulilmiihsn/zatiaras-juice-storefront, lib/supabase.ts
 //   branchInfoData + pages/index.tsx): alamat + jam + telepon Berau & Samarinda.
@@ -7,18 +7,10 @@
 //   (Depan Klinik Berlian Bakti)" — koroborasi landmark Berau.
 // - Kitalulus company profile: plus-code Juanda G4FP+GX5, Jl. Ir. H. Juanda,
 //   Sidodadi, Samarinda Ulu 75243.
-// Yang TIDAK ditemukan di sumber mana pun: alamat Slamet Riyadi,
-// Kutilang, Gatot Subroto; harga menu terkini (Supabase dinamis, tak
-// terakses publik; struk 2023 basi) — tetap VERIFY, jangan invent.
-// Update owner 2026-11-16: Balikpapan tinggal satu outlet, MT Haryono (Kutilang dan Gatot Subroto dihapus).
 // Update owner 2026-11-16: alamat Juanda yang benar = versi prototype (Jl. Juanda No. 8, Air Hitam,
 // depan Kantor Imigrasi); versi "samping Ami Ali Parfum, Sidodadi" dari situs lama sudah tidak dipakai.
-// Update owner 2026-09-25: Slamet Riyadi 07:00-22:00, Minggu libur (cocok
-// planning truth); Kutilang + Gatot Subroto ikut jam Juanda Mon-Sun
-// 07:00-23:00. Alamat Balikpapan + Slamet Riyadi tetap VERIFY.
-// Owner reconfirmed 2026-12-22: outlets open daily; Juanda closes 23:00,
-// M. Yamin, Merah Delima, and Kutilang close 22:00.
-// Later owner instruction supersedes the Kutilang closing time above. Follow its Google Maps listing, 23:30 WITA.
+// Update owner 2026-12-22: semua outlet buka setiap hari; Juanda tutup 23:00, M. Yamin dan Merah Delima 22:00,
+// Kutilang 23:30 WITA (ikut listing Google Maps-nya).
 import type { City, CityInfo, Outlet, OutletId } from './contracts';
 
 export const CITIES: CityInfo[] = [
@@ -41,9 +33,11 @@ export const OUTLETS: Outlet[] = [
 			'https://food.grab.com/id/id/restaurant/zatiaras-jus-healthy-fresh-jalan-juanda-delivery/6-C35THCJVGJXANX',
 		load: 'NORMAL',
 		acceptsWebOrders: true,
+		// QRIS statis resmi outlet Juanda, dikonfirmasi owner 2026-12-26.
+		qrisImage: '/qris/juanda.png',
 		phone: '+62813-5007-6071',
 		verified: true,
-		// Owner-provided Maps pin supersedes the older employer-profile coordinate.
+		// Pin Maps dari owner menggantikan koordinat lama dari profil pemberi kerja.
 		coordinates: {
 			latitude: -0.4760393,
 			longitude: 117.1375474,
@@ -57,7 +51,7 @@ export const OUTLETS: Outlet[] = [
 		name: 'Wahid Hasyim 1 (M Yamin)',
 		city: 'Samarinda',
 		cityId: 'samarinda',
-		// Owner-provided Maps pin identifies the M. Yamin / Kampus Biru location.
+		// Pin Maps dari owner menunjukkan lokasi M. Yamin / Kampus Biru.
 		address:
 			'Jl. M. Yamin, Gg. Kampus Biru, samping kiri Universitas Widya Gama Mahakam, Sempaja Selatan, Samarinda Utara, Kota Samarinda, Kalimantan Timur 75119',
 		hours: 'Mon-Sun 07:00-22:00',

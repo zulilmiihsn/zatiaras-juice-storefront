@@ -169,7 +169,7 @@
 		--phone-scale: clamp(0.42, calc((100dvh - 324px) / var(--phone-height)), 0.6);
 	}
 }
-@media (max-width: 350px) {
+@media (max-width: 365px) {
 	.zh .phone {
 		--phone-scale: clamp(0.46, calc((100dvh - 340px) / var(--phone-height)), 0.64);
 	}

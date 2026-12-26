@@ -30,20 +30,6 @@
 				aria-label="Navigasi internal"
 			>
 				<a
-					href="/outlet"
-					aria-current={pathname.startsWith('/outlet') ? 'page' : undefined}
-					class={pathname.startsWith('/outlet')
-						? 'whitespace-nowrap text-brand'
-						: 'whitespace-nowrap hover:text-brand'}>Antrean Outlet</a
-				>
-				<a
-					href="/analytics"
-					aria-current={pathname.startsWith('/analytics') ? 'page' : undefined}
-					class={pathname.startsWith('/analytics')
-						? 'whitespace-nowrap text-brand'
-						: 'whitespace-nowrap hover:text-brand'}>Analytics</a
-				>
-				<a
 					href="/qa"
 					aria-current={pathname.startsWith('/qa') ? 'page' : undefined}
 					class={pathname.startsWith('/qa')
@@ -68,7 +54,7 @@
 				<img src={lockup} alt="Zatiaras Juice" class="h-8 w-auto" />
 			</a>
 			<a
-				href="/feedback"
+				href="/locations"
 				class="rounded-full border border-black/10 bg-white px-4 py-2 text-xs font-bold hover:border-brand/40"
 				>Bantuan</a
 			>

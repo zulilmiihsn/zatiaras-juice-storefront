@@ -110,6 +110,13 @@ export const liveMenu = {
 	isFood(slug: string): boolean {
 		return foodIds.has(slug);
 	},
+	/** Camilan tidak punya ukuran, manis, atau es. */
+	withoutDrinkOptions<
+		T extends { menuItemId: string; size?: unknown; sweet?: unknown; ice?: unknown }
+	>(line: T): T {
+		if (!foodIds.has(line.menuItemId)) return line;
+		return { ...line, size: undefined, sweet: undefined, ice: undefined };
+	},
 	/** True bila data outlet ini bisa dipercaya: statis terverifikasi atau menu hidup POS tersedia. */
 	verified(outletId: string | null | undefined): boolean {
 		return (

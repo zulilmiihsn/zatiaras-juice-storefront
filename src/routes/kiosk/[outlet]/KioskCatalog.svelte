@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { posImagePath, posLineId } from '$lib/core/live-menu';
 	import type { MenuCard, MenuSection } from '$lib/core/menu-sections';
-	import { rupiah } from '$lib/core/whatsapp-order';
+	import { rupiah } from '$lib/core/format';
 	import ProductThumb from '$lib/components/ProductThumb.svelte';
 	import ArrowIcon from '$lib/components/ArrowIcon.svelte';
 
@@ -31,12 +31,12 @@
 </script>
 
 <section class="catalog" aria-labelledby="menu-title">
-	<h1 id="menu-title" class="font-editorial">Pilih <span>minuman</span></h1>
+	<h1 id="menu-title" class="font-editorial">Pilih <span>menu</span></h1>
 	<input
 		class="form-control search"
 		type="search"
-		placeholder="Cari minuman"
-		aria-label="Cari minuman"
+		placeholder="Cari menu"
+		aria-label="Cari menu"
 		bind:value={search}
 	/>
 	{#if !ready && loading}
@@ -76,14 +76,14 @@
 			</div>
 		{:else}
 			<p role="status">
-				{search.trim() ? 'Minuman tidak ditemukan.' : 'Belum ada minuman yang tersedia.'}
+				{search.trim() ? 'Menu tidak ditemukan.' : 'Belum ada menu yang tersedia.'}
 			</p>
 		{/each}
 	{/if}
 	{#if cups}
 		<div class="jump">
 			<button class="primary tap-scale" type="button" onclick={onshowticket}>
-				Lihat pesanan · {cups} cup <ArrowIcon class="size-4" />
+				Lihat pesanan · {cups} item <ArrowIcon class="size-4" />
 			</button>
 		</div>
 	{/if}

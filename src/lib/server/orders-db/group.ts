@@ -3,7 +3,7 @@ import { expireStale } from './lifecycle';
 import { fromRow, type Row, type StoredOrder } from './types';
 import { availableCode } from './unique-code';
 
-// Review is a separate, outlet-scoped operation. No sale or payment confirmation here.
+// Review adalah operasi terpisah dalam lingkup outlet. Tidak ada konfirmasi penjualan atau pembayaran di sini.
 export async function reviewGroupOrder(
 	db: D1Database,
 	id: string,

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Order } from '$lib/core/contracts';
-	import { rupiah } from '$lib/core/whatsapp-order';
+	import { rupiah } from '$lib/core/format';
 	import { receiptOptions } from '$lib/core/options';
 	import LineExtras from '$lib/components/LineExtras.svelte';
 	import ProductThumb from '$lib/components/ProductThumb.svelte';
@@ -19,7 +19,7 @@
 <section class="details" id="order-details" aria-labelledby="details-title">
 	<header class="details-heading">
 		<h2 class="font-editorial" id="details-title">Rincian pesanan</h2>
-		<span>{cups} cup</span>
+		<span>{cups} item</span>
 	</header>
 	<ul>
 		{#each order.items as it, i (i)}
@@ -32,7 +32,7 @@
 						<b>{rupiah(it.unitPrice * it.qty)}</b>
 					</div>
 					<p class="unit">
-						{it.qty} cup{#if it.qty > 1}{' × '}{rupiah(it.unitPrice)}{/if}
+						{it.qty} item{#if it.qty > 1}{' × '}{rupiah(it.unitPrice)}{/if}
 					</p>
 					{#if options}<p class="options">{options}</p>{/if}
 					<LineExtras addOns={it.addOns} note={it.note} />

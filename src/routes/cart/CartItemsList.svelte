@@ -9,7 +9,7 @@
 	import type { Outlet } from '$lib/core/contracts';
 	import { lineKey, upsizeGain } from '$lib/stores/cart-logic';
 	import { optionSummary } from '$lib/core/options';
-	import { rupiah } from '$lib/core/whatsapp-order';
+	import { rupiah } from '$lib/core/format';
 	import { flavourFor } from '$lib/data/flavours';
 	import ArrowIcon from '$lib/components/ArrowIcon.svelte';
 	import LineExtras from '$lib/components/LineExtras.svelte';
@@ -21,7 +21,7 @@
 		cartOutletName: string;
 		onOpenSelector: () => void;
 		onUpdateQuantity: (line: (typeof cart.lines)[number], next: number) => void;
-		onUpsize: (key: string, menuItemId: string) => void;
+		onUpsize: (key: string) => void;
 	}
 
 	let { cartOutlet, cartOutletName, onOpenSelector, onUpdateQuantity, onUpsize }: Props = $props();
@@ -104,12 +104,12 @@
 						<LineExtras addOns={line.addOns} note={line.note} />
 						{#if MENU_VERIFIED && liveMenu.verified(cart.outletId)}
 							<p class="mt-1 text-xs font-semibold text-muted tabular-nums">
-								Rp{line.price.toLocaleString('id-ID')} / cup
+								{rupiah(line.price)} / item
 							</p>
 							{#if upsizeGain(line) > 0}
 								<button
 									type="button"
-									onclick={() => onUpsize(lineKey(line), line.menuItemId)}
+									onclick={() => onUpsize(lineKey(line))}
 									class="tap-scale mt-2 inline-flex min-h-9 items-center rounded-full border border-brand/25 bg-brand-soft/60 px-3 text-xs font-bold text-brand-dark tabular-nums transition hover:border-brand"
 								>
 									Jadikan Jumbo +{rupiah(upsizeGain(line))}
@@ -134,7 +134,7 @@
 							{#key line.qty * line.price}<span
 									class="motion-pop inline-block text-sm font-extrabold text-ink tabular-nums sm:text-base"
 								>
-									Rp{(line.price * line.qty).toLocaleString('id-ID')}</span
+									{rupiah(line.price * line.qty)}</span
 								>{/key}
 						</div>
 					{/if}

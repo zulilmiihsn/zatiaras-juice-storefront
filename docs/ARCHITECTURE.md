@@ -24,7 +24,7 @@ See `src/lib/core/contracts.ts`, `src/lib/core/outlets.ts`, `src/lib/data/menu.t
 
 `readRememberedOutlet()` → `suggestFromCf(cf)` (Cloudflare city/region → city
 suggestion, never outlet lock) → manual `OutletSelector` → explicit browser geo
-(`nearestOutlet` stays null while branch coordinate coverage is incomplete → safe fallback).
+(on `/locations`, coordinates select the nearest city only, never an outlet).
 
 ## Cart invariant
 
@@ -33,8 +33,12 @@ store `switchOutletWithRevalidation` persists + remembers outlet. UI confirms fi
 
 ## Stack
 
-SvelteKit + Cloudflare (`wrangler.jsonc`, adapter-cloudflare), TypeScript/Zod-style
+SvelteKit + Cloudflare (`wrangler.jsonc`, `wrangler.production.jsonc`, adapter-cloudflare), TypeScript/Zod-style
 contracts, Vitest. SSR/prerender for brand/city/outlet/menu factual content.
+The Worker entry `worker/order-events.ts` hosts the `OrderEvents` Durable Object for live
+order and menu updates. A daily cron (03:00 WITA) deletes orders older than 60 days.
+`src/lib/server/orders-db/visitor-limit.ts` limits orders per visitor. `src/hooks.server.ts`
+and `/_headers` send security headers (`frame-ancestors 'self'`, `nosniff`).
 
 Homepage map: lazy MapLibre GL JS + dedicated Vite worker, static
 `/maps/zatiaras.json`, OpenFreeMap vector tiles/glyphs/sprites. No API key or
@@ -53,13 +57,8 @@ Cooperative touch gestures preserve page scrolling; no scroll-wheel zoom capture
 Dispose map, markers, observer, media listeners, startup timer and tweens on unmount.
 Provider failure or missing WebGL leaves outlet selectors/navigation available.
 
-Juanda coordinate provenance (2026-10-12): employer listing
-https://www.kitalulus.com/company/zatiaras-juice-samarinda-r6vq publishes
-`G4FP+GX5, Jl. Ir. H. Juanda, Sidodadi, Samarinda`. Google Open Location Code
-`recoverNearest` against the existing Samarinda city reference yields
-`6PFVG4FP+GX5`, cell centre `-0.4762375, 117.137484375`. Remaining four branches
-have no verified coordinates and are not plotted. No inferred nearest-outlet
-ranking while coverage is incomplete. Source geography for overview cameras
+All four outlets have verified coordinates from owner-provided Google Maps pins
+(2026-12-22, see `src/lib/core/outlets.ts`). Source geography for overview cameras
 remains the existing `CITY_CENTROIDS`; centroids never become outlet markers.
 Balikpapan's overview/coarse city reference uses the OSM `place=city` feature
 https://api.openstreetmap.org/api/0.6/node/2417847197.json:
@@ -206,5 +205,4 @@ incident procedure after reconciling writes made after the bookmark.
 
 ## Open (do not invent)
 
-Production DB, payment provider, group threshold, slot capacity, final menu/price,
-refund automation, verified outlet coords/hours/addresses for Berau/Balikpapan.
+Payment provider, group threshold, slot capacity, final menu/price, refund automation.

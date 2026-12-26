@@ -127,7 +127,7 @@ export function setupWipe(root: HTMLElement, sh: PageShim): void {
 		});
 		W.forEach((o) => {
 			o.top = Math.min(0, vh - o.pv.offsetHeight);
-			// Cup placement uses the end of the outgoing section. The wave starts after the reading space.
+			// Penempatan cup memakai ujung section yang keluar. Wave mulai setelah ruang baca.
 			const lead = o.sn.getBoundingClientRect();
 			sentinels[o.pv.id] = lead.top + sy;
 			o.snAbsTop = lead.bottom + sy;

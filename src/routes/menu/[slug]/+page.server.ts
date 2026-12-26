@@ -1,7 +1,7 @@
 import { getMenuItem } from '$lib/data/menu';
 import { resolveMenu } from '$lib/server/pos-binding';
 import { getLiveMenu } from '$lib/server/pos-menu';
-import type { ServerEnv } from '$lib/server/staff-session';
+import type { ServerEnv } from '$lib/server/secrets';
 import type { PageServerLoad } from './$types';
 
 // Harga POS untuk JSON-LD di HTML awal, memakai outlet bawaan halaman produk.

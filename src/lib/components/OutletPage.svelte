@@ -12,7 +12,7 @@
 		getOutletsByCity,
 		outletPath
 	} from '$lib/core/outlets';
-	import { outletMapPoint } from '$lib/location/map';
+	import { directionsUrl, outletMapPoint } from '$lib/location/map';
 	import { breadcrumbJsonLd, canonical, jsonLdTag, localBusinessJsonLd, SITE_NAME } from '$lib/seo';
 	import ArrowIcon from './ArrowIcon.svelte';
 	import OutletPhoto from './OutletPhoto.svelte';
@@ -59,7 +59,7 @@
 	const mapsUrl = $derived(
 		outlet.mapsUrl ??
 			(point
-				? `https://www.google.com/maps/dir/?api=1&destination=${point[1]},${point[0]}`
+				? directionsUrl(point)
 				: address
 					? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('Zatiaras Juice ' + address)}`
 					: undefined)

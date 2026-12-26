@@ -12,6 +12,7 @@ export {
 	type StoredOrder
 } from './orders-db/types';
 export { createOrder, findCheckout } from './orders-db/create';
+export { admitVisitor } from './orders-db/visitor-limit';
 export { reviewGroupOrder } from './orders-db/group';
 export { expireStale, moveState, purgeOld } from './orders-db/lifecycle';
-export { getPublicOrder, listActive, listAwaiting, listReconciliation } from './orders-db/queries';
+export { getPublicOrder, listAwaiting, listReconciliation } from './orders-db/queries';

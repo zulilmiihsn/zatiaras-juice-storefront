@@ -1,7 +1,7 @@
 import type { OrderState } from '$lib/core/contracts';
 import { AWAITING_TTL_MS, RETAIN_MS, staffCanMove } from './types';
 
-// A group awaiting approval has no payment window or unique nominal yet.
+// Grup yang menunggu persetujuan belum punya jendela pembayaran atau nominal unik.
 export const CASHIER_PAYMENT = `(payment_mode = 'KIOSK_QRIS' OR
 	(payment_mode = 'CASHIER' AND unique_code > 0 AND (pickup_at IS NULL OR payment_started_at IS NOT NULL)))`;
 
@@ -14,7 +14,8 @@ export async function expireStale(db: D1Database, outletId: string, now: number)
 		.run();
 }
 
-// Hapus pesanan dan riwayat statusnya yang lewat masa simpan 60 hari, di semua outlet.
+// Hapus pesanan dan riwayat statusnya yang lewat masa simpan 60 hari, serta catatan batas
+// pengunjung yang lewat 30 menit, di semua outlet.
 export async function purgeOld(db: D1Database, now: number): Promise<void> {
 	await db
 		.prepare('DELETE FROM order_events WHERE at < ?')
@@ -23,6 +24,10 @@ export async function purgeOld(db: D1Database, now: number): Promise<void> {
 	await db
 		.prepare('DELETE FROM orders WHERE created_at < ?')
 		.bind(now - RETAIN_MS)
+		.run();
+	await db
+		.prepare('DELETE FROM order_visitors WHERE at <= ?')
+		.bind(now - AWAITING_TTL_MS)
 		.run();
 }
 
@@ -43,8 +48,8 @@ export async function moveState(
 		.bind(id, outletId)
 		.first<{ state: OrderState; cashier_payment: number; total: number; created_at: number }>();
 	if (!r) return 'not_found';
-	// A cashier may have committed before expiry while the notification arrived later.
-	// Only the authenticated POS endpoint supplies receipt evidence. Never revive a cancellation.
+	// Kasir bisa saja sudah commit sebelum kedaluwarsa, sementara notifikasinya baru tiba belakangan.
+	// Hanya endpoint POS terautentikasi yang memberi bukti struk. Jangan pernah hidupkan lagi pembatalan.
 	const confirmedInTime =
 		r.cashier_payment === 1 &&
 		to === 'CONFIRMED' &&

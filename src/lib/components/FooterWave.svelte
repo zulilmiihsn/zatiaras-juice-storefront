@@ -1,11 +1,11 @@
-<!-- Footer divider: the live Liquid 1 surface rises and swells as the footer scrolls into
-view. The supplied wave artwork stays as the still image for reduced motion, data saver,
-missing WebGL2, and before the renderer starts. -->
+<!-- Pembatas footer: permukaan Liquid 1 hidup naik dan bergelombang saat footer ter-scroll masuk
+ke layar. Artwork gelombang bawaan tetap menjadi gambar diam untuk reduced motion, data saver,
+tanpa WebGL2, dan sebelum renderer mulai. -->
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import LiquidSplash from '$lib/components/LiquidSplash.svelte';
 
-	/** #d90359, the footer colour at the bottom edge of this box. */
+	/** #d90359, warna footer di tepi bawah kotak ini. */
 	const FOOTER_MAGENTA: [number, number, number] = [217 / 255, 3 / 255, 89 / 255];
 
 	let box: HTMLDivElement | undefined = $state();
@@ -29,8 +29,8 @@ missing WebGL2, and before the renderer starts. -->
 			raf = 0;
 			if (geomDirty) measureGeom();
 			const top = absTop - window.scrollY;
-			// 0 when the divider's top meets the viewport bottom, 1 once it has risen
-			// about 40% of the viewport, so the swell plays out while the footer arrives.
+			// 0 saat bagian atas pembatas menyentuh dasar viewport, 1 setelah naik
+			// sekitar 40% viewport, jadi gelombangnya berlangsung selagi footer masuk.
 			const travel = boxH + innerHeight * 0.4;
 			progress = Math.min(1, Math.max(0, (innerHeight - top) / travel));
 		};
@@ -98,8 +98,8 @@ missing WebGL2, and before the renderer starts. -->
 </div>
 
 <style>
-	/* The artwork (3840 x 1229) keeps its proportions. --footer-wave-lift, a fraction of the width,
-	shortens the box so the empty top of the artwork overlaps the page above. */
+	/* Artwork (3840 x 1229) mempertahankan proporsinya. --footer-wave-lift, pecahan dari lebar,
+	memendekkan kotak supaya bagian atas artwork yang kosong menimpa halaman di atasnya. */
 	.footer-wave {
 		height: calc(var(--footer-wave-width) * (1229 / 3840 - var(--footer-wave-lift, 0)));
 	}
@@ -107,8 +107,8 @@ missing WebGL2, and before the renderer starts. -->
 		top: auto;
 		height: calc(var(--footer-wave-width) * 1229 / 3840);
 	}
-	/* Feather the live canvas bottom into the footer's matching #d90359 layer so color-space
-	differences and subpixel rounding never draw a visible horizontal seam. */
+	/* Lembutkan bagian bawah canvas hidup ke lapisan #d90359 footer yang sewarna supaya perbedaan
+	color space dan pembulatan subpixel tidak pernah memunculkan garis sambungan horizontal. */
 	.footer-wave :global(canvas) {
 		-webkit-mask-image: linear-gradient(
 			to bottom,

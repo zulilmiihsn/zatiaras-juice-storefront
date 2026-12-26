@@ -1,20 +1,20 @@
 # QUALITY.md — QA Gates (multi-city)
 
-**Cut-off:** 2026-09-25. QA is NOT "Juanda + Slamet Riyadi only".
+**Cut-off:** 2026-09-25. QA is NOT "Juanda only".
 
 ## Coverage matrix
 
-Order/select flows per outlet: Juanda, Slamet Riyadi, Merah Delima,
-MT Haryono; per city: Samarinda, Berau, Balikpapan.
+Order/select flows per outlet: Juanda, Wahid Hasyim 1, Merah Delima,
+Kutilang; per city: Samarinda, Berau, Balikpapan.
 
 ## Required scenarios
 
-- Correct IP suggestion (Balikpapan → MT Haryono prioritized, no auto-lock).
+- Correct IP suggestion (Balikpapan → Kutilang prioritized, no auto-lock).
 - Wrong IP / VPN-like city / unknown city → safe manual fallback.
-- Precise location granted → nearest (once coords verified); denied → fallback, no nag, no block.
+- Precise location granted → nearest city; denied → fallback, no nag, no block.
 - Remembered outlet priority over IP; outlet switch warns + revalidates (price mismatch, unavailable item).
 - Busy / very-busy / paused-web-order behavior; checkout recheck.
-- Multi-city SEO: city + outlet pages, branch `JuiceBar` JSON-LD per outlet, sitemap/canonical.
+- Multi-city SEO: city + outlet pages, branch `FoodEstablishment` JSON-LD per outlet, sitemap/canonical.
 - Public policies `/privacy` and `/terms` accurately describe current local browser storage and gated checkout; obtain owner/legal approval and update before backend/payment activation.
 - Branded `+error.svelte` handles unknown routes without exposing internal error details; noindex and working recovery links.
 - Mobile nav/drawer/bottom CTA; reduced-motion static hero; keyboard + focus + Escape; no sticky overlap.
@@ -47,8 +47,8 @@ five panels with exactly one open, inert closed bodies, click/keyboard/hover ope
 only from 1024px), open panel content not clipped, one-viewport fit on laptops, no-JavaScript
 links and the `/menu?kategori=` filter including Baby items.
 
-Homepage map checks: all three cities/five branch previews, marker/select sync for
-Juanda, no pins for unverified coordinates, lazy requests on every viewport,
+Homepage map checks: all three cities/four branch previews, marker/select sync for
+all branches, no pins for unverified coordinates, lazy requests on every viewport,
 source attribution, map failure/retry, native select keyboard selection and reduced motion,
 remembered priority over IP suggestion, no cart/storage mutation during preview,
 and direct no-JavaScript outlet links. Check 320/360/375/390/768/1024/1280/1440px.
@@ -56,7 +56,7 @@ Check default 2D with no mode toggle, readable palette, and no extrusion/materia
 Check circular attribution expanding into a bar, visible source links on small maps,
 Enter/Space toggling, Escape focus return, and reduced-motion support. Check an exact
 100dvh section at the eight listed viewport sizes, with every content block inside its bounds.
-Check all five branches at 320x568; long hours and unknown-location notices must fit.
+Check all four branches at 320x568; long hours and unknown-location notices must fit.
 Selected pin/visible label stay inside the map frame,
 inline name/address/hours on all viewports, no outlet-detail disclosure, verified-coordinate
 directions only, honest unknown-address copy, page scrolling over the map, and no overlap
@@ -70,5 +70,5 @@ cancel/confirm with preserved items, and rejection of invalid outlet query value
 Branch name, address and hours remain visible directly; extended information lives on branch pages.
 Screenshots from the locator QA capture the full section on desktop/mobile.
 
-`pnpm test`, `pnpm check`, `pnpm lint`, `pnpm build` must pass. No dead links/routes.
+`bun run test`, `bun run check`, `bun run lint`, `bun run build` must pass. No dead links/routes.
 No fabricated operational data (`VERIFY_VIA_GBP`/`VERIFY_VIA_OPS` where unverified).

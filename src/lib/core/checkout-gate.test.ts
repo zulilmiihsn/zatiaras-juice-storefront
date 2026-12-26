@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checkoutGate, hasQrisOrSim, qrisSimEnabled } from './checkout-gate';
+import { getOutlet } from './outlets';
 import { staticQrisImage } from './static-qris';
 
 it('membatasi QRIS ke berkas lokal milik outlet yang dikonfigurasi', () => {
@@ -46,6 +47,10 @@ describe('simulasi QRIS staging', () => {
 			expect(checkoutGate({ ...base, hasQris })).toEqual({ open: false, reason: 'no_qris' });
 		}
 	});
+	it('QRIS statis Juanda terikat ke berkas yang ikut di-bundle', () => {
+		expect(hasQrisOrSim(getOutlet('juanda'), false)).toBe(true);
+	});
+
 	it('flag "1" => gerbang terbuka', () => {
 		expect(
 			checkoutGate({ ...base, hasQris: hasQrisOrSim(undefined, qrisSimEnabled('1')) }).open

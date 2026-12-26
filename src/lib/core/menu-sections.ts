@@ -21,7 +21,7 @@ export interface MenuSection {
 	items: MenuCard[];
 }
 
-// Preserve the existing homepage/filter links while accepting the labels verified in the POS.
+// Pertahankan link homepage/filter yang ada sambil menerima label yang terverifikasi di POS.
 const posCategories = new Map<string, CategorySlug>([
 	['aneka jus buah dan sayur', 'buah-sayur'],
 	['aneka jus mix', 'mix-jus'],
@@ -52,8 +52,8 @@ export function menuSections(catalog: PosCatalogItem[] | undefined): MenuSection
 	const websiteIndex = new Map(MENU.map((item, index) => [item.slug, index]));
 	for (const item of catalog) {
 		const key = menuKey(item.name);
-		// Ambiguous POS names may be browsed individually but never get a website cart action.
-		// Such products can still be ordered directly by POS ID, without an editorial slug.
+		// Nama POS yang ambigu boleh dilihat satu per satu, tetapi tidak pernah mendapat aksi keranjang di website.
+		// Produk seperti itu tetap bisa dipesan langsung lewat ID POS, tanpa slug editorial.
 		const website =
 			item.websiteSlug !== undefined
 				? item.websiteSlug === null
@@ -76,7 +76,7 @@ export function menuSections(catalog: PosCatalogItem[] | undefined): MenuSection
 		section.items.push({ key: item.id, name: item.name, website, pos: item });
 	}
 	for (const section of sections.values()) {
-		// Keep curated favourites first; the remaining products retain the POS order.
+		// Favorit pilihan tetap di depan; produk lainnya mengikuti urutan POS.
 		const rank = (item: MenuCard) =>
 			item.website ? (websiteIndex.get(item.website.slug) ?? MENU.length) : MENU.length;
 		section.items.sort((a, b) => rank(a) - rank(b));

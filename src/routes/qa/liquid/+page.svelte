@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import LiquidSplash from '$lib/components/LiquidSplash.svelte';
 
-	// Prototype: hero pinned for 250vh; scroll progress drives the wave.
+	// Prototipe: hero di-pin selama 250vh; progress scroll menggerakkan wave.
 	let track: HTMLElement | undefined = $state();
 	let progress = $state(0);
 	let covered = $state(false);
@@ -94,8 +94,8 @@
 		z-index: 1;
 		pointer-events: none;
 	}
-	/* The live liquid is drawn above the drink and swallows it as it rises;
-	   the opacity fade only serves the static fallback, which sits beneath the drink. */
+	/* Cairan live digambar di atas minuman dan menelannya saat naik;
+	   fade opacity hanya untuk fallback statis, yang berada di bawah minuman. */
 	.liquid-stage:has(:global(.wave[data-liquid-mode='live'])) .cup {
 		opacity: 1 !important;
 	}

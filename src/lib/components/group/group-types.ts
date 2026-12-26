@@ -140,7 +140,7 @@ export function deriveGroupLines(
 				byId.get(menuItemId)?.name ??
 				selectedNames[menuItemId] ??
 				getFallbackName(menuItemId) ??
-				'Minuman',
+				'Menu',
 			item: byId.get(menuItemId)
 		}));
 }

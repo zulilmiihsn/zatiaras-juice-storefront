@@ -8,7 +8,6 @@
 	import { MENU_VERIFIED } from '$lib/data/menu';
 	import { liveMenu } from '$lib/stores/live-menu.svelte';
 	import { canAcceptWebOrders, getOutlet } from '$lib/core/outlets';
-	import { outlet } from '$lib/stores/outlet.svelte';
 	import { checkoutGate, hasQrisOrSim } from '$lib/core/checkout-gate';
 	import { page } from '$app/state';
 	import { finishCheckout, readPendingCheckout } from '$lib/stores/pending-checkout';
@@ -20,8 +19,7 @@
 		witaTime
 	} from '$lib/group/schedule';
 	import { checkoutLines } from '$lib/stores/cart-logic';
-	import { orderNoteLimit } from '$lib/core/whatsapp-order';
-	import { track } from '$lib/analytics/events';
+	import { orderNoteLimit } from '$lib/core/format';
 	import { canonical } from '$lib/seo';
 	import JuiceStillLife from '$lib/components/JuiceStillLife.svelte';
 	import ArrowIcon from '$lib/components/ArrowIcon.svelte';
@@ -93,9 +91,6 @@
 			pickupId = pending.pickupChoiceId;
 			pickupAt = pending.pickupAt ?? NaN;
 		}
-		if (!cart.empty && checkoutAvailable) {
-			track('checkout_started', { outlet: cart.outletId, value: cart.subtotal });
-		}
 		const clock = window.setInterval(() => (now = new Date()), 1000);
 		return () => window.clearInterval(clock);
 	});
@@ -119,12 +114,11 @@
 			isSubmitting = false;
 			return;
 		}
-		const live = { ...base, load: outlet.getLoad(base.id) };
 		now = new Date();
 		pickupError = '';
-		const slotId = `${live.id}-${pickupId}`;
+		const slotId = `${base.id}-${pickupId}`;
 
-		errors = validateCheckoutSubmission(name.trim(), live, slotId, cart.lines);
+		errors = validateCheckoutSubmission(name.trim(), base, slotId, cart.lines);
 		if (customPickup && !Number.isFinite(pickupAt))
 			pickupError = pickupWindow ? 'Pilih jam ambil.' : pickupClosed;
 		if (errors.length > 0 || noteTooLong || pickupError) {
@@ -135,7 +129,7 @@
 		}
 
 		const result = await postCheckoutOrder({
-			outletId: live.id,
+			outletId: base.id,
 			name: name.trim(),
 			pickupChoiceId: pickupId,
 			...(customPickup ? { pickupAt } : {}),
@@ -156,16 +150,19 @@
 			return;
 		}
 
-		saveServerCheckoutOrder({
-			outletId: live.id,
-			name: name.trim(),
-			slotId,
-			lines: cart.lines,
-			pickupLabel,
-			note,
-			server: result.server
-		});
-		track('order_placed_qris', { outlet: live.id, value: result.server.total, pickup: pickupId });
+		try {
+			saveServerCheckoutOrder({
+				outletId: base.id,
+				name: name.trim(),
+				slotId,
+				lines: cart.lines,
+				pickupLabel,
+				note,
+				server: result.server
+			});
+		} catch {
+			// Pesanan sudah tercatat di server; halaman pesanan tetap bisa menampilkannya.
+		}
 		cart.clear();
 		finishCheckout(result.key);
 		goto(`/order/${result.server.id}`);

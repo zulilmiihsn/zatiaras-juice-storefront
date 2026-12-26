@@ -2,7 +2,7 @@
 // (Brand Guidelines V1.2, keputusan 14-16 Nov 2026). Tanpa harga menu: harga mengikuti
 // outlet dan ditampilkan di halaman Menu setelah diverifikasi.
 import { JUMBO_UPCHARGE } from '$lib/core/options';
-import { rupiah } from '$lib/core/whatsapp-order';
+import { rupiah } from '$lib/core/format';
 import { CITIES, getOutletsByCity } from '$lib/core/outlets';
 
 export interface FaqItem {

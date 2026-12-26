@@ -1,8 +1,8 @@
 # Zatiaras Web V1 — Owned Digital Storefront
 
 **Cut-off:** 2026-09-28
-**Scope:** Multi-city V1 — Samarinda (Juanda, Slamet Riyadi) · Berau (Merah Delima) · Balikpapan (Kutilang, Gatot Subroto)
-**Status:** Multi-city architecture implemented; Berau/Balikpapan operational facts pending verification.
+**Scope:** Multi-city V1 — Samarinda (Juanda, Wahid Hasyim 1) · Berau (Merah Delima) · Balikpapan (Kutilang)
+**Status:** Multi-city architecture implemented; all four outlets have verified addresses and pins.
 
 > Supersession note: scope "Samarinda pilot, Juanda + Slamet Riyadi" (baseline 2026-09-15,
 > `ZATIARAS_WEB_V1_SOURCE_OF_TRUTH_2026-09-15/`, DEC-002) is SUPERSEDED for website product
@@ -28,52 +28,54 @@ get human support on failure, and pick up. V1 fulfillment is pickup-first (`Pesa
 
 `AGENTS.md` → `docs/PRODUCT.md` → `docs/SPEC_V1.md` → `docs/UX.md` → `docs/UI_SYSTEM.md` →
 `docs/ARCHITECTURE.md` / `docs/CONTRACTS.md` → `docs/BRAND_REFERENCES.md` →
-`docs/QUALITY.md` → `docs/SEO_AI_DISCOVERY.md` / `docs/ANALYTICS.md` → code + tests.
+`docs/QUALITY.md` → `docs/SEO_AI_DISCOVERY.md` → code + tests.
 
 ## Routes (IA)
 
 `/`, `/menu`, `/menu/[slug]`, `/locations`, `/samarinda`, `/samarinda/juanda`,
-`/samarinda/slamet-riyadi`, `/berau`, `/berau/merah-delima`, `/balikpapan`,
-`/balikpapan/kutilang`, `/balikpapan/gatot-subroto`, `/cart`, `/checkout`, `/order/[id]`,
-`/track`, `/feedback`, `/about`, `/group`, `/privacy`, `/terms`. Unknown routes use the
+`/samarinda/wahid-hasyim`, `/berau`, `/berau/merah-delima`, `/balikpapan`,
+`/balikpapan/kutilang`, `/menu/pilihan/[kategori]`, `/cart`, `/checkout`, `/order/[id]`,
+`/track`, `/feedback`, `/about`, `/group`, `/group/[id]`, `/kiosk`, `/kiosk/[outlet]`, `/privacy`, `/terms`. Unknown routes use the
 branded SvelteKit error page (`src/routes/+error.svelte`).
 
 ## Develop
 
 ```sh
-pnpm install
-pnpm dev
-pnpm test
-pnpm check
-pnpm lint
-pnpm build
+bun install
+bun run dev
+bun run test
+bun run check
+bun run lint
+bun run build
 ```
 
-QA screenshots: `pnpm dev --port 5199` (satu shell), lalu `node scripts/shots.mjs`
+QA screenshots: `bun run dev --port 5199` (satu shell), lalu `node scripts/shots.mjs`
 di shell lain. Memakai `playwright-core` + chromium bawaan Playwright yang sudah
 terinstal; hasil ke `scratch/shots/`.
 
+CI (`.github/workflows/ci.yml`) runs lint, check, test and build on pull requests and on
+pushes to `main`/`development`.
+
+## Deploy (production)
+
+```sh
+bun run build
+bun x wrangler d1 migrations apply DB --remote -c wrangler.production.jsonc  # only with new migrations
+bun x wrangler deploy -c wrangler.production.jsonc
+```
+
+A daily Cloudflare cron (03:00 WITA) deletes orders older than 60 days.
+
 ## Operational-data gaps (not fabricated)
 
-Research 2026-09-25 (repo publik resmi tim `zulilmiihsn/zatiaras-juice-storefront`,
-live site `zatiarasjuice.biz.id`, struk GoFood Berau Des 2023, profil Kitalulus):
-
-Verified and applied:
-
-- Merah Delima (Berau): Jl. Merah Delima depan Klinik Berlian Bakti, Tanjung Redeb;
-  08:00–22:00 WITA; +62813-4988-2015 (triple-source).
-- Juanda (Samarinda): Jl. Ir. H. Juanda samping Ami Ali Parfum, Sidodadi,
-  Samarinda Ulu 75243 (repo resmi + Kitalulus). Hours keep reconciled planning truth.
+Outlet addresses, hours, phones and Maps pins live in `src/lib/core/outlets.ts`
+(owner-confirmed, latest 2026-12-22).
 
 Still open:
 
-- Slamet Riyadi street address; Kutilang + Gatot Subroto street addresses/coords
-  (hours owner-confirmed 2026-09-25: Slamet Riyadi 07:00–22:00 Mon–Sat, Sunday
-  closed; Kutilang + Gatot Subroto same as Juanda 07:00–23:00 daily).
-- Outlet pin coordinates for Slamet Riyadi, Merah Delima, Kutilang, and Gatot Subroto.
-  Juanda now uses the Plus Code published in the employer profile (see `docs/ARCHITECTURE.md`).
-  Other branches show city-area overviews without guessed pins.
-- Final menu/price truth (Supabase live, not publicly accessible; 2023 receipt stale).
+- Web orders for Wahid Hasyim 1 stay closed until its POS branch is mapped.
+- No outlet has a static QRIS image configured (`qrisImage`), so checkout stays gated.
+- Outlet availability (`AVAILABILITY_VERIFIED=false`).
 - Payment provider, group threshold, slot capacity.
 
 Until current outlet menu/price/availability is verified (`MENU_VERIFIED` and

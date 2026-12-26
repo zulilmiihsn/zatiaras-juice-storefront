@@ -49,7 +49,7 @@
 		return () => close?.();
 	});
 
-	// Only a shared tablet must clear an abandoned cart. Background refreshes never count as input.
+	// Hanya tablet bersama yang harus mengosongkan keranjang terbengkalai. Refresh di background tidak pernah dihitung sebagai input.
 	onMount(() => {
 		if (!tablet) return;
 		return setupTabletIdleWatch({
@@ -109,7 +109,7 @@
 		const current = catalog?.find((entry) => entry.id === product.id);
 		if (!ready || !current?.available || JSON.stringify(current) !== JSON.stringify(product)) {
 			selected = undefined;
-			problem = 'Menu berubah. Pilih minuman lagi.';
+			problem = 'Menu berubah. Pilih menu lagi.';
 		}
 	});
 </script>

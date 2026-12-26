@@ -21,7 +21,7 @@ import {
 	sameDayPickupWindow,
 	MAX_PICKUP_DELAY_MS
 } from '$lib/group/schedule';
-import { groupWhatsapp, PICKUP_CHOICES, orderNoteLimit } from './whatsapp-order';
+import { groupWhatsapp, PICKUP_CHOICES, orderNoteLimit } from './format';
 import {
 	AVAILABILITY_VERIFIED,
 	MENU_VERIFIED,
@@ -29,7 +29,13 @@ import {
 	getMenuItem,
 	priceFor
 } from '$lib/data/menu';
-import { matchPosItem, posLineId, type LiveMenu, type PosMenuItem } from './live-menu';
+import {
+	isFoodCategory,
+	matchPosItem,
+	posLineId,
+	type LiveMenu,
+	type PosMenuItem
+} from './live-menu';
 
 export interface OrderRequestItem {
 	slug?: string;
@@ -160,7 +166,7 @@ export function priceOrder(
 		if (!custom && (!choice || req.pickupAt !== undefined)) return fail('pickup_invalid');
 		const window = sameDayPickupWindow(outlet.hours, now.getTime());
 		if (!window) return fail('pickup_closed');
-		// Existing clients may still send a relative slot. Apply today's minimum to those orders too.
+		// Client lama mungkin masih mengirim slot relatif. Terapkan juga minimum hari ini pada pesanan itu.
 		const pickupAt = custom
 			? req.pickupAt
 			: Math.max(
@@ -258,9 +264,10 @@ export function priceOrder(
 			name,
 			qty,
 			unitPrice: unit,
-			size,
-			sweet,
-			ice
+			// Camilan tidak punya ukuran, manis, atau es.
+			...(isFoodCategory(live?.catalog?.find((p) => p.id === pos?.id)?.category)
+				? {}
+				: { size, sweet, ice })
 		});
 	}
 	if (req.note != null && typeof req.note !== 'string') return fail('bad_request');

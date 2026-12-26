@@ -127,7 +127,7 @@ describe('Pesan di outlet', () => {
 		}
 	);
 
-	it('keeps regular web checkout closed while production kiosk QRIS is enabled', async () => {
+	it('keeps regular web checkout closed for outlets without static QRIS while production kiosk QRIS is enabled', async () => {
 		const { db, env } = setup(false);
 		const result = await postOrder({
 			platform: { env },
@@ -135,7 +135,7 @@ describe('Pesan di outlet', () => {
 			request: new Request(origin + '/api/orders', {
 				method: 'POST',
 				headers: { origin },
-				body: JSON.stringify(body)
+				body: JSON.stringify({ ...body, outletId: 'merah-delima' })
 			})
 		} as unknown as Parameters<typeof postOrder>[0]);
 

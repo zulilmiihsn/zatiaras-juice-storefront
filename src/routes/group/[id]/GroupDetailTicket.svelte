@@ -25,7 +25,7 @@
 >
 	<header>
 		<h2 id="items-title" class="font-editorial">Pesananmu</h2>
-		<strong>{totalCups(group.lines)} cup</strong>
+		<strong>{totalCups(group.lines)} item</strong>
 	</header>
 	<ul>
 		{#each group.lines as line, index (index)}
@@ -36,7 +36,7 @@
 					class="size-14 shrink-0 rounded-2xl"
 				/>
 				<span>{getMenuItem(line.menuItemId)?.name ?? line.name ?? line.menuItemId}</span>
-				<b>{line.qty} cup</b>
+				<b>{line.qty} item</b>
 			</li>
 		{/each}
 	</ul>

@@ -1,6 +1,6 @@
 import type { OrderItem, PaymentMode } from '$lib/core/contracts';
 import type { GroupPickup } from '$lib/core/order-pricing';
-import { makeOrderCode } from '$lib/stores/orders';
+import { makeOrderCode } from '$lib/core/order-code';
 import { expireStale, purgeOld } from './lifecycle';
 import {
 	AWAITING_TTL_MS,
@@ -15,7 +15,7 @@ import {
 } from './types';
 import { availableCode } from './unique-code';
 
-// A retry must recover the original quote and pickup window even after POS prices change.
+// Retry harus memulihkan quote dan jendela ambil yang asli meskipun harga POS sudah berubah.
 export async function findCheckout(
 	db: D1Database,
 	identity: CheckoutIdentity

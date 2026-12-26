@@ -2,8 +2,7 @@
 	import cup from '$lib/assets/brand/ZJ_CUP_STANDALONE.svg';
 	import type { Outlet } from '$lib/core/contracts';
 	import { canAcceptWebOrders, formatOutletHours, outletPath } from '$lib/core/outlets';
-	import { outletMapPoint } from '$lib/location/map';
-	import { track } from '$lib/analytics/events';
+	import { directionsUrl, outletMapPoint } from '$lib/location/map';
 	import ArrowIcon from '../ArrowIcon.svelte';
 
 	let {
@@ -56,15 +55,7 @@
 	</label>
 	<div class="actions">
 		{#if online}
-			<a
-				class="action order-link"
-				href={`/menu?outlet=${outlet.id}`}
-				onclick={() =>
-					track('outlet_select_clicked', {
-						outlet: outlet.id,
-						city: outlet.cityId,
-						source: 'home'
-					})}
+			<a class="action order-link" href={`/menu?outlet=${outlet.id}`}
 				><span>Pesan Sekarang</span><span class="arr" aria-hidden="true"
 					><ArrowIcon class="arr-svg" /></span
 				></a
@@ -74,7 +65,7 @@
 			{#if point}
 				<a
 					class="text-action"
-					href={`https://www.google.com/maps/dir/?api=1&destination=${point[1]},${point[0]}`}
+					href={directionsUrl(point)}
 					target="_blank"
 					rel="noopener noreferrer"
 					aria-label={`Petunjuk arah ke ${outlet.name}`}

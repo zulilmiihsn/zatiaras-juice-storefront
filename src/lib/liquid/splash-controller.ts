@@ -1,4 +1,4 @@
-// Live WebGL2 render loop, adaptive resolution, and pointer disturbance controller.
+// Controller render loop WebGL2 live, resolusi adaptif, dan gangguan dari pointer.
 import { WaveRenderer } from './wave';
 import { CAM, FWD, RIGHT, UP, computeSplashFraming, smooth } from './splash-camera';
 
