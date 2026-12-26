@@ -2,17 +2,24 @@
 	container-type: inline-size;
 	position: sticky;
 	top: 4.5rem;
-	background: transparent;
 	z-index: 2;
-	transition:
-		background-color 220ms ease,
-		box-shadow 220ms ease;
+	padding-top: 0.45rem;
 }
-.group-catalog-tools.is-stuck {
-	padding-block: 0.45rem 0.25rem;
-	background: color-mix(in srgb, var(--color-cream) 94%, transparent);
-	backdrop-filter: blur(10px);
-	box-shadow: 0 1px 0 color-mix(in srgb, var(--color-ink) 7%, transparent);
+/* Latar selebar layar tanpa menambah gulir horizontal, supaya tepinya tidak tampak sebagai kotak. */
+.group-catalog-tools::before {
+	content: '';
+	position: absolute;
+	inset: 0 0 -1.25rem;
+	z-index: -1;
+	pointer-events: none;
+	/* border-image melebar tanpa gulir; ujung bawahnya memudar supaya tak tampak garis di latar berwarna. */
+	border-image: linear-gradient(var(--color-cream) calc(100% - 1.25rem), transparent) fill 0 / /0
+		100vmax;
+	opacity: 0;
+	transition: opacity 220ms ease;
+}
+.group-catalog-tools.is-stuck::before {
+	opacity: 1;
 }
 .group-catalog-tools h2 {
 	font-size: clamp(1.4rem, 2.1vw, 1.7rem);
@@ -90,7 +97,9 @@
 	overflow-x: auto;
 	scrollbar-width: none;
 	gap: 1rem;
+	padding-right: 1.5rem;
 	border-bottom: 1px solid var(--color-line);
+	mask-image: linear-gradient(to left, transparent, #000 1.5rem);
 }
 .group-catalog-tools .categories button {
 	position: relative;
@@ -158,10 +167,7 @@
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.group-catalog-tools {
-			transition:
-				top 0.36s cubic-bezier(0.22, 1, 0.36, 1),
-				background-color 220ms ease,
-				box-shadow 220ms ease;
+			transition: top 0.36s cubic-bezier(0.22, 1, 0.36, 1);
 		}
 	}
 }
@@ -179,12 +185,22 @@
 	}
 	.group-catalog-tools .categories {
 		margin-inline: -1rem;
-		padding-inline: 1rem;
+		padding-inline: 1rem 1.5rem;
 		gap: 0.8rem;
 	}
 	.group-catalog-tools .categories button {
 		min-height: 48px;
 		font-size: clamp(0.76rem, 3.28vw, 0.88rem);
+	}
+}
+/* Ponsel mendatar: bilah lengket menutup hampir separuh layar, jadi ikut tergulir. */
+@media (max-height: 480px) {
+	.group-catalog-tools {
+		position: relative;
+		top: 0;
+	}
+	.group-catalog-tools.is-stuck::before {
+		opacity: 0;
 	}
 }
 @media (max-width: 365px) {

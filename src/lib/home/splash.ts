@@ -31,6 +31,8 @@ export default async function startSplash(sh: Shim, assets: HomeAssets): Promise
 	}
 	renderer.setPixelRatio(Math.min(1.5, ZJ.pixelRatio ?? window.devicePixelRatio));
 	renderer.setClearColor(0x000000, 0);
+	// Reading shader logs waits for the GPU and stalls the page on the first frame.
+	renderer.debug.checkShaderErrors = import.meta.env.DEV;
 
 	const scene = new THREE.Scene();
 	const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);

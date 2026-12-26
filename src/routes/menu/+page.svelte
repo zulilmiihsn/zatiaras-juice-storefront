@@ -33,7 +33,7 @@
 
 	const title = 'Menu Zatiaras Juice | Samarinda · Berau · Balikpapan';
 	const desc =
-		'Pilihan jus segar Zatiaras: Alpukat Kocok, Jus Alpukat, Jus Mangga, Jus Naga. Pilih outlet pickup, order pickup cepat.';
+		'Cari jus buah, alpukat kocok, smoothies bowl, atau camilan? Lihat menu Zatiaras Juice dan pilih outlet untuk cek pilihan yang tersedia.';
 	const ldCrumb = buildMenuBreadcrumbJsonLd();
 
 	const initial = isValidOutletId(cart.outletId) ? (cart.outletId as OutletId) : 'juanda';
@@ -110,6 +110,7 @@
 	);
 
 	onMount(() => {
+		searchQuery = page.url.searchParams.get('cari')?.trim().slice(0, 100) ?? '';
 		const requestedOutlet = page.url.searchParams.get('outlet');
 		if (requestedOutlet) handleOutletChange(requestedOutlet);
 		track('menu_view', { outlet: activeOutlet, city: activeOutletInfo?.city ?? '' });

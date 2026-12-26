@@ -174,6 +174,7 @@ declare module 'three' {
 		setScissor(x: number, y: number, width: number, height: number): void;
 		clear(): void;
 		render(scene: Object3D, camera: PerspectiveCamera): void;
+		debug: { checkShaderErrors: boolean };
 		compileAsync(target: Object3D, camera: PerspectiveCamera, scene?: Scene): Promise<unknown>;
 		dispose(): void;
 		forceContextLoss(): void;

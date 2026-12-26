@@ -1,6 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { isValidOutletId } from '$lib/core/outlets';
+import { getOutlet, isValidOutletId } from '$lib/core/outlets';
+import { hasQrisOrSim } from '$lib/core/checkout-gate';
 import { priceOrder, type OrderRequest } from '$lib/core/order-pricing';
 import {
 	AWAITING_TTL_MS,
@@ -149,11 +150,12 @@ export const POST: RequestHandler = async ({ request, platform, cookies }) => {
 		if (!kiosk) return json({ error: 'kiosk_invalid' }, { status: 403 });
 	}
 	const gateway = gatewayConfig(env, url);
-	if (!gateway && !simulationEnabled(env, url.hostname)) {
-		return json({ error: 'payment_unavailable' }, { status: 503 });
-	}
+	// Kiosk QRIS is paid at the counter and confirmed by the cashier, not by a gateway callback.
+	const simulation = simulationEnabled(env, url.hostname);
+	const cashier = hasQrisOrSim(getOutlet(outletId), simulation);
+	const paymentMode = kiosk ? 'KIOSK_QRIS' : cashier ? 'CASHIER' : gateway ? 'GATEWAY' : null;
 	const key = request.headers.get('idempotency-key');
-	if ((gateway || body.group !== undefined) && !key)
+	if ((paymentMode === 'GATEWAY' || body.group !== undefined) && !key)
 		return json({ error: 'idempotency_key_required' }, { status: 400 });
 	let identity: CheckoutIdentity | undefined;
 	if (kiosk) {
@@ -168,9 +170,12 @@ export const POST: RequestHandler = async ({ request, platform, cookies }) => {
 		const replay = await findCheckout(env.DB, identity);
 		if (replay) return checkoutResponse(replay, env, gateway, platform, outletId);
 	}
+	if (!paymentMode) return json({ error: 'payment_unavailable' }, { status: 503 });
 	if (kiosk && kiosk.checkoutUntil <= Date.now())
 		return json({ error: 'kiosk_expired' }, { status: 410 });
 	const live = await getLiveMenu(env, outletId, { forCheckout: true });
+	if ((kiosk || (cashier && !simulation)) && !live?.webOrderIntake)
+		return json({ error: 'ordering_closed' }, { status: 503 });
 	const resolved = live ? await resolveMenu(env, live) : undefined;
 	const now = new Date();
 	if (kiosk && kiosk.checkoutUntil <= now.getTime())
@@ -196,7 +201,7 @@ export const POST: RequestHandler = async ({ request, platform, cookies }) => {
 		env.DB,
 		{
 			identity,
-			paymentMode: kiosk ? 'KIOSK_QRIS' : gateway ? 'GATEWAY' : 'CASHIER',
+			paymentMode,
 			outletId,
 			name: priced.name,
 			group: priced.group,

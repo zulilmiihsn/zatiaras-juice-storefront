@@ -7,11 +7,12 @@ import { hmac, safeEqual, type ServerEnv } from './staff-session';
 export const KIOSK_COOKIE = 'zj_kiosk';
 export const KIOSK_LINK_TTL_MS = 5 * 60_000;
 
-// Keep manual QRIS inside the existing test environment until production verification is available.
 export function kioskSecret(env: ServerEnv | undefined, url: URL) {
+	const productionSecret = env?.KIOSK_SESSION_SECRET?.trim();
+	if (productionSecret && productionSecret.length >= 32) return productionSecret;
 	if (!simulationEnabled(env, url.hostname)) return null;
 	const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
-	const key = env?.KIOSK_SESSION_SECRET || (local && env?.POS_API_TOKEN);
+	const key = local && env?.POS_API_TOKEN?.trim();
 	return key && key.length >= 32 ? key : null;
 }
 

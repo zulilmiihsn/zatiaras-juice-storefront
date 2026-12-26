@@ -1,6 +1,7 @@
 .group-ticket-aside {
 	--inset: clamp(1rem, 1.75vw, 1.4rem);
 	position: sticky;
+	z-index: 3; /* di atas latar bilah menu yang selebar layar */
 	align-self: start;
 	top: 5.5rem;
 	min-width: 0;

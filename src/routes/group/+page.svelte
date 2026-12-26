@@ -9,7 +9,8 @@
 	import { isGroupDraft, listGroups, totalCups, type GroupRequest } from '$lib/group/logic';
 	import { MIN_GROUP_ORDER_TOTAL } from '$lib/group/limits';
 	import { MAX_PICKUP_DELAY_MS, witaDate } from '$lib/group/schedule';
-	import { getOutlet, isValidOutletId } from '$lib/core/outlets';
+	import { canAcceptWebOrders, getOutlet, isValidOutletId } from '$lib/core/outlets';
+	import { hasQrisOrSim } from '$lib/core/checkout-gate';
 	import { rupiah } from '$lib/core/whatsapp-order';
 	import type { OutletId } from '$lib/core/contracts';
 	import { liveMenu } from '$lib/stores/live-menu.svelte';
@@ -55,6 +56,13 @@
 	let draftStatus = $state('');
 
 	const outlet = $derived(getOutlet(outletId));
+	const checkoutIssue = $derived(
+		outlet && !canAcceptWebOrders(outlet)
+			? 'Outlet sedang menutup pesanan online.'
+			: outlet && !page.data.qrisGateway && !hasQrisOrSim(outlet, page.data.qrisSim)
+				? 'QRIS outlet ini belum tersedia.'
+				: ''
+	);
 	$effect(() => liveMenu.watch(outletId));
 
 	const menuReady = $derived(
@@ -135,7 +143,7 @@
 	}
 
 	async function submit(): Promise<void> {
-		if (sending) return;
+		if (sending || (!pending && checkoutIssue)) return;
 		error = '';
 		notice = '';
 		if (!pending) {
@@ -216,6 +224,7 @@
 			}}
 		/>
 		<GroupOrderTicket
+			{checkoutIssue}
 			{lines}
 			{cups}
 			bind:summaryExpanded

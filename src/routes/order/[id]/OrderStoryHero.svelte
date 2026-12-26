@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Order, Outlet } from '$lib/core/contracts';
+	import type { Order } from '$lib/core/contracts';
 	import { flavourFor } from '$lib/data/flavours';
 	import JuiceStillLife from '$lib/components/JuiceStillLife.svelte';
 	import ProductThumb from '$lib/components/ProductThumb.svelte';
@@ -7,7 +7,7 @@
 
 	interface Props {
 		order: Order;
-		outlet: Outlet | undefined;
+		qrImage: string | undefined;
 		stage: number;
 		kiosk: boolean;
 		cashierWait: boolean;
@@ -20,7 +20,7 @@
 
 	let {
 		order,
-		outlet,
+		qrImage,
 		stage,
 		kiosk,
 		cashierWait,
@@ -103,8 +103,8 @@
 							Bayar di <span>kasir</span>
 						{:else if cashierWait}
 							Menunggu <span>konfirmasi</span>
-						{:else if order.state === 'AWAITING_CASHIER' && !outlet?.qrisImage}
-							Bayar di <span>kasir</span>
+						{:else if order.state === 'AWAITING_CASHIER' && !qrImage}
+							QRIS belum <span>tersedia</span>
 						{:else}
 							Bayar dengan <span>QRIS</span>
 						{/if}
@@ -117,7 +117,7 @@
 					{:else if order.state === 'CONFIRMED'}
 						Pesanan <span>diterima</span>
 					{:else if stage === 1}
-						Sedang <span>diracik</span>
+						Sedang <span>dibuat</span>
 					{:else if order.state === 'READY'}
 						Siap diambil <span>sekarang</span>
 					{:else if order.state === 'COMPLETED'}

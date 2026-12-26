@@ -73,12 +73,18 @@ function parseAddOns(input: unknown): AddOn[] | null {
 
 function parse(outletId: string, payload: unknown, now: number): LiveMenu | null {
 	if (typeof payload !== 'object' || payload === null) return null;
-	const { ok, outletId: actualOutlet, items: raw } = payload as Record<string, unknown>;
+	const {
+		ok,
+		outletId: actualOutlet,
+		items: raw,
+		webOrderIntake
+	} = payload as Record<string, unknown>;
 	if (ok !== true || actualOutlet !== outletId || !Array.isArray(raw)) return null;
 	const items = new Map<string, PosMenuItem | null>();
 	const catalog = new Map<string, PosCatalogItem>();
 	let completeCatalog = true;
 	const byId = new Map<string, PosMenuItem | null>();
+	const trackedStockById = new Map<string, number>();
 	for (const entry of raw) {
 		if (typeof entry !== 'object' || entry === null) continue;
 		const e = entry as Record<string, unknown>;
@@ -93,6 +99,11 @@ function parse(outletId: string, payload: unknown, now: number): LiveMenu | null
 				: undefined;
 		const addOns = parseAddOns(e.addOns);
 		if (!addOns) return null;
+		const qty = e.availableQty;
+		if (qty !== undefined) {
+			if (!id || typeof qty !== 'number' || !Number.isSafeInteger(qty) || qty < 0) return null;
+			trackedStockById.set(id, qty);
+		}
 		const item: PosMenuItem = {
 			...(id && addOns.length ? { addOns } : {}),
 			...(id ? { id } : {}),
@@ -119,9 +130,11 @@ function parse(outletId: string, payload: unknown, now: number): LiveMenu | null
 	}
 	return {
 		outletId,
+		webOrderIntake: webOrderIntake === true && completeCatalog && catalog.size > 0,
 		fetchedAt: now,
 		items,
 		byId,
+		trackedStockById,
 		catalog: completeCatalog ? [...catalog.values()] : undefined
 	};
 }

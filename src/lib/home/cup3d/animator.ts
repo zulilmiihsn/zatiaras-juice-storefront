@@ -83,7 +83,13 @@ export function createCupAnimator(ctx: CupAnimatorCtx) {
 		cam.updateProjectionMatrix();
 	}
 
-	const prewarm = createPrewarmScheduler(shim, ZJ, hidden, ensureFlavorAssets);
+	// Past the hero the worker no longer hears about scrolling, so a hidden cup must not count as idle.
+	const prewarm = createPrewarmScheduler(
+		shim,
+		ZJ,
+		() => hidden() || want.o < 0.01,
+		ensureFlavorAssets
+	);
 	const t0 = performance.now();
 	let last: number | null = null;
 	let prevAng: number | null = null;

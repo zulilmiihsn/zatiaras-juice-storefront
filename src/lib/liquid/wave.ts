@@ -12,6 +12,7 @@ import {
 	createSheetMesh,
 	getUniformLocations,
 	liquidBackingSize,
+	programsLinked,
 	uploadCameraUniforms
 } from './wave-gl';
 import { COMP_FS, COMP_VS, DROP_FS, DROP_VS, WAVE_FS, WAVE_VS } from './wave-shaders';
@@ -47,11 +48,11 @@ export class WaveRenderer {
 	}
 
 	/** Null when WebGL2 or the shader is unavailable; callers show the static fallback. */
-	static create(
+	static async create(
 		canvas: HTMLCanvasElement,
 		coarse: boolean,
 		enableSpray = true
-	): WaveRenderer | null {
+	): Promise<WaveRenderer | null> {
 		let gl: WebGL2RenderingContext | null = null;
 		const programs: WebGLProgram[] = [];
 		try {
@@ -73,6 +74,7 @@ export class WaveRenderer {
 				compProg = createProgram(gl, COMP_VS, COMP_FS);
 				programs.push(compProg);
 			}
+			await programsLinked(gl, programs);
 			return new WaveRenderer(gl, programs[0], dropProg, compProg, coarse);
 		} catch (error) {
 			for (const prog of programs) gl?.deleteProgram(prog);

@@ -264,3 +264,10 @@ function resolveLine(line: Line, target: OutletId, live?: LiveOutletResolver) {
 		availability: live ? live.availabilityFor(item) : availabilityFor(item, target)
 	};
 }
+
+export const CART_TTL_MS = 2 * 60 * 60 * 1000;
+
+/** Keranjang kedaluwarsa 2 jam setelah perubahan terakhir. Tanpa catatan waktu dianggap lama. */
+export function cartExpired(savedAt: string | null, now: number): boolean {
+	return !(now - Number(savedAt) < CART_TTL_MS);
+}

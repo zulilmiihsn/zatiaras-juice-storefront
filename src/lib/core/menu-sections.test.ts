@@ -76,6 +76,24 @@ describe('menu sections by outlet catalog', () => {
 		);
 	});
 
+	it('finds snacks and Indonesian bowl names without mixing in ordinary juices', () => {
+		const sections = menuSections([
+			offering('a', 'Smoothies bowl avocado', 'Camilan dan Pencuci Mulut'),
+			offering('b', 'Smoothies bowl mango', 'Camilan dan Pencuci Mulut'),
+			offering('c', 'Jus Alpukat', 'Aneka Jus Buah dan Sayur'),
+			offering('d', 'Amplang', 'Camilan')
+		]);
+		const find = (query: string) =>
+			filterMenuSections(sections, { query, availableOnly: true }).flatMap((section) =>
+				section.items.map((item) => item.key)
+			);
+		expect(find('smoothie bowl alpukat')).toEqual(['a']);
+		expect(find('smoothies mangga')).toEqual(['b']);
+		expect(find('snack amplang')).toEqual(['d']);
+		expect(find('jajanan')).toEqual(['a', 'b', 'd']);
+		expect(find('jus alpukat')).toEqual(['c']);
+	});
+
 	it('uses editorial fallback only when there is no complete POS feed', () => {
 		expect(menuSections(undefined)[0].items[0].website?.slug).toBe('jus-alpukat');
 		expect(menuSections([])).toEqual([]);

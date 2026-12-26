@@ -102,7 +102,7 @@
 			<div class="flex items-center justify-between border-b border-black/10 pb-3">
 				<div class="flex items-center gap-2">
 					<span class="h-2.5 w-2.5 rounded-full bg-amber-500"></span>
-					<h3 class="text-sm font-bold text-ink">Sedang diracik</h3>
+					<h3 class="text-sm font-bold text-ink">Sedang dibuat</h3>
 				</div>
 				<span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">
 					{proses.length}

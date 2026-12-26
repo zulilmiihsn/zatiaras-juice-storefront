@@ -78,9 +78,9 @@ with static picture fallback. -->
 		window.addEventListener('wheel', markScrolling, { passive: true });
 		window.addEventListener('touchmove', markScrolling, { passive: true });
 
-		const bootLive = () => {
+		const bootLive = async () => {
 			if (disposed || cleanupLive) return;
-			const cleanup = startLiveSplash(el, {
+			const cleanup = await startLiveSplash(el, {
 				coarse,
 				motion,
 				reduced,
@@ -100,7 +100,8 @@ with static picture fallback. -->
 					mode = 'still';
 				}
 			});
-			if (cleanup) {
+			if (disposed) cleanup?.();
+			else if (cleanup) {
 				mode = 'live';
 				cleanupLive = cleanup;
 			}
@@ -120,11 +121,11 @@ with static picture fallback. -->
 					return;
 				}
 				bootObserver.disconnect();
-				bootLive();
+				void bootLive();
 			};
 			if (lastScrollAt === 0) {
 				bootObserver.disconnect();
-				bootLive();
+				void bootLive();
 			} else {
 				bootTimer = setTimeout(waitIdle, 600);
 			}

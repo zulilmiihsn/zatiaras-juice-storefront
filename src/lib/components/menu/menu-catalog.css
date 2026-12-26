@@ -17,6 +17,13 @@
 	grid-template-columns: repeat(4, minmax(0, 1fr));
 	gap: 2rem 1.35rem;
 }
+/* Kartu di luar layar tidak dihitung: membuka dan menutup lembar pilihan menyentuh seluruh dokumen. */
+.menu-catalog .products li {
+	content-visibility: auto;
+	contain-intrinsic-height: auto
+		calc((min(72rem, 100vw) - 3rem) / var(--columns, 4) / 1.13 + 3.6rem);
+	overflow-clip-margin: 10px;
+}
 .menu-catalog .products li:nth-child(even) {
 	--tilt: 6deg;
 }
@@ -124,11 +131,12 @@
 			scale: 1.12;
 		}
 	}
-	.menu-catalog .product {
+	/* Pada li, bukan isinya: isi kartu yang baru masuk layar tidak memutar ulang animasi saat digulir. */
+	.menu-catalog .products li:nth-child(-n + 8) {
 		animation: menu-card-entry 0.36s cubic-bezier(0.2, 0.8, 0.24, 1) calc(min(var(--i), 8) * 18ms)
 			backwards;
 	}
-	.menu-catalog .product:focus-within {
+	.menu-catalog .products li:focus-within {
 		animation: none;
 	}
 }
@@ -144,11 +152,13 @@
 }
 @media (max-width: 1050px) {
 	.menu-catalog .products {
+		--columns: 3;
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 	}
 }
 @media (max-width: 767px) {
 	.menu-catalog .products {
+		--columns: 2;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 }
@@ -162,6 +172,9 @@
 	}
 	.menu-catalog .products {
 		display: block;
+	}
+	.menu-catalog .products li {
+		contain-intrinsic-height: auto calc(clamp(4.8rem, 22vw, 6.6rem) + 1.6rem);
 	}
 	.menu-catalog .products li + li {
 		border-top: 1px solid var(--color-line);

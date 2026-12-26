@@ -1,17 +1,15 @@
+import { CITIES, OUTLETS, outletPath } from '$lib/core/outlets';
 import { MENU } from '$lib/data/menu';
-import { SITE_URL } from '$lib/seo';
+import { guidePath, MENU_GUIDES } from '$lib/data/menu-guides';
+import { canonical } from '$lib/seo';
 
 const STATIC_PATHS = [
 	'/',
 	'/menu',
+	...MENU_GUIDES.map(guidePath),
 	'/locations',
-	'/samarinda',
-	'/samarinda/juanda',
-	'/samarinda/wahid-hasyim',
-	'/berau',
-	'/berau/merah-delima',
-	'/balikpapan',
-	'/balikpapan/kutilang',
+	...CITIES.map((city) => `/${city.id}`),
+	...OUTLETS.map(outletPath),
 	'/about',
 	'/group',
 	'/feedback',
@@ -21,6 +19,6 @@ const STATIC_PATHS = [
 
 export function GET(): Response {
 	const urls = [...STATIC_PATHS, ...MENU.map((m) => `/menu/${m.slug}`)];
-	const body = `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((u) => `<url><loc>${SITE_URL}${u}</loc></url>`).join('')}</urlset>`;
+	const body = `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((path) => `<url><loc>${canonical(path)}</loc></url>`).join('')}</urlset>`;
 	return new Response(body, { headers: { 'content-type': 'application/xml' } });
 }

@@ -1,5 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { checkoutGate, hasQrisOrSim, qrisSimEnabled } from './checkout-gate';
+import { staticQrisImage } from './static-qris';
+
+it('membatasi QRIS ke berkas lokal milik outlet yang dikonfigurasi', () => {
+	const files = new Set(['/static/qris/juanda.png', '/static/qris/kutilang.webp']);
+	const image = (qrisImage?: string) => staticQrisImage({ id: 'juanda', qrisImage }, files);
+	expect(image('/qris/juanda.png')).toBe('/qris/juanda.png');
+	for (const path of [
+		undefined,
+		'/qris/juanda.jpeg',
+		'/qris/kutilang.webp',
+		'https://example.org/qris/juanda.png',
+		'/qris/../qris/juanda.png'
+	]) {
+		expect(image(path)).toBeUndefined();
+	}
+});
 
 const ready = { outletOpen: true, menuVerified: true, availabilityVerified: true, hasQris: true };
 

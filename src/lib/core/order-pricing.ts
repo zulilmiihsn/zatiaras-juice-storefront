@@ -173,6 +173,7 @@ export function priceOrder(
 		pickupNote = formatPickup(pickupAt);
 	}
 	const items: OrderItem[] = [];
+	const requestedById = new Map<string, number>();
 	let total = 0;
 	for (const it of req.items) {
 		if (!it || typeof it !== 'object') return fail('bad_request');
@@ -207,6 +208,14 @@ export function priceOrder(
 				: matchPosItem(live, menu, menu.posProductIds?.[outlet.id]);
 		}
 		if (live && !pos?.available) return fail('item_sold_out');
+		if (pos?.id) {
+			const availableQty = live?.trackedStockById?.get(pos.id);
+			if (availableQty !== undefined) {
+				const requested = (requestedById.get(pos.id) ?? 0) + qty;
+				if (requested > availableQty) return fail('item_sold_out');
+				requestedById.set(pos.id, requested);
+			}
+		}
 		if (!live && menu && availabilityFor(menu, outlet.id) === 'SOLD_OUT')
 			return fail('item_sold_out');
 		const size: Size = it.size ?? 'REG';

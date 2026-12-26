@@ -3,6 +3,7 @@
 	import './checkout-responsive.css';
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
+	import { browser } from '$app/environment';
 	import { cart } from '$lib/stores/cart.svelte';
 	import { MENU_VERIFIED } from '$lib/data/menu';
 	import { liveMenu } from '$lib/stores/live-menu.svelte';
@@ -74,7 +75,7 @@
 			outletOpen: currentOutlet ? canAcceptWebOrders(currentOutlet) : false,
 			menuVerified: MENU_VERIFIED,
 			availabilityVerified: liveMenu.verified(cart.outletId),
-			hasQris: page.data.qrisGateway || hasQrisOrSim(undefined, page.data.qrisSim)
+			hasQris: page.data.qrisGateway || hasQrisOrSim(currentOutlet, page.data.qrisSim)
 		})
 	);
 	const checkoutAvailable = $derived(gate.open);
@@ -180,7 +181,10 @@
 	class="checkout page-wash mx-auto max-w-6xl px-4 sm:px-6"
 	class:has-payment-dock={!cart.empty && checkoutAvailable}
 >
-	{#if cart.empty}
+	<!-- Isi keranjang hanya ada di browser, jadi server tidak boleh menyebutnya kosong. -->
+	{#if !browser}
+		<p class="sr-only" role="status">Memuat checkout</p>
+	{:else if cart.empty}
 		<section class="empty scene-host">
 			<div class="empty-art"><JuiceStillLife lead="stroberi" /></div>
 			<h1 class="motion-title font-editorial">

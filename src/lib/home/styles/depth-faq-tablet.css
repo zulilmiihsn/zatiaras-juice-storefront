@@ -190,10 +190,10 @@
 		max-width: min(25ch, 38vw);
 	}
 	.zh .hero .slot {
-		left: 74%;
+		left: 75%;
 		width: min(42vh, 48vw);
 		margin-left: max(-21vh, -24vw);
-		height: min(80vh, 92vw);
+		height: min(80vh, 82vw);
 		bottom: -14vh;
 	}
 }

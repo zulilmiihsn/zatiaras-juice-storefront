@@ -52,7 +52,8 @@ describe('priceOrder', () => {
 			pickupNote: '16 Nov 2026, 11:30 WITA'
 		});
 		expect(send('2026-11-16T23:00:00+08:00')).toMatchObject({ ok: true });
-		expect(send('2026-11-16T22:30:00+08:00', 'kutilang')).toEqual({
+		expect(send('2026-11-16T23:30:00+08:00', 'kutilang')).toMatchObject({ ok: true });
+		expect(send('2026-11-16T23:31:00+08:00', 'kutilang')).toEqual({
 			ok: false,
 			error: 'pickup_outside_hours'
 		});

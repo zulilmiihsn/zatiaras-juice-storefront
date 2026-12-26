@@ -70,7 +70,8 @@
 		left: 50%;
 		width: 38svh;
 		margin-left: -19svh;
-		height: 58svh;
+		/* Tidak lebih tinggi dari ruang di bawah tombol, supaya cup tidak tertimpa. */
+		height: min(58svh, calc(100% + 10svh - 8px));
 		bottom: -10svh;
 	}
 	.zh .hero .tag {
@@ -221,5 +222,14 @@
 	}
 	.zh .imprint {
 		overflow-wrap: anywhere;
+	}
+}
+/* Dua tombol tetap sebaris supaya tidak menimpa gambar cup. */
+@media (max-width: 365px) {
+	.zh .hero .acts .btn,
+	.zh .hero .acts .btn:has(.arr) {
+		gap: 6px;
+		padding-inline: 12px;
+		font-size: 14px;
 	}
 }

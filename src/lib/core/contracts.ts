@@ -117,6 +117,7 @@ export interface Outlet {
 	acceptsWebOrders: boolean;
 	mapsUrl?: string;
 	phone?: string;
+	grabFoodUrl?: string;
 	/** Gambar QRIS statis outlet (path di /static). Belum diisi = checkout outlet ini tertutup. */
 	qrisImage?: string;
 	verified: boolean; // false = alamat/jam/koordinat belum terverifikasi penuh

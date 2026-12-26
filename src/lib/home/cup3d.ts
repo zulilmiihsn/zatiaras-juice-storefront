@@ -44,6 +44,8 @@ export default async function startCup3d(shim: Shim, assets: HomeAssets): Promis
 	const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 	renderer.setPixelRatio(Math.min(1.5, ZJ.pixelRatio ?? window.devicePixelRatio));
 	renderer.setClearColor(0x000000, 0);
+	// Reading shader logs waits for the GPU and stalls the page on the first frame.
+	renderer.debug.checkShaderErrors = import.meta.env.DEV;
 	renderer.toneMapping = THREE.NeutralToneMapping;
 	renderer.toneMappingExposure = 1.18;
 	renderer.shadowMap.enabled = true;

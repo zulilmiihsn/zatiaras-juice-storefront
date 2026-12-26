@@ -27,6 +27,7 @@ export function staffCanMove(from: OrderState, to: OrderState): boolean {
 
 export interface StoredOrder {
 	channel?: 'KIOSK';
+	expiresAt?: number;
 	group?: GroupPickup & { retryPayment?: boolean };
 	id: string;
 	outletId: string;

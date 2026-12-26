@@ -4,7 +4,7 @@
 import { browser } from '$app/environment';
 import { untrack } from 'svelte';
 import { watchMenu } from './order-updates';
-import type { PosCatalogItem } from '$lib/core/live-menu';
+import { isFoodCategory, posLineId, type PosCatalogItem } from '$lib/core/live-menu';
 import type { Availability, OutletId } from '$lib/core/contracts';
 import { unitPrice } from '$lib/core/options';
 import type { LiveOutletResolver } from '$lib/stores/cart-logic';
@@ -24,10 +24,18 @@ interface LiveItem {
 }
 
 const REFRESH_MS = 60_000;
-let byOutlet = $state<
+// raw: selalu diganti utuh, jadi seratusan produk tidak perlu dibungkus proxy satu per satu.
+let byOutlet = $state.raw<
 	Record<string, { items: Record<string, LiveItem>; catalog?: PosCatalogItem[] }>
 >({});
 let loadingOutlets = $state<Record<string, boolean>>({});
+const foodIds = $derived(
+	new Set(
+		Object.values(byOutlet).flatMap(({ catalog = [] }) =>
+			catalog.filter((item) => isFoodCategory(item.category)).map((item) => posLineId(item.id))
+		)
+	)
+);
 const refreshFailed = $state<Record<string, boolean>>({});
 const fetchedAt: Record<string, number> = {};
 const inflight: Record<string, true> = {};
@@ -97,6 +105,10 @@ export const liveMenu = {
 	},
 	catalogFor(outletId: OutletId): PosCatalogItem[] | undefined {
 		return byOutlet[outletId]?.catalog;
+	},
+	/** Baris POS berkategori camilan; menentukan placeholder cup atau bungkus makanan. */
+	isFood(slug: string): boolean {
+		return foodIds.has(slug);
 	},
 	/** True bila data outlet ini bisa dipercaya: statis terverifikasi atau menu hidup POS tersedia. */
 	verified(outletId: string | null | undefined): boolean {

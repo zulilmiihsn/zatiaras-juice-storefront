@@ -30,6 +30,36 @@ const item = (over: Partial<PosMenuItem> = {}): PosMenuItem => ({
 });
 
 describe('priceOrder dengan menu hidup POS', () => {
+	it('membatasi jumlah gabungan per produk POS pada checkout biasa dan grup', () => {
+		const product = item({ id: 'juice', addOns: [{ id: 'jelly', name: 'Jelly', price: 2000 }] });
+		const other = item({ id: 'other' });
+		const catalog = {
+			...live([product]),
+			byId: new Map([
+				['juice', product],
+				['other', other]
+			]),
+			trackedStockById: new Map([
+				['juice', 1],
+				['other', 1]
+			])
+		};
+		const plain = { posProductId: 'juice', qty: 1, expectedUnitPrice: 24000 };
+		const extra = { ...plain, addOnIds: ['jelly'], expectedUnitPrice: 26000 };
+		const group = { pickupAt: now.getTime() + 3600000, whatsapp: '081234567890' };
+		const soldOut = { ok: false, error: 'item_sold_out' };
+		for (const order of [req, { ...req, pickupChoiceId: undefined, group }]) {
+			const price = (items: OrderRequest['items']) => priceOrder({ ...order, items }, now, catalog);
+			expect(price([extra])).toMatchObject({ ok: true, total: 26000 });
+			expect(price([plain, { ...plain, posProductId: 'other' }])).toMatchObject({ ok: true });
+			expect(price([{ ...plain, qty: 2 }])).toEqual(soldOut);
+			expect(price([plain, extra])).toEqual(soldOut);
+		}
+		expect(
+			priceOrder({ ...req, items: [{ slug: 'jus-alpukat', qty: 1 }, extra] }, now, catalog)
+		).toEqual(soldOut);
+	});
+
 	it('menghitung ulang ekstra per cup dari katalog dan membatasi catatan', () => {
 		const jelly = { id: 'jelly', name: 'Jelly', price: 2000 };
 		const product = item({ id: 'juice', addOns: [jelly], jumboPrice: 31000 });

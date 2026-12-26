@@ -3,6 +3,7 @@ import type { PageServerLoad } from './$types';
 import { canAcceptWebOrders, getOutlet } from '$lib/core/outlets';
 import { formatQueueNumber } from '$lib/core/order-number';
 import { outletWindow } from '$lib/group/schedule';
+import { getLiveMenu } from '$lib/server/pos-menu';
 import { AWAITING_TTL_MS, getPublicOrder } from '$lib/server/orders-db';
 import {
 	KIOSK_COOKIE,
@@ -52,6 +53,8 @@ export const load: PageServerLoad = async ({ params, url, platform, cookies, set
 			};
 		}
 		if (session.linkExpiresAt <= Date.now()) return { ...base, view: 'expired' as const };
+		if (!(await getLiveMenu(env, outlet.id))?.webOrderIntake)
+			return { ...base, view: 'unavailable' as const };
 		return {
 			...base,
 			view: 'menu' as const,

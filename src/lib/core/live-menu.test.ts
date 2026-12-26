@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	isFoodCategory,
 	isPosImageKey,
 	matchPosItem,
 	menuKey,
@@ -10,6 +11,13 @@ import {
 } from './live-menu';
 
 describe('live-menu', () => {
+	it('recognises the snack categories of every outlet as food', () => {
+		expect(isFoodCategory('Camilan')).toBe(true);
+		expect(isFoodCategory(' Camilan  dan Pencuci Mulut')).toBe(true);
+		expect(isFoodCategory('Aneka Jus Mix')).toBe(false);
+		expect(isFoodCategory(null)).toBe(false);
+	});
+
 	it('builds encoded posLineId', () => {
 		expect(posLineId('abc-123')).toBe('pos:abc-123');
 		expect(posLineId('item/1 with space')).toBe('pos:item%2F1%20with%20space');

@@ -1,9 +1,8 @@
-import { canonical, productJsonLd, breadcrumbJsonLd, jsonLdTag } from '$lib/seo';
+import { canonical, productJsonLd, breadcrumbJsonLd, jsonLdTag, type ProductOffer } from '$lib/seo';
 import type { AddOn, Availability, OutletId } from '$lib/core/contracts';
 import type { PosCatalogItem } from '$lib/core/live-menu';
 import type { PublicMenuItem } from '$lib/data/menu';
 import { optionSummary, selectedExtras, type ItemOptions } from '$lib/core/options';
-import { rememberDrinkOptions } from '$lib/stores/drink-options';
 import { cart } from '$lib/stores/cart.svelte';
 import { liveMenu } from '$lib/stores/live-menu.svelte';
 import { track } from '$lib/analytics/events';
@@ -42,16 +41,16 @@ export function getProductStatusBadge(
 export function buildProductJsonLd(
 	item: PublicMenuItem,
 	url: string,
-	drinkPrice: number,
-	availability: 'InStock' | 'OutOfStock'
+	imagePath: string | undefined,
+	offer: ProductOffer
 ): string {
 	return jsonLdTag(
 		productJsonLd({
 			name: item.name,
 			description: item.description,
 			url,
-			price: drinkPrice,
-			availability
+			image: imagePath ? canonical(imagePath) : undefined,
+			offer
 		})
 	);
 }
@@ -93,7 +92,6 @@ export function addProductDetailToCart(params: {
 		currentStatus
 	} = params;
 	const finalOpts: ItemOptions = { ...opts, size: canJumbo ? opts.size : 'REG' };
-	rememberDrinkOptions(finalOpts);
 	cart.setOutlet(outlet);
 	cart.add({
 		...selectedExtras(addOns, note),

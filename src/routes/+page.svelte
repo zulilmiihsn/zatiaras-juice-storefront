@@ -4,7 +4,7 @@
 	import { MENU } from '$lib/data/menu';
 	import { FAQ } from '$lib/data/faq';
 	import OutletFinder from '$lib/components/OutletFinder.svelte';
-	import { canonical, orgJsonLd, breadcrumbJsonLd, faqJsonLd, jsonLdTag } from '$lib/seo';
+	import { canonical, orgJsonLd, websiteJsonLd, faqJsonLd, jsonLdTag } from '$lib/seo';
 	import { makeShim } from '$lib/home/shim';
 	import { startHeroRenderer } from '$lib/home/hero-renderer';
 	import { startChoreo } from '$lib/home/choreo';
@@ -18,11 +18,11 @@
 	import FaqSection from '$lib/home/sections/FaqSection.svelte';
 	import SocialSection from '$lib/home/sections/SocialSection.svelte';
 
-	const title = 'Zatiaras Juice | Pesan Jus & Minuman Buah';
+	const title = 'Zatiaras Juice | Jus Buah Segar & Alpukat Kocok';
 	const desc =
-		'Zatiaras Juice. Jus dan minuman buah yang diblender saat dipesan. Pesan online, ambil di outlet terdekat di Samarinda, Berau, dan Balikpapan.';
+		'Zatiaras Juice punya jus buah, alpukat kocok, smoothies bowl, dan camilan. Lihat pilihan menu dan outlet di Samarinda, Berau, dan Balikpapan.';
 	const ldOrg = jsonLdTag(orgJsonLd());
-	const ldCrumb = jsonLdTag(breadcrumbJsonLd([{ name: 'Home', url: canonical('/') }]));
+	const ldWebsite = jsonLdTag(websiteJsonLd());
 	const ldFaq = jsonLdTag(faqJsonLd(FAQ));
 
 	// Kunci gerak -> menu resmi. Urutan "Paling sering dipesan" dari pemilik: Jus Alpukat, Alpukat Kocok, Jus Mangga.
@@ -94,8 +94,11 @@
 	<title>{title}</title>
 	<meta name="description" content={desc} />
 	<link rel="canonical" href={canonical('/')} />
+	<meta property="og:title" content={title} />
+	<meta property="og:description" content={desc} />
+	<meta property="og:url" content={canonical('/')} />
 	{@html ldOrg}
-	{@html ldCrumb}
+	{@html ldWebsite}
 	{@html ldFaq}
 </svelte:head>
 

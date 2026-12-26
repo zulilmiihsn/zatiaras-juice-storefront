@@ -1,4 +1,4 @@
-import { expireStale } from './lifecycle';
+import { CASHIER_PAYMENT, expireStale } from './lifecycle';
 import {
 	expiresAt,
 	fromRow,
@@ -60,6 +60,7 @@ export async function listAwaiting(
 		.all<Row>();
 	return (results ?? []).map((row): StoredOrder => {
 		const order = fromRow(row);
+		if (row.state === 'AWAITING_CASHIER') order.expiresAt = expiresAt(row);
 		if (!row.pickup_at || !row.group_whatsapp) return order;
 		const retry = row.state === 'PENDING_PAYMENT';
 		return {
@@ -80,13 +81,14 @@ export async function listReconciliation(db: D1Database, outletId: string, now =
 		.prepare(
 			`WITH active AS (
 				SELECT id, outlet_id AS outletId, state, created_at FROM orders
-				WHERE outlet_id = ? AND state IN ('CONFIRMED', 'PREPARING')
+				WHERE outlet_id = ? AND (state IN ('CONFIRMED', 'PREPARING')
+					OR (${CASHIER_PAYMENT} AND state = 'EXPIRED' AND updated_at >= ?))
 			)
 			SELECT id, outletId, state FROM active ORDER BY created_at, id
 			LIMIT 100 OFFSET (? % MAX(1, (SELECT (COUNT(*) + 99) / 100 FROM active))) * 100`
 		)
-		.bind(outletId, Math.floor(now / 30_000))
-		.all<{ id: string; outletId: string; state: 'CONFIRMED' | 'PREPARING' }>();
+		.bind(outletId, now - 24 * 60 * 60_000, Math.floor(now / 30_000))
+		.all<{ id: string; outletId: string; state: 'CONFIRMED' | 'PREPARING' | 'EXPIRED' }>();
 	return results ?? [];
 }
 

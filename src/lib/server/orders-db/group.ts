@@ -1,4 +1,4 @@
-import type { OrderState, PaymentMode } from '$lib/core/contracts';
+import type { OrderState } from '$lib/core/contracts';
 import { expireStale } from './lifecycle';
 import { fromRow, type Row, type StoredOrder } from './types';
 import { availableCode } from './unique-code';
@@ -9,7 +9,7 @@ export async function reviewGroupOrder(
 	id: string,
 	outletId: string,
 	decision: 'APPROVED' | 'REJECTED',
-	mode: PaymentMode | null,
+	available: { CASHIER: boolean; GATEWAY: boolean },
 	stillAvailable: (order: StoredOrder) => Promise<boolean>
 ): Promise<
 	| { ok: true; state: OrderState; at: number }
@@ -32,7 +32,9 @@ export async function reviewGroupOrder(
 			? 'AWAITING_CASHIER'
 			: 'PENDING_PAYMENT'
 		: 'REJECTED';
-	if (approve && row.payment_mode !== mode) return { ok: false, error: 'payment_unavailable' };
+	if (approve && (row.payment_mode === 'KIOSK_QRIS' || !available[row.payment_mode])) {
+		return { ok: false, error: 'payment_unavailable' };
+	}
 	if (row.state === target)
 		return { ok: true, state: target, at: row.payment_started_at ?? row.created_at };
 	if (row.state !== 'PENDING_APPROVAL') return { ok: false, error: 'illegal_transition' };

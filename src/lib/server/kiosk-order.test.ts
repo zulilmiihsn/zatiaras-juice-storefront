@@ -23,18 +23,19 @@ describe('Pesan di outlet', () => {
 			{ posProductId: 'juice', qty: 2, expectedUnitPrice: 11000, addOnIds: ['milk'], note: 'Pisah' }
 		]
 	};
-	function setup() {
+	function setup(simulation = true, intake = true) {
 		const db = d1();
 		const env = {
 			DB: db,
 			POS_MENU_URL: 'https://pos.test',
 			POS_API_TOKEN: 'fixture-token-for-local-integration',
-			STAGING_QRIS_SIM: '1',
+			...(simulation ? { STAGING_QRIS_SIM: '1' } : {}),
 			KIOSK_SESSION_SECRET: secret
 		};
 		vi.stubGlobal('fetch', async (url: string | URL) =>
 			Response.json({
 				ok: true,
+				webOrderIntake: intake,
 				outletId: new URL(url).searchParams.get('outlet'),
 				items: [
 					{
@@ -83,7 +84,7 @@ describe('Pesan di outlet', () => {
 	it.each(['juanda', 'merah-delima', 'kutilang'] as const)(
 		'satu sesi, satu pesanan dan nominal pas di %s',
 		async (outletId) => {
-			const { db, submit } = setup();
+			const { db, submit } = setup(false);
 			const session = await issueKioskSession(secret, outletId, false, Date.now());
 			const submitHere = () => submit(session, { ...body, outletId });
 			const [a, b] = await Promise.all([submitHere(), submitHere()]);
@@ -126,11 +127,30 @@ describe('Pesan di outlet', () => {
 		}
 	);
 
+	it('keeps regular web checkout closed while production kiosk QRIS is enabled', async () => {
+		const { db, env } = setup(false);
+		const result = await postOrder({
+			platform: { env },
+			cookies: { get: () => undefined },
+			request: new Request(origin + '/api/orders', {
+				method: 'POST',
+				headers: { origin },
+				body: JSON.stringify(body)
+			})
+		} as unknown as Parameters<typeof postOrder>[0]);
+
+		expect(result.status).toBe(503);
+		expect(await result.json()).toEqual({ error: 'payment_unavailable' });
+		expect(await db.prepare('SELECT count(*) AS n FROM orders').first()).toMatchObject({ n: 0 });
+	});
+
 	it('menolak sesi palsu, beda outlet, lintas origin, campuran jadwal dan sesi lewat lima menit', async () => {
 		const { db, submit, env } = setup();
 		const session = await issueKioskSession(secret, 'juanda', true, Date.now());
 		expect(session.expiresAt - Date.now()).toBe(300000);
-		expect(kioskSecret(env, new URL('https://shop.example.test'))).toBeNull();
+		expect(
+			kioskSecret({ ...env, KIOSK_SESSION_SECRET: undefined }, new URL('https://shop.example.test'))
+		).toBeNull();
 		expect((await submit({ ...session, token: session.token + 'a' })).status).toBe(403);
 		expect((await submit({ ...session, id: crypto.randomUUID() })).status).toBe(403);
 		expect((await submit(session, body, 'https://example.test')).status).toBe(403);
@@ -220,6 +240,14 @@ describe('Pesan di outlet', () => {
 			state: 'EXPIRED',
 			queueNumber: null
 		});
+	});
+
+	it('menutup kiosk jika POS hanya tersambung untuk katalog', async () => {
+		const { db, submit, open } = setup(false, false);
+		const session = await issueKioskSession(secret, 'juanda', false, Date.now());
+		expect(await open(session)).toMatchObject({ view: 'unavailable' });
+		expect((await submit(session)).status).toBe(503);
+		expect(await db.prepare('SELECT COUNT(*) AS n FROM orders').first()).toMatchObject({ n: 0 });
 	});
 
 	it('tablet mengutamakan nomor antrean yang diterbitkan POS', async () => {

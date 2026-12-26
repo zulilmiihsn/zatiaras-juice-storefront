@@ -52,7 +52,8 @@
 		height: 100%;
 		pointer-events: none;
 		overflow: visible;
-		contain: layout paint;
+		/* tanpa paint: tetesan menuju apel boleh keluar dari kolom. */
+		contain: layout;
 		transform: translateZ(0);
 	}
 </style>

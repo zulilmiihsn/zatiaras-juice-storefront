@@ -16,6 +16,9 @@
 // Update owner 2026-09-25: Slamet Riyadi 07:00-22:00, Minggu libur (cocok
 // planning truth); Kutilang + Gatot Subroto ikut jam Juanda Mon-Sun
 // 07:00-23:00. Alamat Balikpapan + Slamet Riyadi tetap VERIFY.
+// Owner reconfirmed 2026-12-22: outlets open daily; Juanda closes 23:00,
+// M. Yamin, Merah Delima, and Kutilang close 22:00.
+// Later owner instruction supersedes the Kutilang closing time above. Follow its Google Maps listing, 23:30 WITA.
 import type { City, CityInfo, Outlet, OutletId } from './contracts';
 
 export const CITIES: CityInfo[] = [
@@ -33,17 +36,20 @@ export const OUTLETS: Outlet[] = [
 		address:
 			'Jl. Juanda No. 8, Air Hitam, Samarinda Ulu, Kota Samarinda. Turunan flyover Juanda, depan Kantor Imigrasi Kelas I Samarinda',
 		hours: 'Mon-Sun 07:00-23:00',
+		mapsUrl: 'https://share.google/dv6FEiBoVfq9loduK',
+		grabFoodUrl:
+			'https://food.grab.com/id/id/restaurant/zatiaras-jus-healthy-fresh-jalan-juanda-delivery/6-C35THCJVGJXANX',
 		load: 'NORMAL',
 		acceptsWebOrders: true,
+		phone: '+62813-5007-6071',
 		verified: true,
-		// Published employer address: G4FP+GX5, Juanda, Samarinda (checked 2026-10-12).
-		// Google Open Location Code recovery: 6PFVG4FP+GX5, cell centre.
+		// Owner-provided Maps pin supersedes the older employer-profile coordinate.
 		coordinates: {
-			latitude: -0.4762375,
-			longitude: 117.137484375,
+			latitude: -0.4760393,
+			longitude: 117.1375474,
 			verified: true,
-			source: 'https://www.kitalulus.com/company/zatiaras-juice-samarinda-r6vq',
-			verifiedAt: '2026-10-12'
+			source: 'Owner-provided Google Maps pin',
+			verifiedAt: '2026-12-22'
 		}
 	},
 	{
@@ -51,22 +57,22 @@ export const OUTLETS: Outlet[] = [
 		name: 'Wahid Hasyim 1 (M Yamin)',
 		city: 'Samarinda',
 		cityId: 'samarinda',
-		// Update owner 2026-12-07: cabang Slamet Riyadi tutup permanen, pindah ke Wahid Hasyim 1 (M Yamin),
-		// titik samping kiri Universitas Widya Gama Mahakam (patokan Google Maps: Nokasamarinda, G5Q2+82).
+		// Owner-provided Maps pin identifies the M. Yamin / Kampus Biru location.
 		address:
-			'Jl. KH. Wahid Hasyim I (M. Yamin), samping kiri Universitas Widya Gama Mahakam, Sempaja Selatan, Samarinda Utara, Kota Samarinda, Kalimantan Timur 75119',
-		hours: 'Mon-Sun 07:00-23:00',
+			'Jl. M. Yamin, Gg. Kampus Biru, samping kiri Universitas Widya Gama Mahakam, Sempaja Selatan, Samarinda Utara, Kota Samarinda, Kalimantan Timur 75119',
+		hours: 'Mon-Sun 07:00-22:00',
+		mapsUrl: 'https://share.google/zBleXyOMVHeG8HRJY',
 		load: 'NORMAL',
+		phone: '+62813-5007-6071',
 		// Tutup pesanan web sampai cabang POS dipetakan ke 'wahid-hasyim'.
 		acceptsWebOrders: false,
 		verified: true,
 		coordinates: {
-			latitude: -0.4616335,
-			longitude: 117.1501141,
+			latitude: -0.4616434,
+			longitude: 117.1501873,
 			verified: true,
-			source:
-				'Google Maps: Nokasamarinda (Jl. Wahid Hasyim I, Plus Code G5Q2+82, samping kiri Universitas Widya Gama Mahakam)',
-			verifiedAt: '2026-12-07'
+			source: 'Owner-provided Google Maps pin',
+			verifiedAt: '2026-12-22'
 		}
 	},
 	{
@@ -76,10 +82,13 @@ export const OUTLETS: Outlet[] = [
 		cityId: 'berau',
 		address:
 			'Jl. Merah Delima No. 25, seberang Klinik Berlian Bakti, Tanjung Redeb, Berau, Kalimantan Timur 77315',
-		hours: '08:00-22:00 WITA',
+		hours: 'Mon-Sun 07:00-22:00',
+		mapsUrl: 'https://share.google/DVPYEY8TuyieVOM7l',
+		grabFoodUrl:
+			'https://food.grab.com/id/id/restaurant/zatiaras-juice-tanjung-redeb-delivery/6-C36KGVAXKE6FL6',
 		load: 'NORMAL',
 		acceptsWebOrders: true,
-		phone: '+62813-4988-2015',
+		phone: '+62813-5035-4856',
 		verified: true,
 		// Update owner 2026-12-07: seberang persis Klinik Berlian Bakti, Jl. Merah Delima.
 		// Google Maps: Zatiaras Juice (Healthy and Fresh), Jl. Merah Delima No. 25, Plus Code 4FWW+5J.
@@ -87,9 +96,8 @@ export const OUTLETS: Outlet[] = [
 			latitude: 2.1454542,
 			longitude: 117.4966209,
 			verified: true,
-			source:
-				'Google Maps: Zatiaras Juice (Healthy and Fresh), Jl. Merah Delima No. 25, Plus Code 4FWW+5J',
-			verifiedAt: '2026-12-07'
+			source: 'Owner-provided Google Maps pin',
+			verifiedAt: '2026-12-22'
 		}
 	},
 	{
@@ -101,16 +109,20 @@ export const OUTLETS: Outlet[] = [
 		// Google Maps: Zatiaras Juice Balikpapan, Jl. Kutilang Raya No. 6, Plus Code QV4Q+QC.
 		address:
 			'Jl. Kutilang Raya No. 6, Gunung Bahagia, Balikpapan Selatan, Kota Balikpapan, Kalimantan Timur 76114',
-		hours: 'Mon-Sun 08:00-22:00',
+		hours: 'Mon-Sun 07:00-23:30',
+		mapsUrl: 'https://share.google/6v6xBFPqwqr32CJhr',
+		grabFoodUrl:
+			'https://food.grab.com/id/id/restaurant/zatiaras-juice-balikpapan-gunung-bahagia-delivery/6-C7NUNKEGTELZPE',
 		load: 'NORMAL',
 		acceptsWebOrders: true,
+		phone: '+62813-5035-4856',
 		verified: true,
 		coordinates: {
 			latitude: -1.2430708,
 			longitude: 116.8885731,
 			verified: true,
-			source: 'Google Maps: Zatiaras Juice Balikpapan, Jl. Kutilang Raya No. 6, Plus Code QV4Q+QC',
-			verifiedAt: '2026-12-07'
+			source: 'Owner-provided Google Maps pin',
+			verifiedAt: '2026-12-22'
 		}
 	}
 ];
@@ -133,6 +145,8 @@ export function outletPath(o: Outlet): string {
 
 export function formatOutletHours(hours: string): string {
 	if (hours === 'Mon-Sun 07:00-23:00') return 'Setiap hari · 07.00–23.00';
+	if (hours === 'Mon-Sun 07:00-23:30') return 'Setiap hari · 07.00–23.30';
+	if (hours === 'Mon-Sun 07:00-22:00') return 'Setiap hari · 07.00–22.00';
 	if (hours === 'Mon-Sun 08:00-22:00') return 'Setiap hari · 08.00–22.00';
 	if (hours === 'Mon-Sat 07:00-22:00; Sunday closed') {
 		return 'Senin–Sabtu · 07.00–22.00 · Minggu libur';

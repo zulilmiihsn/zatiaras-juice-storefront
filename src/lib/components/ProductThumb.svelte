@@ -1,9 +1,8 @@
 <script lang="ts">
 	// Gambar produk di daftar menu, keranjang, dan pesanan: tampilkan foto produk dari POS bila ada,
-	// atau placeholder cup resmi dengan nada warna rasa selama foto belum diunggah di POS.
+	// atau placeholder cup Zatiaras sewarna rasanya (bungkus camilan untuk makanan) selama foto belum ada.
 	import { flavourFor } from '$lib/data/flavours';
-
-	const shade = $props.id();
+	import { liveMenu } from '$lib/stores/live-menu.svelte';
 
 	let {
 		slug,
@@ -30,7 +29,9 @@
 	} = $props();
 
 	const flavour = $derived(flavourFor(slug, name));
+	const placeholder = $derived(liveMenu.isFood(slug) ? 'camilan' : flavour.cup);
 	let failedImage = $state<string>();
+	const photo = $derived(!illustrated && imageSrc !== failedImage ? imageSrc : undefined);
 </script>
 
 <div
@@ -39,63 +40,30 @@
 	class:compact
 	class:catalog
 	class:showcase
+	class:placeholder={!photo}
 	style:--field={flavour.field}
 	style:--tone={flavour.tone}
 >
-	{#if !illustrated && imageSrc && imageSrc !== failedImage}
+	{#if photo}
 		<img
-			src={imageSrc}
+			src={photo}
 			{alt}
 			loading={showcase ? 'eager' : 'lazy'}
 			decoding="async"
 			class="catalog-photo"
-			onerror={() => (failedImage = imageSrc)}
+			onerror={() => (failedImage = photo)}
 		/>
 	{:else}
-		<!-- Placeholder sementara (siluet gelas 543 × 900 + lockup resmi) untuk menu tanpa foto POS. -->
-		<svg
+		<!-- Aset dari scripts/build-product-placeholders.mjs; gambar jadi jauh lebih ringan dari SVG per kartu. -->
+		<img
+			src={`/images/placeholder/${placeholder}${showcase ? '-lg' : ''}.webp`}
+			{alt}
+			width="623"
+			height="980"
+			loading={catalog ? 'lazy' : 'eager'}
+			decoding="async"
 			class="illustration"
-			viewBox="0 0 543 900"
-			fill="none"
-			role={alt ? 'img' : undefined}
-			aria-label={alt || undefined}
-			aria-hidden={!alt}
-		>
-			<defs>
-				<linearGradient id={shade}>
-					<stop stop-color="var(--tone)" stop-opacity=".23" />
-					<stop offset=".1" stop-color="white" stop-opacity=".4" />
-					<stop offset=".26" stop-color="white" stop-opacity=".05" />
-					<stop offset=".7" stop-color="var(--tone)" stop-opacity=".1" />
-					<stop offset=".94" stop-color="var(--tone)" stop-opacity=".32" />
-					<stop offset="1" stop-color="white" stop-opacity=".36" />
-				</linearGradient>
-				<path id={`${shade}-body`} d="M31 194H512L415 839C405 907 138 907 128 839Z" />
-			</defs>
-			<g stroke="white" stroke-opacity=".55" stroke-width="5">
-				<use href={`#${shade}-body`} fill="var(--field)" />
-				<use href={`#${shade}-body`} fill={`url(#${shade})`} />
-				<path d="M131 838C144 892 399 892 412 838" stroke-opacity=".65" />
-				<path d="M30 172L34 80H509L513 172Z" fill="var(--field)" />
-				<path d="M30 172L34 80H509L513 172Z" fill={`url(#${shade})`} />
-				<ellipse cx="271.5" cy="80" rx="237.5" ry="38" fill="var(--field)" />
-				<ellipse cx="271.5" cy="80" rx="237.5" ry="38" fill="white" fill-opacity=".38" />
-				<path
-					d="M10 139Q10 127 31 120L30 144C42 193 501 193 513 144L512 120Q533 128 533 139V191C533 255 10 255 10 191Z"
-					fill="var(--color-cream)"
-					fill-opacity=".5"
-				/>
-				<path
-					d="M10 139C10 200 533 200 533 139V191C533 255 10 255 10 191Z"
-					fill={`url(#${shade})`}
-				/>
-			</g>
-			<path d="M88 246L118 260L148 491Z" fill="white" opacity=".36" />
-			<path d="M137 66V36H207V66Q172 77 137 66Z" fill="white" opacity=".42" />
-			<path d="M140 41V21Q172 10 204 21V41Q172 53 140 41Z" fill="#e92122" />
-			<path d="M177 24Q223 -11 288 66" stroke="#e92122" stroke-width="9" stroke-linecap="round" />
-			<image href="/home/img/lockup-print.webp" x="108" y="440" width="327" height="94" />
-		</svg>
+		/>
 	{/if}
 </div>
 
@@ -131,7 +99,7 @@
 		);
 	}
 	/* Tanda cup resmi di atas bidang organik lembut supaya kartu tanpa foto POS tetap rapi. */
-	.thumb:has(.illustration)::before {
+	.placeholder::before {
 		content: '';
 		position: absolute;
 		top: 50%;
@@ -151,7 +119,6 @@
 		left: 7.5%;
 		object-fit: contain;
 		rotate: var(--tilt, -6deg);
-		filter: drop-shadow(3px 6px 4px color-mix(in srgb, var(--tone) 20%, transparent));
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
@@ -165,7 +132,7 @@
 			rotate: 0deg;
 			scale: 1.07;
 		}
-		:global(.group:is(:hover, :focus-within)) .thumb:has(.illustration)::before {
+		:global(.group:is(:hover, :focus-within)) .placeholder::before {
 			rotate: 7deg;
 			scale: 1.05;
 		}
@@ -187,7 +154,6 @@
 		height: 100%;
 		padding: 0;
 		rotate: none;
-		filter: none;
 	}
 	.compact .catalog-photo {
 		height: auto;

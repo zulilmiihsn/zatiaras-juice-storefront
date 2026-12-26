@@ -12,7 +12,7 @@
 			{#each FAQ as item, i (item.q)}
 				<li>
 					<button type="button" aria-expanded="false" aria-controls={`qa${i}`}
-						><span>{item.q}?</span><span class="pm" aria-hidden="true"></span></button
+						><span>{item.q}</span><span class="pm" aria-hidden="true"></span></button
 					>
 					<div class="ans" id={`qa${i}`}><div><p>{item.a}</p></div></div>
 				</li>

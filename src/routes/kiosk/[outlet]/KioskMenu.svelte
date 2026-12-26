@@ -169,7 +169,6 @@
 		jumboPrice={selected.website && !jumboEligible(selected.website.category)
 			? null
 			: selected.pos.jumboPrice}
-		remember={!tablet}
 		onadd={add}
 		onclose={() => {
 			selected = undefined;

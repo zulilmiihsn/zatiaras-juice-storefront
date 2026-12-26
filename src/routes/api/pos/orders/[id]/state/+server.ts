@@ -1,7 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import type { OrderState } from '$lib/core/contracts';
-import { isValidOutletId } from '$lib/core/outlets';
+import { getOutlet, isValidOutletId } from '$lib/core/outlets';
+import { hasQrisOrSim } from '$lib/core/checkout-gate';
 import { gatewayConfig, simulationEnabled, startQris } from '$lib/server/qris';
 import { getLiveMenu } from '$lib/server/pos-menu';
 import { resolveMenu } from '$lib/server/pos-binding';
@@ -19,7 +20,7 @@ export const POST: RequestHandler = async ({ request, params, platform }) => {
 	if (!posAuthorized(request, env)) return json({ error: 'unauthorized' }, { status: 401 });
 	if (!env?.DB) return json({ error: 'orders_unavailable' }, { status: 503 });
 	if (!/^ZT-[A-Z2-9]{6}$/.test(params.id)) return json({ error: 'not_found' }, { status: 404 });
-	let body: { outletId?: unknown; to?: unknown; queueNumber?: unknown };
+	let body: { outletId?: unknown; to?: unknown; queueNumber?: unknown; sale?: unknown };
 	try {
 		const parsed = (await request.json()) as unknown;
 		if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
@@ -42,16 +43,18 @@ export const POST: RequestHandler = async ({ request, params, platform }) => {
 		const outletId = body.outletId;
 		const url = new URL(request.url);
 		const config = gatewayConfig(env, url);
-		const mode = config ? 'GATEWAY' : simulationEnabled(env, url.hostname) ? 'CASHIER' : null;
+		const simulation = simulationEnabled(env, url.hostname);
+		const cashier = hasQrisOrSim(getOutlet(outletId), simulation);
 		const result = await reviewGroupOrder(
 			env.DB,
 			params.id,
 			outletId,
 			body.to,
-			mode,
+			{ CASHIER: cashier, GATEWAY: Boolean(config) },
 			async (order) => {
 				const live = await getLiveMenu(env, outletId, { forCheckout: true });
 				if (!live || !order.group) return false;
+				if (cashier && !simulation && !live.webOrderIntake) return false;
 				const result = priceOrder(
 					{
 						outletId,
@@ -105,6 +108,24 @@ export const POST: RequestHandler = async ({ request, params, platform }) => {
 		return json({ ok: true }, { headers: { 'cache-control': 'no-store' } });
 	}
 	const queue = body.queueNumber;
+	let sale: { committedAt: number; total: number } | undefined;
+	if (body.sale !== undefined) {
+		const receipt = body.sale;
+		if (
+			to !== 'CONFIRMED' ||
+			!receipt ||
+			typeof receipt !== 'object' ||
+			!('committedAt' in receipt) ||
+			!('total' in receipt) ||
+			typeof receipt.committedAt !== 'number' ||
+			!Number.isSafeInteger(receipt.committedAt) ||
+			typeof receipt.total !== 'number' ||
+			!Number.isSafeInteger(receipt.total) ||
+			receipt.total <= 0
+		)
+			return json({ error: 'bad_request' }, { status: 400 });
+		sale = { committedAt: receipt.committedAt, total: receipt.total };
+	}
 	if (
 		queue !== undefined &&
 		!(Number.isSafeInteger(queue) && (queue as number) >= 1 && (queue as number) <= 99999)
@@ -117,14 +138,24 @@ export const POST: RequestHandler = async ({ request, params, platform }) => {
 		body.outletId,
 		to,
 		Date.now(),
-		typeof queue === 'number' ? queue : undefined
+		typeof queue === 'number' ? queue : undefined,
+		sale
 	);
 	if (res === 'not_found') return json({ error: 'not_found' }, { status: 404 });
 	if (res === 'illegal') {
 		// A late POS confirmation must not be mistaken for a transition already applied.
 		const current = await getPublicOrder(env.DB, params.id);
+		const progress: OrderState[] = ['CONFIRMED', 'PREPARING', 'READY', 'COMPLETED'];
 		if (
-			current?.paymentMode === 'KIOSK_QRIS' &&
+			current?.outletId === body.outletId &&
+			progress.includes(to) &&
+			progress.indexOf(current.state) >= progress.indexOf(to) &&
+			(queue === undefined || current.queueNumber === queue)
+		) {
+			return json({ ok: true }, { headers: { 'cache-control': 'no-store' } });
+		}
+		if (
+			(current?.paymentMode === 'KIOSK_QRIS' || current?.paymentMode === 'CASHIER') &&
 			to !== 'CANCELLED' &&
 			(current.state === 'EXPIRED' || current.state === 'CANCELLED')
 		)

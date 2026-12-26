@@ -96,7 +96,9 @@
 					class="tap-scale"
 					aria-label={entry.name}
 					aria-pressed={activeCategory === entry.slug}
-					onclick={() => {
+					onclick={({ currentTarget: tab }) => {
+						const row = tab.parentElement!;
+						row.scrollLeft = tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2;
 						activeCategory = entry.slug;
 						onfilter();
 					}}

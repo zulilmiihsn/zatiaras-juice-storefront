@@ -3,6 +3,9 @@
 	import CityOutletPage from '$lib/components/CityOutletPage.svelte';
 
 	const url = canonical('/berau');
+	const title = 'Jus, Camilan & Smoothies Bowl di Berau | Zatiaras Juice';
+	const description =
+		'Cari jus, camilan, atau smoothies bowl di Berau? Temukan menu dan jam buka Zatiaras Juice Merah Delima, Tanjung Redeb.';
 
 	const ldCrumb = jsonLdTag(
 		breadcrumbJsonLd([
@@ -13,13 +16,17 @@
 </script>
 
 <svelte:head>
-	<title>Zatiaras Juice Berau | Merah Delima</title>
-	<meta
-		name="description"
-		content="Zatiaras Juice Berau: outlet Merah Delima. Order pickup, menu, jam buka."
-	/>
+	<title>{title}</title>
+	<meta name="description" content={description} />
 	<link rel="canonical" href={url} />
+	<meta property="og:title" content={title} />
+	<meta property="og:description" content={description} />
+	<meta property="og:url" content={url} />
 	{@html ldCrumb}
 </svelte:head>
 
-<CityOutletPage cityId="berau" fruit="alpukat" />
+<CityOutletPage
+	cityId="berau"
+	fruit="alpukat"
+	menuDescription="Di Merah Delima, pilihan menu mencakup jus buah, camilan, salad buah, serta smoothies bowl alpukat, mangga, dan mixberry."
+/>

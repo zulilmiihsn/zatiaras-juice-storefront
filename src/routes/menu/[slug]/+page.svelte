@@ -1,15 +1,16 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { canonical } from '$lib/seo';
+	import { page } from '$app/state';
+	import { canonical, productOffer } from '$lib/seo';
 	import { cart } from '$lib/stores/cart.svelte';
 	import { track } from '$lib/analytics/events';
 	import { MENU_VERIFIED } from '$lib/data/menu';
 	import { posImagePath } from '$lib/core/live-menu';
+	import { hasQrisOrSim } from '$lib/core/checkout-gate';
 	import { liveMenu } from '$lib/stores/live-menu.svelte';
 	import { canAcceptWebOrders, getOutlet, isValidOutletId } from '$lib/core/outlets';
 	import type { AddOn, OutletId } from '$lib/core/contracts';
-	import { addOnTotal, jumboEligible, type ItemOptions } from '$lib/core/options';
-	import { loadDrinkOptions } from '$lib/stores/drink-options';
+	import { DEFAULT_OPTIONS, addOnTotal, jumboEligible, type ItemOptions } from '$lib/core/options';
 	import DrinkOptions from '$lib/components/DrinkOptions.svelte';
 	import OutletChoice from '$lib/components/OutletChoice.svelte';
 	import { rupiah } from '$lib/core/whatsapp-order';
@@ -37,7 +38,7 @@
 		: 'juanda';
 	let outlet = $state<OutletId>(initialOutlet);
 	let selectorOpen = $state(false);
-	let opts = $state<ItemOptions>(loadDrinkOptions());
+	let opts = $state<ItemOptions>({ ...DEFAULT_OPTIONS });
 	let qty = $state(1);
 	let note = $state('');
 	let addOns = $state<AddOn[]>([]);
@@ -52,9 +53,6 @@
 
 	const activeOutletInfo = $derived(getOutlet(outlet));
 	const url = $derived(canonical(`/menu/${item.slug}`));
-	const avail = $derived<'OutOfStock' | 'InStock'>(
-		liveMenu.availabilityFor(item, outlet) === 'SOLD_OUT' ? 'OutOfStock' : 'InStock'
-	);
 	const displayName = $derived(liveMenu.nameFor(item, outlet));
 	const product = $derived.by(() => {
 		const id = liveMenu.productIdFor(item, outlet);
@@ -94,8 +92,20 @@
 			? revalidateForOutlet(cart.lines, outlet, liveMenu.resolverFor(outlet))
 			: EMPTY_REVALIDATION
 	);
+	const checkoutOnline = $derived(
+		!!activeOutletInfo &&
+			canAcceptWebOrders(activeOutletInfo) &&
+			(page.data.qrisGateway || hasQrisOrSim(activeOutletInfo, page.data.qrisSim))
+	);
+	const posOffer = $derived(
+		product && liveMenu.verified(outlet) ? { price: basePrice, available: !isSoldOut } : data.offer
+	);
+	const ldOffer = $derived(
+		posOffer && productOffer(posOffer.price, posOffer.available, checkoutOnline)
+	);
+	// Google menolak Product tanpa offers, jadi tanpa harga POS datanya tidak dikirim.
 	const ldProduct = $derived(
-		MENU_VERIFIED ? buildProductJsonLd(item, url, drinkPrice, avail) : null
+		MENU_VERIFIED && ldOffer ? buildProductJsonLd(item, url, productImage, ldOffer) : null
 	);
 	const ldCrumb = $derived(buildProductBreadcrumbJsonLd(item.name, url));
 

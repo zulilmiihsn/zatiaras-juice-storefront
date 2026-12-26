@@ -7,6 +7,7 @@
 		0 18px 40px -30px #421a2240;
 	font-variant-numeric: tabular-nums;
 	min-width: 0;
+	position: relative;
 }
 .group-detail .ticket header,
 .group-detail .ticket .draft-code,
@@ -65,22 +66,6 @@
 	font-size: 1.1rem;
 	letter-spacing: 0.035em;
 	overflow-wrap: anywhere;
-}
-.group-detail .ticket .actions::before,
-.group-detail .ticket .actions::after {
-	content: '';
-	position: absolute;
-	top: -0.6rem;
-	width: 1.2rem;
-	height: 1.2rem;
-	border-radius: 50%;
-	background: var(--color-cream);
-}
-.group-detail .ticket .actions::before {
-	left: -0.6rem;
-}
-.group-detail .ticket .actions::after {
-	right: -0.6rem;
 }
 .group-detail .ticket .primary,
 .group-detail .ticket .secondary {

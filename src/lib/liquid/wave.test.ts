@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { liquidBackingSize } from './wave';
+import { programsLinked } from './wave-gl';
 
 describe('liquid render budget', () => {
 	it.each([
@@ -22,5 +23,33 @@ describe('liquid render budget', () => {
 			width: 2,
 			height: 2
 		});
+	});
+});
+
+describe('programsLinked', () => {
+	const fakeGl = (pendingChecks: number, linked: boolean) => {
+		let statusReadEarly = false;
+		return {
+			LINK_STATUS: 1,
+			getExtension: () => ({ COMPLETION_STATUS_KHR: 2 }),
+			getProgramParameter: (_: unknown, name: number) => {
+				if (name === 2) return pendingChecks-- <= 0;
+				statusReadEarly ||= pendingChecks >= 0;
+				return linked;
+			},
+			getAttachedShaders: () => [{}],
+			getShaderInfoLog: () => 'broken shader',
+			getProgramInfoLog: () => '',
+			readEarly: () => statusReadEarly
+		};
+	};
+	it('reads the blocking link status only after the driver has finished', async () => {
+		const gl = fakeGl(2, true);
+		await programsLinked(gl as unknown as WebGL2RenderingContext, [{}]);
+		expect(gl.readEarly()).toBe(false);
+	});
+	it('rejects with the shader log when linking fails', async () => {
+		const gl = fakeGl(0, false) as unknown as WebGL2RenderingContext;
+		await expect(programsLinked(gl, [{}])).rejects.toThrow('broken shader');
 	});
 });

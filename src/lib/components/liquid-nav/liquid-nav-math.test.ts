@@ -177,6 +177,12 @@ describe('liquid-nav-math', () => {
 		let mediaMatches = false;
 		const listeners: Record<string, () => void> = {};
 		vi.stubGlobal('window', {
+			addEventListener: vi.fn((type: string, fn: () => void) => {
+				listeners[type] = fn;
+			}),
+			removeEventListener: vi.fn((type: string) => {
+				delete listeners[type];
+			}),
 			matchMedia: vi.fn(() => ({
 				get matches() {
 					return mediaMatches;
@@ -203,13 +209,15 @@ describe('liquid-nav-math', () => {
 		mediaMatches = true;
 		listeners.change?.();
 		resizeCb?.();
-		expect(onMeasure).toHaveBeenCalledTimes(3);
+		listeners.resize?.();
+		expect(onMeasure).toHaveBeenCalledTimes(4);
 		expect(onMeasure).toHaveBeenLastCalledWith(expect.objectContaining({ reduced: true }));
 
 		visible.inert = true;
 		cleanup?.();
 		expect(disconnect).toHaveBeenCalledTimes(1);
 		expect(listeners.change).toBeUndefined();
+		expect(listeners.resize).toBeUndefined();
 		expect(visible.inert).toBe(false);
 		expect(visible.removed).toEqual(['transform', 'opacity', 'transition', 'pointer-events']);
 	});

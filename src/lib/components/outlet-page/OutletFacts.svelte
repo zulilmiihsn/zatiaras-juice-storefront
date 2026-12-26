@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { normalizeWaNumber } from '$lib/core/whatsapp-order';
 	import ArrowIcon from '../ArrowIcon.svelte';
 
 	let {
@@ -6,6 +7,7 @@
 		hoursUnverified,
 		address,
 		phone,
+		grabFoodUrl,
 		online,
 		interactive,
 		mapsUrl,
@@ -16,12 +18,15 @@
 		hoursUnverified: boolean;
 		address: string;
 		phone?: string;
+		grabFoodUrl?: string;
 		online: boolean;
 		interactive: boolean;
 		mapsUrl?: string;
 		route?: HTMLAnchorElement;
 		onOrder: () => void;
 	} = $props();
+
+	const whatsapp = $derived(phone ? normalizeWaNumber(phone) : '');
 </script>
 
 <div class="visit">
@@ -65,6 +70,21 @@
 			<button type="button" class="primary tap-scale" disabled={!interactive} onclick={onOrder}
 				>Pesan di sini <ArrowIcon class="size-5" /></button
 			>
+		{/if}
+		{#if whatsapp}
+			<a
+				class="tap-scale"
+				href={`https://wa.me/${whatsapp}`}
+				target="_blank"
+				rel="noopener noreferrer"
+			>
+				WhatsApp <ArrowIcon direction="up-right" />
+			</a>
+		{/if}
+		{#if grabFoodUrl}
+			<a class="tap-scale" href={grabFoodUrl} target="_blank" rel="noopener noreferrer">
+				GrabFood <ArrowIcon direction="up-right" />
+			</a>
 		{/if}
 		{#if mapsUrl}
 			<a

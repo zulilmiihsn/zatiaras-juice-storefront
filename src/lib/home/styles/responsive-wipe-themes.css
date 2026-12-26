@@ -22,6 +22,11 @@
 	color: var(--ink);
 }
 /* Zatiaras stack: each section pins; the next one wipes over it along the Z-Flow edge */
+.zh .z-wipe-lead {
+	display: block;
+	height: 0;
+	pointer-events: none;
+}
 .zh .thick {
 	color: var(--cream);
 	background:
@@ -100,6 +105,17 @@
 }
 .zh .z-wipe-crest path {
 	fill: var(--cream);
+}
+@media (max-width: 820px), (pointer: coarse) and (max-height: 599px) {
+	.zh .z-wipe-lead {
+		height: clamp(112px, 22svh, 200px);
+	}
+	.zh .hero + .z-wipe-lead {
+		height: clamp(72px, 14svh, 128px);
+	}
+	.zh .z-wipe-crest {
+		height: clamp(64px, 12svh, 108px);
+	}
 }
 .zh .pin,
 .zh .order-pin {

@@ -15,14 +15,14 @@
 <footer
 	id="footer-public"
 	class="relative z-20 text-white [--footer-wave-width:max(100vw,760px)]"
-	style:--footer-wave-scale={browsing ? 0.42 : 1}
-	style="background: linear-gradient(to bottom, var(--color-cream) calc(var(--footer-wave-width) * var(--footer-wave-scale) * 0.24), #d90359 calc(var(--footer-wave-width) * var(--footer-wave-scale) * 0.255), #d90359 calc(var(--footer-wave-width) * var(--footer-wave-scale) * 1229 / 3840 + 120px), #b30053 100%)"
+	style:--footer-wave-lift={browsing ? 0.064 : 0}
+	style="background: linear-gradient(to bottom, var(--color-cream) calc(var(--footer-wave-width) * (0.24 - var(--footer-wave-lift))), #d90359 calc(var(--footer-wave-width) * (0.255 - var(--footer-wave-lift))), #d90359 calc(var(--footer-wave-width) * (1229 / 3840 - var(--footer-wave-lift)) + 120px), #b30053 100%)"
 >
 	<!-- Live Liquid 1 surface; the supplied 8K divider artwork is its still image. -->
 	<FooterWave />
 
 	<div
-		class="relative z-10 mx-auto -mt-[calc(clamp(40px,var(--footer-wave-width)*0.06,144px)*var(--footer-wave-scale))] max-w-6xl px-4 pt-2 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] sm:px-6"
+		class="relative z-10 mx-auto -mt-[clamp(40px,var(--footer-wave-width)*0.06,144px)] max-w-6xl px-4 pt-2 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] sm:px-6"
 	>
 		<!-- Top Centerpiece: Brand Lockup, Hotline WhatsApp, Socials -->
 		<div
@@ -53,15 +53,13 @@
 					</span>
 				</a>
 				<a
-					href="https://wa.me/6281349882015"
-					target="_blank"
-					rel="noopener noreferrer"
+					href="/locations"
 					class="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border-2 border-white/80 px-6 py-3 text-base font-bold text-white transition-colors hover:bg-white hover:text-brand-dark focus-visible:outline-white"
 				>
 					<svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 						<path d={WA_ICON_PATH} />
 					</svg>
-					Tanya lewat WhatsApp
+					Kontak outlet
 				</a>
 			</div>
 		</div>
@@ -100,17 +98,6 @@
 								<rect width="18" height="18" x="3" y="3" rx="5" />
 								<circle cx="12" cy="12" r="4" />
 								<circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
-							</svg>
-						</a>
-						<a
-							href="https://wa.me/6281349882015"
-							target="_blank"
-							rel="noopener noreferrer"
-							aria-label="WhatsApp Zatiaras Juice"
-							class="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 transition-colors hover:bg-white hover:text-brand-dark focus-visible:outline-white"
-						>
-							<svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-								<path d={WA_ICON_PATH} />
 							</svg>
 						</a>
 						<a

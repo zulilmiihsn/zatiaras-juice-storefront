@@ -146,6 +146,9 @@
 		gap: 0.55rem;
 		text-align: left;
 		align-items: center;
+		content-visibility: auto;
+		contain-intrinsic-height: auto 14rem;
+		overflow-clip-margin: 10px;
 	}
 	.drink :global(.thumb) {
 		aspect-ratio: 1.22;
@@ -170,6 +173,7 @@
 		aspect-ratio: 1;
 		border-radius: 50%;
 		font-size: 1.3rem;
+		line-height: 1;
 		background: var(--color-brand);
 		color: white;
 	}

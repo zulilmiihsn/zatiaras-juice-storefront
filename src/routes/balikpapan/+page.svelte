@@ -3,6 +3,9 @@
 	import CityOutletPage from '$lib/components/CityOutletPage.svelte';
 
 	const url = canonical('/balikpapan');
+	const title = 'Jus, Camilan & Smoothies Bowl di Balikpapan | Zatiaras Juice';
+	const description =
+		'Cari jus, camilan, atau smoothies bowl di Balikpapan? Temukan menu dan jam buka Zatiaras Juice Kutilang, Gunung Bahagia.';
 
 	const ldCrumb = jsonLdTag(
 		breadcrumbJsonLd([
@@ -13,13 +16,17 @@
 </script>
 
 <svelte:head>
-	<title>Zatiaras Juice Balikpapan | Kutilang</title>
-	<meta
-		name="description"
-		content="Zatiaras Juice Balikpapan: outlet Kutilang (Jl. Kutilang Raya No. 6, Gunung Bahagia). Order pickup dan menu."
-	/>
+	<title>{title}</title>
+	<meta name="description" content={description} />
 	<link rel="canonical" href={url} />
+	<meta property="og:title" content={title} />
+	<meta property="og:description" content={description} />
+	<meta property="og:url" content={url} />
 	{@html ldCrumb}
 </svelte:head>
 
-<CityOutletPage cityId="balikpapan" fruit="stroberi" />
+<CityOutletPage
+	cityId="balikpapan"
+	fruit="stroberi"
+	menuDescription="Di Kutilang, pilihan menu mencakup jus buah, camilan, salad buah, serta smoothies bowl alpukat, mangga, dan mixberry."
+/>

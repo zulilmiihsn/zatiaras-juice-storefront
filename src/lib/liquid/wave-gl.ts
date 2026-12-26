@@ -97,20 +97,32 @@ export function createProgram(gl: WebGL2RenderingContext, vs: string, fs: string
 		shaders.push(compile(gl, gl.FRAGMENT_SHADER, fs));
 		for (const shader of shaders) gl.attachShader(result, shader);
 		gl.linkProgram(result);
-		if (!gl.getProgramParameter(result, gl.LINK_STATUS)) {
-			for (const shader of shaders) {
-				if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-					throw new Error(gl.getShaderInfoLog(shader) || 'shader compile failed');
-				}
-			}
-			throw new Error(gl.getProgramInfoLog(result) || 'program link failed');
-		}
 		return result;
 	} catch (error) {
 		gl.deleteProgram(result);
 		throw error;
 	} finally {
 		for (const shader of shaders) gl.deleteShader(shader);
+	}
+}
+
+/**
+ * Waits for the driver without blocking the page: asking for LINK_STATUS right away froze scrolling
+ * for up to a second. Without the extension the status check below simply stays synchronous.
+ */
+export async function programsLinked(gl: WebGL2RenderingContext, programs: WebGLProgram[]) {
+	const parallel = gl.getExtension('KHR_parallel_shader_compile');
+	while (
+		parallel &&
+		programs.some((program) => !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR))
+	)
+		await new Promise((resolve) => setTimeout(resolve, 32));
+	for (const program of programs) {
+		if (gl.getProgramParameter(program, gl.LINK_STATUS)) continue;
+		const shaderLog = gl.getAttachedShaders(program)?.map((shader) => gl.getShaderInfoLog(shader));
+		throw new Error(
+			shaderLog?.find(Boolean) || gl.getProgramInfoLog(program) || 'program link failed'
+		);
 	}
 }
 

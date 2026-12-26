@@ -158,6 +158,13 @@
 			transform: scale(var(--reveal));
 		}
 	}
+	/* Layar lebih lebar dari kolom isi (72rem): apel menempel ke tepi layar, bukan tepi kolom. */
+	@media (min-width: 72rem) {
+		.trigger {
+			justify-self: end;
+			margin-right: calc((72rem - 100vw) / 2);
+		}
+	}
 	.fruit {
 		position: absolute;
 		inset: 0;

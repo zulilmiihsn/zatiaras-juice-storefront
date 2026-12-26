@@ -65,7 +65,7 @@ export function saveServerCheckoutOrder(params: {
 		items: s.items,
 		pickupNote: s.pickupNote,
 		paymentMode: s.paymentMode,
-		state: s.paymentMode === 'GATEWAY' ? 'PENDING_PAYMENT' : 'AWAITING_CASHIER',
+		state: s.state,
 		uniqueCode: s.uniqueCode,
 		payTotal: s.payTotal,
 		expiresAt: s.expiresAt
@@ -76,6 +76,7 @@ export function saveServerCheckoutOrder(params: {
 
 export interface ServerOrderResponse {
 	id: string;
+	state: Order['state'];
 	paymentMode: PaymentMode;
 	total: number;
 	items: OrderItem[];

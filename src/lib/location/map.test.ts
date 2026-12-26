@@ -18,9 +18,9 @@ describe('public outlet map truth', () => {
 	it('requires verified coordinates with provenance and valid bounds', () => {
 		const outlet = OUTLETS[0];
 		const coordinates = outlet.coordinates!;
-		expect(outletMapPoint(outlet)).toEqual([117.137484375, -0.4762375]);
+		expect(outletMapPoint(outlet)).toEqual([117.1375474, -0.4760393]);
 		expect(outletMapPoint(OUTLETS.find((o) => o.id === 'wahid-hasyim')!)).toEqual([
-			117.1501141, -0.4616335
+			117.1501873, -0.4616434
 		]);
 		expect(outletMapPoint(OUTLETS.find((o) => o.id === 'merah-delima')!)).toEqual([
 			117.4966209, 2.1454542

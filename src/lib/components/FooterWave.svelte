@@ -68,7 +68,7 @@ missing WebGL2, and before the renderer starts. -->
 	});
 </script>
 
-<div bind:this={box} class="footer-wave relative -mb-px w-full overflow-hidden" aria-hidden="true">
+<div bind:this={box} class="footer-wave relative -mb-px w-full" aria-hidden="true">
 	<LiquidSplash
 		{progress}
 		maxLevel={1.6}
@@ -79,34 +79,36 @@ missing WebGL2, and before the renderer starts. -->
 		class="wave"
 	>
 		{#snippet still()}
-			<img
-				src="/images/zatiaras-wave-divider-1920.webp"
-				width="1920"
-				height="615"
-				loading="lazy"
-				decoding="async"
-				alt=""
-				class="relative left-1/2 block h-auto w-full min-w-[760px] -translate-x-1/2"
-				style="mask-image: linear-gradient(to bottom, black 78%, rgb(0 0 0 / 0.896) 82.4%, rgb(0 0 0 / 0.648) 86.8%, rgb(0 0 0 / 0.352) 91.2%, rgb(0 0 0 / 0.104) 95.6%, transparent 100%)"
-				fetchpriority="low"
-			/>
+			<picture>
+				<source type="image/avif" srcset="/images/zatiaras-wave-divider-1920.avif" />
+				<img
+					src="/images/zatiaras-wave-divider-1920.webp"
+					width="1920"
+					height="615"
+					loading="lazy"
+					decoding="async"
+					alt=""
+					class="relative left-1/2 block h-auto w-full min-w-[760px] -translate-x-1/2"
+					style="mask-image: linear-gradient(to bottom, black 78%, rgb(0 0 0 / 0.896) 82.4%, rgb(0 0 0 / 0.648) 86.8%, rgb(0 0 0 / 0.352) 91.2%, rgb(0 0 0 / 0.104) 95.6%, transparent 100%)"
+					fetchpriority="low"
+				/>
+			</picture>
 		{/snippet}
 	</LiquidSplash>
 </div>
 
 <style>
-	/* Same box as the supplied artwork (3840 x 1229), so the footer content keeps its overlap. */
+	/* The artwork (3840 x 1229) keeps its proportions. --footer-wave-lift, a fraction of the width,
+	shortens the box so the empty top of the artwork overlaps the page above. */
 	.footer-wave {
-		--artwork-height: calc(var(--footer-wave-width) * 1229 / 3840);
-		height: calc(var(--artwork-height) * var(--footer-wave-scale, 1));
+		height: calc(var(--footer-wave-width) * (1229 / 3840 - var(--footer-wave-lift, 0)));
 	}
 	.footer-wave :global(.wave) {
-		height: var(--artwork-height);
-		transform: scaleY(var(--footer-wave-scale, 1));
-		transform-origin: top;
+		top: auto;
+		height: calc(var(--footer-wave-width) * 1229 / 3840);
 	}
 	/* Feather the live canvas bottom into the footer's matching #d90359 layer so color-space
-	differences, subpixel rounding, and scaleY never draw a visible horizontal seam. */
+	differences and subpixel rounding never draw a visible horizontal seam. */
 	.footer-wave :global(canvas) {
 		-webkit-mask-image: linear-gradient(
 			to bottom,

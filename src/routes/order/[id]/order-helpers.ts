@@ -27,6 +27,21 @@ export const FINAL_ORDER_STATES: OrderState[] = [
 
 export const ORDER_STEPS = ['Bayar', 'Dibuat', 'Siap diambil'] as const;
 
+export function orderWatchStatus(
+	order: Pick<PublicOrder, 'state' | 'paymentMode' | 'reviewExpired' | 'expiresAt'>,
+	now: number
+) {
+	// The POS may still send a receipt issued before the payment deadline.
+	if (
+		order.state === 'EXPIRED' &&
+		!order.reviewExpired &&
+		(order.paymentMode === 'CASHIER' || order.paymentMode === 'KIOSK_QRIS')
+	) {
+		return now <= order.expiresAt + 24 * 60 * 60_000 ? ('reconcile' as const) : ('manual' as const);
+	}
+	return FINAL_ORDER_STATES.includes(order.state);
+}
+
 // Tiga tahap yang dipahami pelanggan: bayar, dibuat, siap diambil.
 const STAGE: Partial<Record<OrderState, number>> = {
 	AWAITING_CASHIER: 0,

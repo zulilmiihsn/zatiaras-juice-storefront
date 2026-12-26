@@ -205,8 +205,9 @@
 		color: white;
 		background: var(--color-brand);
 		border-radius: 2rem;
-		font-size: 1.1875rem;
+		font-size: 1.0625rem;
 		font-weight: 800;
+		white-space: nowrap;
 		font-variant-numeric: tabular-nums;
 		padding: 0.75rem 0.35rem;
 		line-height: 1.25;
@@ -241,6 +242,9 @@
 		}
 		.purchase {
 			gap: 0.5rem;
+		}
+		.add {
+			font-size: 0.9375rem;
 		}
 	}
 	@media (forced-colors: active) {

@@ -5,7 +5,7 @@ import {
 	type CategorySlug,
 	type PublicMenuItem
 } from '$lib/data/menu';
-import { menuKey, type PosCatalogItem } from './live-menu';
+import { isFoodCategory, menuKey, type PosCatalogItem } from './live-menu';
 
 export interface MenuCard {
 	key: string;
@@ -95,7 +95,14 @@ export function filterMenuSections(
 			...section,
 			items: section.items.filter((item) => {
 				if (availableOnly && !item.pos?.available) return false;
-				const text = menuKey(`${item.name} ${item.website?.description ?? ''}`);
+				const snack = isFoodCategory(section.name) ? 'camilan snack jajanan cemilan' : '';
+				const bowl = menuKey(item.name).includes('smoothies bowl')
+					? item.name
+							.replace(/avocado/i, 'alpukat')
+							.replace(/mango/i, 'mangga')
+							.replace(/mixberry/i, 'mix berry')
+					: '';
+				const text = menuKey(`${item.name} ${item.website?.description ?? ''} ${snack} ${bowl}`);
 				return terms.every((term) => text.includes(term));
 			})
 		}))

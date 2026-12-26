@@ -1,6 +1,7 @@
 <script lang="ts">
 	import './cart.css';
 	import { onMount } from 'svelte';
+	import { browser } from '$app/environment';
 	import { cart } from '$lib/stores/cart.svelte';
 	import { MENU_VERIFIED } from '$lib/data/menu';
 	import { liveMenu } from '$lib/stores/live-menu.svelte';
@@ -67,10 +68,10 @@
 
 	const gate = $derived(
 		checkoutGate({
-			outletOpen: ((o) => (o ? canAcceptWebOrders(o) : false))(getOutlet(cart.outletId)),
+			outletOpen: !!cartOutlet && canAcceptWebOrders(cartOutlet),
 			menuVerified: MENU_VERIFIED,
 			availabilityVerified: liveMenu.verified(cart.outletId),
-			hasQris: page.data.qrisGateway || hasQrisOrSim(undefined, page.data.qrisSim)
+			hasQris: page.data.qrisGateway || hasQrisOrSim(cartOutlet, page.data.qrisSim)
 		})
 	);
 
@@ -141,7 +142,10 @@
 			</header>
 		{/if}
 
-		{#if cart.empty}
+		<!-- Isi keranjang hanya ada di browser, jadi server tidak boleh menyebutnya kosong. -->
+		{#if !browser}
+			<p class="sr-only" role="status">Memuat keranjang</p>
+		{:else if cart.empty}
 			<!-- EMPTY STATE -->
 			<section class="empty-cart scene-host" aria-labelledby="empty-title">
 				<div class="empty-copy">

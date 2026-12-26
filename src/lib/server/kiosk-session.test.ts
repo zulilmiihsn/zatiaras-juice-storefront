@@ -10,7 +10,7 @@ import {
 const secret = 'kiosk-session-fixture-only-for-local-tests';
 
 describe('kiosk-session', () => {
-	it('resolves kioskSecret only in staging/local simulation with sufficient key length', () => {
+	it('resolves the production kiosk secret and keeps the local fallback scoped', () => {
 		const local = new URL('http://127.0.0.1:5173');
 		const staging = new URL('https://zatiarasjuice-staging.zulilmiihsn.workers.dev');
 		const prod = new URL('https://zatiarasjuice.com');
@@ -24,8 +24,9 @@ describe('kiosk-session', () => {
 		expect(
 			kioskSecret({ STAGING_QRIS_SIM: '1', KIOSK_SESSION_SECRET: 'too-short' }, local)
 		).toBeNull();
-		expect(kioskSecret({ STAGING_QRIS_SIM: '1', KIOSK_SESSION_SECRET: secret }, prod)).toBeNull();
-		expect(kioskSecret({ KIOSK_SESSION_SECRET: secret }, local)).toBeNull();
+		expect(kioskSecret({ KIOSK_SESSION_SECRET: secret }, prod)).toBe(secret);
+		expect(kioskSecret({ STAGING_QRIS_SIM: '1' }, prod)).toBeNull();
+		expect(kioskSecret({ KIOSK_SESSION_SECRET: secret }, local)).toBe(secret);
 	});
 
 	it('signs, verifies, and enforces outlet, id, tampering, and menuProof expiry', async () => {

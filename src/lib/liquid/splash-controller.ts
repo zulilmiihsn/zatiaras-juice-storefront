@@ -23,12 +23,12 @@ export interface LiveSplashOptions {
 	onFallback: () => void;
 }
 
-export function startLiveSplash(
+export async function startLiveSplash(
 	el: HTMLCanvasElement,
 	opts: LiveSplashOptions
-): (() => void) | null {
+): Promise<(() => void) | null> {
 	const initial = opts.getConfig();
-	const renderer = WaveRenderer.create(el, opts.coarse, initial.spray);
+	const renderer = await WaveRenderer.create(el, opts.coarse, initial.spray);
 	if (!renderer) {
 		opts.onFallback();
 		return null;
