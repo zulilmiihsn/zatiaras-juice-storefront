@@ -4,7 +4,7 @@
 // Kegagalan D1 tidak boleh memutus menu atau checkout: dicatat lalu jatuh ke pencocokan nama.
 import { MENU } from '$lib/data/menu';
 import { matchPosItem, type LiveMenu, type PosMenuItem } from '$lib/core/live-menu';
-import type { ServerEnv } from './staff-session';
+import type { ServerEnv } from './secrets';
 
 export type ResolvedMenu = Map<string, PosMenuItem | null | undefined>;
 

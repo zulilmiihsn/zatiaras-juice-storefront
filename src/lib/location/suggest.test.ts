@@ -36,11 +36,11 @@ describe('multi-city outlets', () => {
 	});
 
 	it('semua outlet punya alamat dan jam buka terverifikasi', () => {
-		expect(getOutlet('kutilang')?.hours).toBe('Mon-Sun 08:00-22:00');
+		expect(getOutlet('kutilang')?.hours).toBe('Mon-Sun 07:00-23:30');
 		expect(getOutlet('kutilang')?.verified).toBe(true);
 		expect(getOutlet('kutilang')?.address).toContain('Kutilang Raya');
-		expect(getOutlet('wahid-hasyim')?.hours).toBe('Mon-Sun 07:00-23:00');
-		expect(getOutlet('wahid-hasyim')?.address).toContain('Wahid Hasyim');
+		expect(getOutlet('wahid-hasyim')?.hours).toBe('Mon-Sun 07:00-22:00');
+		expect(getOutlet('wahid-hasyim')?.address).toContain('Jl. M. Yamin');
 		expect(getOutlet('wahid-hasyim')?.address).toContain('Widya Gama Mahakam');
 	});
 

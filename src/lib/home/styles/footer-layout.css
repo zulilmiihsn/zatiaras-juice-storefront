@@ -1,124 +1,6 @@
-/* footer in the website's own format: WhatsApp call, brand, outlets, help, Z symbol */
+/* footer dengan format khas website: ajakan WhatsApp, brand, outlet, bantuan, simbol Z */
 .zh .foot {
 	color: #fff;
-}
-.zh .foot-in {
-	max-width: 1152px;
-	margin-left: auto;
-	margin-right: auto;
-	padding: 8px 24px 0;
-	text-align: left;
-}
-.zh .foot-top {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	text-align: center;
-	padding-bottom: 48px;
-	border-bottom: 1px solid rgba(255, 255, 255, 0.25);
-}
-.zh .foot-logo {
-	color: #fff;
-	width: clamp(150px, 18vw, 230px);
-}
-.zh .foot-logo svg {
-	width: 100%;
-	height: auto;
-	fill: currentColor;
-	display: block;
-}
-.zh .foot-logo.s {
-	width: 150px;
-}
-.zh .foot-hub {
-	margin: 32px 0 0;
-	font-size: clamp(20px, 2vw, 24px);
-	font-weight: 600;
-}
-.zh .foot-h {
-	margin: 16px 0 0;
-	font: 800 clamp(36px, 5vw, 60px)/1.1 var(--display);
-}
-.zh .foot-wa {
-	margin-top: 32px;
-	display: inline-flex;
-	align-items: center;
-	gap: 12px;
-	min-height: 64px;
-	padding: 12px 32px;
-	border: 2px solid #fff;
-	border-radius: 999px;
-	color: #fff;
-	text-decoration: none;
-	font: 800 clamp(24px, 3vw, 36px)/1 var(--display);
-	transition:
-		background-color 0.25s,
-		color 0.25s;
-}
-.zh .foot-wa:hover {
-	background: #fff;
-	color: #d90359;
-}
-.zh .foot-wa .ic {
-	width: 32px;
-	height: 32px;
-	flex: none;
-}
-.zh .foot-soc {
-	margin-top: 32px;
-}
-.zh .socials {
-	display: flex;
-	gap: 12px;
-}
-.zh .foot-soc .socials {
-	justify-content: center;
-}
-.zh .socials a {
-	display: grid;
-	place-items: center;
-	width: 36px;
-	height: 36px;
-	border-radius: 50%;
-	background: rgba(255, 255, 255, 0.15);
-	color: #fff;
-	transition:
-		background-color 0.25s,
-		color 0.25s;
-}
-.zh .socials a:hover {
-	background: #fff;
-	color: #d90359;
-}
-.zh .socials .ic {
-	width: 20px;
-	height: 20px;
-}
-.zh .foot-soc .socials a {
-	width: 48px;
-	height: 48px;
-}
-.zh .foot-soc .socials .ic {
-	width: 24px;
-	height: 24px;
-}
-.zh .foot-grid {
-	display: grid;
-	gap: 32px;
-	padding-top: 40px;
-	grid-template-columns: 1.3fr 1fr 1fr auto;
-}
-.zh .fb-tag {
-	margin: 12px 0 0;
-	font-size: 16px;
-	font-weight: 700;
-}
-.zh .fb-p {
-	margin: 8px 0 16px;
-	max-width: 320px;
-	font-size: 14px;
-	line-height: 1.6;
-	color: rgba(255, 255, 255, 0.85);
 }
 .zh .fn {
 	font-size: 14px;
@@ -135,16 +17,6 @@
 	margin: 0;
 	padding: 0;
 }
-.zh .fc {
-	margin-top: 12px;
-}
-.zh .fc-city {
-	display: inline-flex;
-	align-items: center;
-	min-height: 36px;
-	font-size: 16px;
-	font-weight: 700;
-}
 .zh .fn a {
 	color: #fff;
 	text-decoration: none;
@@ -153,28 +25,17 @@
 .zh .fn a:hover {
 	text-decoration: underline;
 }
-.zh .fn li a,
-.zh .fl a {
+.zh .fn li a {
 	display: inline-flex;
 	align-items: center;
 	gap: 8px;
 	min-height: 36px;
-}
-.zh .fl {
-	margin-top: 12px !important;
 }
 .zh .fn .ic.s,
 .zh .ic.s {
 	width: 16px;
 	height: 16px;
 	flex: none;
-}
-.zh .fn-all {
-	display: inline-flex;
-	align-items: center;
-	min-height: 36px;
-	margin-top: 8px;
-	font-weight: 600;
 }
 .zh .fz {
 	display: flex;
@@ -187,40 +48,13 @@
 	width: auto;
 	filter: brightness(0) invert(1);
 }
-.zh .foot-bar {
-	display: flex;
-	justify-content: space-between;
-	gap: 12px 24px;
-	flex-wrap: wrap;
-	margin-top: 32px;
-	padding-top: 16px;
-	font-size: 12px;
-	color: rgba(255, 255, 255, 0.85);
-}
-.zh .foot-bar p {
-	margin: 0;
-}
 @media (max-width: 1023px) {
-	.zh .foot-grid {
-		grid-template-columns: 1.3fr 1fr 1fr;
-	}
 	.zh .fz {
 		display: none;
 	}
 }
-@media (max-width: 759px) {
-	.zh .foot-grid {
-		grid-template-columns: 1fr;
-	}
-	.zh .foot-in {
-		padding: 8px 16px 0;
-	}
-	.zh .foot-bar {
-		flex-direction: column;
-	}
-}
 
-/* each slide re-lights the hero: magenta for avocado, warm orange for mango, red for watermelon */
+/* tiap slide mengganti pencahayaan hero: magenta untuk alpukat, oranye hangat untuk mangga, merah untuk semangka */
 .zh .hero[data-s='1'] {
 	--hHi: #ff9a3c;
 	--hBase: #d95a14;

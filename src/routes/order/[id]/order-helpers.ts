@@ -1,5 +1,5 @@
-import type { Order, OrderState, Outlet, PaymentMode } from '$lib/core/contracts';
-import { outletMapPoint } from '$lib/location/map';
+import { FINAL_ORDER_STATES } from '$lib/core/order-machine';
+import type { Order, OrderState, PaymentMode } from '$lib/core/contracts';
 
 export interface PublicOrder {
 	id: string;
@@ -17,15 +17,22 @@ export interface PublicOrder {
 	queueNumber: number | null;
 }
 
-export const FINAL_ORDER_STATES: OrderState[] = [
-	'COMPLETED',
-	'REJECTED',
-	'CANCELLED',
-	'EXPIRED',
-	'REFUNDED'
-];
-
 export const ORDER_STEPS = ['Bayar', 'Dibuat', 'Siap diambil'] as const;
+
+export function orderWatchStatus(
+	order: Pick<PublicOrder, 'state' | 'paymentMode' | 'reviewExpired' | 'expiresAt'>,
+	now: number
+) {
+	// POS masih bisa mengirim struk yang diterbitkan sebelum batas waktu pembayaran.
+	if (
+		order.state === 'EXPIRED' &&
+		!order.reviewExpired &&
+		(order.paymentMode === 'CASHIER' || order.paymentMode === 'KIOSK_QRIS')
+	) {
+		return now <= order.expiresAt + 24 * 60 * 60_000 ? ('reconcile' as const) : ('manual' as const);
+	}
+	return FINAL_ORDER_STATES.includes(order.state);
+}
 
 // Tiga tahap yang dipahami pelanggan: bayar, dibuat, siap diambil.
 const STAGE: Partial<Record<OrderState, number>> = {
@@ -75,13 +82,6 @@ export async function fetchPublicOrder(
 	} catch {
 		return null; // offline: tampilkan yang terakhir diketahui
 	}
-}
-
-export function routeUrlForOutlet(outlet: Outlet | undefined): string | undefined {
-	const point = outlet && outletMapPoint(outlet);
-	return point
-		? `https://www.google.com/maps/dir/?api=1&destination=${point[1]},${point[0]}`
-		: outlet?.mapsUrl;
 }
 
 export function formatTimeLeft(expiresAt: number | undefined, clock: number): string {

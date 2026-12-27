@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { rupiah } from '$lib/core/whatsapp-order';
+	import { rupiah } from '$lib/core/format';
 	import ArrowIcon from '$lib/components/ArrowIcon.svelte';
 	import ProductThumb from '$lib/components/ProductThumb.svelte';
 	import OrderSummaryTicket from '$lib/components/OrderSummaryTicket.svelte';
@@ -12,6 +12,7 @@
 		cups: number;
 		summaryExpanded: boolean;
 		menuReady: boolean;
+		checkoutIssue: string;
 		menuLoading: boolean;
 		needsReview: boolean;
 		pending: boolean;
@@ -37,6 +38,7 @@
 		cups,
 		summaryExpanded = $bindable(),
 		menuReady,
+		checkoutIssue,
 		menuLoading,
 		needsReview,
 		pending,
@@ -74,7 +76,7 @@
 			<div class="form-heading">
 				<h2 id="grp-data" class="font-editorial font-bold">Pesananmu</h2>
 				<span class="cup-count" aria-live="polite">
-					{#key cups}<span class="motion-pop">{cups} cup</span>{/key}
+					{#key cups}<span class="motion-pop">{cups} item</span>{/key}
 				</span>
 			</div>
 			{#if cups}
@@ -83,7 +85,7 @@
 					id="group-summary"
 					class="summary"
 					class:expanded={summaryExpanded}
-					aria-label="Minuman pilihan"
+					aria-label="Menu pilihan"
 					tabindex="0"
 				>
 					{#each lines as line (line.menuItemId)}
@@ -103,7 +105,7 @@
 									onclick={() => onremoveitem(line.menuItemId)}>Hapus</button
 								>
 							{:else}
-								<b>{line.qty} cup</b>
+								<b>{line.qty} item</b>
 							{/if}
 						</li>
 					{/each}
@@ -130,12 +132,12 @@
 					>
 				</button>
 			{:else}
-				<p class="ticket-empty">Minuman pilihanmu akan muncul di sini.</p>
+				<p class="ticket-empty">Menu pilihanmu akan muncul di sini.</p>
 			{/if}
 			<div class="customer" hidden={summaryExpanded && cups > 0}>
 				{#if menuReady && needsReview && !pending}
 					<p class="error" role="status">
-						Hapus minuman yang sudah tidak tersedia untuk mengirim pesanan.
+						Hapus menu yang sudah tidak tersedia untuk mengirim pesanan.
 					</p>
 				{/if}
 				<fieldset class="schedule" disabled={pending}>
@@ -187,7 +189,9 @@
 							>{amount === null ? '—' : rupiah(amount)}</strong
 						>{/key}
 				</div>
-				{#if !pending && remaining > 0}
+				{#if !pending && checkoutIssue}
+					<p id="group-checkout-issue" class="minimum-note" role="status">{checkoutIssue}</p>
+				{:else if !pending && remaining > 0}
 					<p id="group-minimum" class="minimum-note" aria-live="polite">
 						{minimumLabel}
 						{#if cups}Tambah {rupiah(remaining)} lagi.{/if}
@@ -202,8 +206,18 @@
 						type="submit"
 						class="save tap-scale"
 						disabled={sending ||
-							(!pending && (!cups || !menuReady || menuLoading || needsReview || remaining > 0))}
-						aria-describedby={!pending && remaining > 0 ? 'group-minimum' : undefined}
+							(!pending &&
+								(Boolean(checkoutIssue) ||
+									!cups ||
+									!menuReady ||
+									menuLoading ||
+									needsReview ||
+									remaining > 0))}
+						aria-describedby={!pending && checkoutIssue
+							? 'group-checkout-issue'
+							: !pending && remaining > 0
+								? 'group-minimum'
+								: undefined}
 					>
 						{sending ? 'Mengirim pesanan…' : pending ? 'Cek kiriman' : 'Kirim pesanan'}
 						{#if !sending}<ArrowIcon class="size-4" />{/if}

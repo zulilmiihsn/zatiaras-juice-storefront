@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { OUTLETS } from '$lib/core/outlets';
 import { listAwaiting, listReconciliation } from '$lib/server/orders-db';
-import type { ServerEnv } from '$lib/server/staff-session';
+import type { ServerEnv } from '$lib/server/secrets';
 import { posAuthorized } from '../_auth';
 
 // Antrean POS membaca pesanan web yang menunggu cek QRIS: GET /api/pos/orders?outlet=juanda

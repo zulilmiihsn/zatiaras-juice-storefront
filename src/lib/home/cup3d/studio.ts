@@ -8,8 +8,8 @@ function makeCanvas(isWorker: boolean, w: number, h: number): HTMLCanvasElement 
 	return c;
 }
 
-/* Reflections studio: dark room lit by a few softboxes so clear plastic shows crisp strips
-   over both magenta and cream backgrounds. */
+/* Studio pantulan: ruang gelap dengan beberapa softbox supaya plastik bening menampilkan strip tajam
+   di atas latar magenta maupun cream. */
 export function buildDarkStudio(
 	renderer: THREE.WebGLRenderer,
 	isWorker: boolean

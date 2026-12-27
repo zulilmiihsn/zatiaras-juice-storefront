@@ -5,7 +5,8 @@
 	import ArrowIcon from '$lib/components/ArrowIcon.svelte';
 	import { getGroup, isGroupDraft, type GroupRequest } from '$lib/group/logic';
 	import { getOutlet } from '$lib/core/outlets';
-	import { buildGroupSummaryText, getGroupRouteUrl } from './group-detail';
+	import { outletRouteUrl } from '$lib/location/map';
+	import { buildGroupSummaryText } from './group-detail';
 	import GroupDetailOverview from './GroupDetailOverview.svelte';
 	import GroupDetailTicket from './GroupDetailTicket.svelte';
 
@@ -17,7 +18,7 @@
 	let copyTimer: ReturnType<typeof setTimeout> | undefined;
 
 	const targetOutlet = $derived(g ? getOutlet(g.outletId) : undefined);
-	const routeUrl = $derived(getGroupRouteUrl(targetOutlet));
+	const routeUrl = $derived(outletRouteUrl(targetOutlet));
 	const summaryText = $derived(buildGroupSummaryText(g, targetOutlet));
 
 	$effect(() => {
@@ -162,7 +163,7 @@
 			margin-top: 0.5rem;
 		}
 	}
-	@media (max-width: 360px) {
+	@media (max-width: 365px) {
 		.primary {
 			padding-inline: 0.55rem;
 		}

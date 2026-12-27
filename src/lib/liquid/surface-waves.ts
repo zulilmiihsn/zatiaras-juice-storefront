@@ -1,12 +1,12 @@
-// A small damped wave field transports local pressure across the visible liquid.
-// Fixed steps, absorbing edges, and bounded impulses keep it stable under rapid input.
+// Medan gelombang teredam kecil membawa tekanan lokal melintasi cairan yang terlihat.
+// Step tetap, tepi penyerap, dan impuls terbatas menjaganya stabil saat input cepat.
 export const FIELD_WIDTH = 64;
 export const FIELD_HEIGHT = 40;
 export const FIELD_BOTTOM = -5;
 export const FIELD_TOP = 3;
 const STEP = 1 / 120;
-// Fast, well-damped ripples that drift with the current read as a thin liquid;
-// slow, lightly damped ones that stay in place read as an elastic jelly.
+// Riak cepat dan sangat teredam yang hanyut mengikuti arus terbaca sebagai cairan encer;
+// riak lambat dan sedikit teredam yang diam di tempat terbaca sebagai jeli elastis.
 const SPEED_SQUARED = 3.6 * 3.6;
 const DRIFT_X = 0.35;
 

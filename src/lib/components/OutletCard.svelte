@@ -3,19 +3,16 @@
 	// rute untuk lokasi terverifikasi dan tombol pesan untuk outlet yang menerima.
 	import type { Outlet, OutletId } from '$lib/core/contracts';
 	import { canAcceptWebOrders, formatOutletHours, outletPath } from '$lib/core/outlets';
-	import { outletMapPoint } from '$lib/location/map';
-	import { track } from '$lib/analytics/events';
+	import { directionsUrl, outletMapPoint } from '$lib/location/map';
 	import OutletPhoto from './OutletPhoto.svelte';
 	import ArrowIcon from './ArrowIcon.svelte';
 
 	let {
 		outlet,
-		source,
 		selected,
 		onlocate
 	}: {
 		outlet: Outlet;
-		source: string;
 		selected: boolean;
 		onlocate?: (id: OutletId) => void;
 	} = $props();
@@ -73,15 +70,13 @@
 					<a
 						class="order tap-scale"
 						href={'/menu?outlet=' + encodeURIComponent(outlet.id)}
-						aria-label={`Pesan Sekarang di ${outlet.name}`}
-						onclick={() => track('outlet_selected', { outlet: outlet.id, source })}
-						>Pesan Sekarang</a
+						aria-label={`Pesan Sekarang di ${outlet.name}`}>Pesan Sekarang</a
 					>
 				{/if}
 				{#if point}
 					<a
 						class="route tap-scale"
-						href={`https://www.google.com/maps/dir/?api=1&destination=${point[1]},${point[0]}`}
+						href={directionsUrl(point)}
 						target="_blank"
 						rel="noopener noreferrer"
 						aria-label={`Rute ke ${outlet.name}`}

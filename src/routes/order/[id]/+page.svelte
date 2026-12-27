@@ -14,16 +14,17 @@
 	import { page } from '$app/state';
 	import { getOrder, syncOrderState } from '$lib/stores/orders';
 	import type { Order } from '$lib/core/contracts';
+	import { outletRouteUrl } from '$lib/location/map';
 	import { waLink } from '$lib/support';
-	import { witaClock } from '$lib/core/whatsapp-order';
+	import { witaClock } from '$lib/core/format';
 	import { getOutlet } from '$lib/core/outlets';
+	import { staticQrisImage } from '$lib/core/static-qris';
 	import { formatQueueNumber } from '$lib/core/order-number';
 	import {
-		FINAL_ORDER_STATES,
+		orderWatchStatus,
 		fetchPublicOrder,
 		formatTimeLeft,
 		fromPublicOrder,
-		routeUrlForOutlet,
 		stageForState
 	} from './order-helpers';
 	import OrderStoryHero from './OrderStoryHero.svelte';
@@ -45,7 +46,7 @@
 	let group = $state(false);
 	let reviewExpired = $state(false);
 
-	async function pollOrder(id: string, signal: AbortSignal): Promise<boolean> {
+	async function pollOrder(id: string, signal: AbortSignal) {
 		const p = await fetchPublicOrder(id, signal);
 		if (signal.aborted || id !== data.id) return true;
 		loaded = true;
@@ -62,10 +63,10 @@
 		try {
 			syncOrderState(id, p.state, p.queueNumber, p);
 		} catch {
-			// The live status must still render if local storage is unavailable.
+			// Status live harus tetap tampil walau local storage tidak tersedia.
 		}
 		order = fromPublicOrder(p, order);
-		return FINAL_ORDER_STATES.includes(p.state);
+		return orderWatchStatus(p, clock);
 	}
 
 	let updates: ReturnType<typeof watchOrder> | undefined;
@@ -121,7 +122,14 @@
 	const queueLabel = $derived(formatQueueNumber(order?.queueNumber));
 	const stage = $derived(stageForState(order?.state));
 	const kiosk = $derived(order?.paymentMode === 'KIOSK_QRIS');
-	const cashierWait = $derived(order?.state === 'AWAITING_CASHIER' && page.data.qrisSim && !kiosk);
+	const staticImage = $derived(
+		order?.paymentMode === 'CASHIER' && order.state === 'AWAITING_CASHIER'
+			? staticQrisImage(outlet)
+			: undefined
+	);
+	const cashierWait = $derived(
+		order?.state === 'AWAITING_CASHIER' && page.data.qrisSim && !kiosk && !staticImage
+	);
 	const activePayment = $derived(stage === 0 && !timeUp);
 	const checkingPayment = $derived(stage === 0 && timeUp);
 	const expired = $derived(order?.state === 'EXPIRED');
@@ -136,8 +144,10 @@
 	);
 	const expiresAt = $derived(order?.expiresAt);
 	const timeLeft = $derived(formatTimeLeft(expiresAt, clock));
-	const routeUrl = $derived(routeUrlForOutlet(outlet));
-	const qrImage = $derived(order?.state === 'PENDING_PAYMENT' ? qrUrl : outlet?.qrisImage);
+	const routeUrl = $derived(outletRouteUrl(outlet));
+	const qrImage = $derived(
+		unavailable ? undefined : order?.state === 'PENDING_PAYMENT' ? qrUrl : staticImage
+	);
 
 	$effect(() => {
 		if (!activePayment || !expiresAt) return;
@@ -194,7 +204,7 @@
 		>
 			<OrderStoryHero
 				{order}
-				{outlet}
+				{qrImage}
 				{stage}
 				{kiosk}
 				{cashierWait}

@@ -1,12 +1,10 @@
-import { canonical, productJsonLd, breadcrumbJsonLd, jsonLdTag } from '$lib/seo';
+import { canonical, productJsonLd, breadcrumbJsonLd, jsonLdTag, type ProductOffer } from '$lib/seo';
 import type { AddOn, Availability, OutletId } from '$lib/core/contracts';
 import type { PosCatalogItem } from '$lib/core/live-menu';
 import type { PublicMenuItem } from '$lib/data/menu';
 import { optionSummary, selectedExtras, type ItemOptions } from '$lib/core/options';
-import { rememberDrinkOptions } from '$lib/stores/drink-options';
 import { cart } from '$lib/stores/cart.svelte';
 import { liveMenu } from '$lib/stores/live-menu.svelte';
-import { track } from '$lib/analytics/events';
 import type { RevalidationResult } from '$lib/stores/cart-logic';
 
 export const EMPTY_REVALIDATION: RevalidationResult = {
@@ -42,16 +40,16 @@ export function getProductStatusBadge(
 export function buildProductJsonLd(
 	item: PublicMenuItem,
 	url: string,
-	drinkPrice: number,
-	availability: 'InStock' | 'OutOfStock'
+	imagePath: string | undefined,
+	offer: ProductOffer
 ): string {
 	return jsonLdTag(
 		productJsonLd({
 			name: item.name,
 			description: item.description,
 			url,
-			price: drinkPrice,
-			availability
+			image: imagePath ? canonical(imagePath) : undefined,
+			offer
 		})
 	);
 }
@@ -93,7 +91,6 @@ export function addProductDetailToCart(params: {
 		currentStatus
 	} = params;
 	const finalOpts: ItemOptions = { ...opts, size: canJumbo ? opts.size : 'REG' };
-	rememberDrinkOptions(finalOpts);
 	cart.setOutlet(outlet);
 	cart.add({
 		...selectedExtras(addOns, note),
@@ -111,26 +108,5 @@ export function addProductDetailToCart(params: {
 		outletId: outlet,
 		availability: currentStatus
 	});
-	track('add_to_cart', {
-		menu: item.slug,
-		outlet,
-		qty,
-		value: unitPrice * qty,
-		jumbo: finalOpts.size === 'JUMBO'
-	});
-	return `${qty} × ${liveMenu.nameFor(item, outlet)}, ${optionSummary(finalOpts)} masuk keranjang. Total ${cart.count} cup.`;
-}
-
-export function revalidateAndSwitchProductOutlet(outlet: OutletId): void {
-	const previousOutletId = cart.outletId;
-	track('cart_revalidation_started', { from: previousOutletId, to: outlet });
-	const result = cart.switchOutletWithRevalidation(outlet, liveMenu.resolverFor(outlet));
-	track('cart_revalidation_completed', {
-		to: outlet,
-		kept: result.lines.length,
-		removed: result.removed.length
-	});
-	if (result.priceChanged.length > 0) track('cart_price_changed_after_switch', { to: outlet });
-	if (result.removed.length > 0) track('cart_item_unavailable_after_switch', { to: outlet });
-	track('outlet_changed', { from: previousOutletId, to: outlet });
+	return `${qty} × ${liveMenu.nameFor(item, outlet)}, ${optionSummary(finalOpts)} masuk keranjang. Total ${cart.count} item.`;
 }

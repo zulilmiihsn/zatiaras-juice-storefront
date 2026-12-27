@@ -5,12 +5,12 @@
 	import OutletSelector from '$lib/components/OutletSelector.svelte';
 	import DeleteGroupDraft from '$lib/components/DeleteGroupDraft.svelte';
 	import { MENU_VERIFIED, getMenuItem } from '$lib/data/menu';
-	import { track } from '$lib/analytics/events';
 	import { isGroupDraft, listGroups, totalCups, type GroupRequest } from '$lib/group/logic';
 	import { MIN_GROUP_ORDER_TOTAL } from '$lib/group/limits';
 	import { MAX_PICKUP_DELAY_MS, witaDate } from '$lib/group/schedule';
-	import { getOutlet, isValidOutletId } from '$lib/core/outlets';
-	import { rupiah } from '$lib/core/whatsapp-order';
+	import { canAcceptWebOrders, getOutlet, isValidOutletId } from '$lib/core/outlets';
+	import { hasQrisOrSim } from '$lib/core/checkout-gate';
+	import { rupiah } from '$lib/core/format';
 	import type { OutletId } from '$lib/core/contracts';
 	import { liveMenu } from '$lib/stores/live-menu.svelte';
 	import { canonical, breadcrumbJsonLd, jsonLdTag } from '$lib/seo';
@@ -55,6 +55,13 @@
 	let draftStatus = $state('');
 
 	const outlet = $derived(getOutlet(outletId));
+	const checkoutIssue = $derived(
+		outlet && !canAcceptWebOrders(outlet)
+			? 'Outlet sedang menutup pesanan online.'
+			: outlet && !page.data.qrisGateway && !hasQrisOrSim(outlet, page.data.qrisSim)
+				? 'QRIS outlet ini belum tersedia.'
+				: ''
+	);
 	$effect(() => liveMenu.watch(outletId));
 
 	const menuReady = $derived(
@@ -109,7 +116,6 @@
 		const hydrated = hydrateGroupPageState(savedDrafts, page.url.searchParams, now);
 		({ outletId, pending, form, qty, selectedNames, error, notice } = hydrated);
 		if (location.hash === '#saved-groups' && savedDrafts.length) draftsDialog.showModal();
-		track('group_order_started', outletId ? { outlet: outletId } : {});
 		window.addEventListener('storage', refreshDrafts);
 		return () => window.removeEventListener('storage', refreshDrafts);
 	});
@@ -135,7 +141,7 @@
 	}
 
 	async function submit(): Promise<void> {
-		if (sending) return;
+		if (sending || (!pending && checkoutIssue)) return;
 		error = '';
 		notice = '';
 		if (!pending) {
@@ -216,6 +222,7 @@
 			}}
 		/>
 		<GroupOrderTicket
+			{checkoutIssue}
 			{lines}
 			{cups}
 			bind:summaryExpanded

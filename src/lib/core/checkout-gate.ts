@@ -1,6 +1,9 @@
 // Kapan checkout web boleh dibuka. Pembayaran lewat QRIS statis outlet yang dicek kasir (tanpa gateway).
 // Tetap tertutup selama harga atau ketersediaan belum terverifikasi (AGENTS.md: jangan tampilkan data
 // seed sebagai kebenaran operasional) dan selama outlet belum punya gambar QRIS.
+import type { Outlet } from './contracts';
+import { staticQrisImage } from './static-qris';
+
 export interface GateInput {
 	/** Outlet menerima pesanan web: terhubung ke kasir POS dan tidak sedang dijeda. */
 	outletOpen: boolean;
@@ -26,6 +29,6 @@ export function qrisSimEnabled(flag: unknown): boolean {
 	return flag === '1';
 }
 
-export function hasQrisOrSim(qrisImage: string | undefined, simEnabled: boolean): boolean {
-	return Boolean(qrisImage) || simEnabled;
+export function hasQrisOrSim(outlet: Outlet | undefined, simEnabled: boolean): boolean {
+	return Boolean(staticQrisImage(outlet)) || simEnabled;
 }

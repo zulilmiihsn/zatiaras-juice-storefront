@@ -228,3 +228,45 @@ it('mengalirkan harga menu Juanda ke checkout, antrean POS, dan status pickup', 
 		clearMenuCache();
 	}
 });
+
+it('membuka checkout web Juanda lewat QRIS statis tanpa simulasi', async () => {
+	const platform = {
+		env: {
+			DB: d1(),
+			POS_API_TOKEN: 'fixture-token-for-local-integration',
+			POS_MENU_URL: 'https://pos.test'
+		}
+	};
+	vi.stubGlobal('fetch', async () =>
+		Response.json({
+			ok: true,
+			outletId: 'juanda',
+			webOrderIntake: true,
+			items: [{ id: 'juice', name: 'Jus Uji', price: 11000, available: true }]
+		})
+	);
+	try {
+		const res = await postOrder({
+			platform,
+			request: new Request('http://localhost/api/orders', {
+				method: 'POST',
+				body: JSON.stringify({
+					outletId: 'juanda',
+					name: 'Uji',
+					pickupChoiceId: 'custom',
+					pickupAt: Date.parse('2026-11-16T12:00:00+08:00'),
+					items: [{ posProductId: 'juice', qty: 1, expectedUnitPrice: 11000 }]
+				})
+			})
+		} as unknown as Parameters<typeof postOrder>[0]);
+		expect(res.status).toBe(200);
+		expect(await res.json()).toMatchObject({
+			state: 'AWAITING_CASHIER',
+			paymentMode: 'CASHIER',
+			total: 11000
+		});
+	} finally {
+		vi.unstubAllGlobals();
+		clearMenuCache();
+	}
+});

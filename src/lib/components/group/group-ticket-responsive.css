@@ -27,7 +27,7 @@
 	}
 }
 @media (min-width: 821px) and (min-height: 41rem) {
-	/* Only the drinks list may shrink. Keep the fields and actions at their natural height. */
+	/* Hanya daftar minuman yang boleh menyusut. Field dan tombol aksi tetap setinggi aslinya. */
 	.group-ticket-aside .ticket-checkout {
 		max-block-size: calc(100dvh - 6.5rem);
 	}

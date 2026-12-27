@@ -136,33 +136,6 @@
 	padding: clamp(80px, 10vw, 140px) var(--m) 40px;
 	text-align: center;
 }
-.zh .foot .big {
-	margin-bottom: 40px;
-}
-.zh .foot-nav {
-	display: flex;
-	justify-content: center;
-	flex-wrap: wrap;
-	gap: 12px 28px;
-	margin: 0 0 28px;
-}
-.zh .foot-nav a {
-	color: var(--cream);
-	font-weight: 700;
-	text-decoration: none;
-}
-.zh .foot-nav a:hover {
-	text-decoration: underline;
-	text-underline-offset: 4px;
-}
-.zh .foot-nav.cities a {
-	font-weight: 600;
-	opacity: 0.85;
-}
-.zh .foot .imprint {
-	color: rgba(255, 251, 244, 0.8);
-	margin: 0;
-}
 @media (max-width: 820px) {
 	.zh .teaser-in {
 		grid-template-columns: 1fr;
@@ -181,7 +154,7 @@
 	}
 }
 
-/* ───────── FAQ · minimal: a big word, five lines, answers slide open ───────── */
+/* ───────── FAQ · minimal: satu kata besar, lima baris, jawaban meluncur terbuka ───────── */
 .zh .faq {
 	padding: var(--gap) var(--m);
 }

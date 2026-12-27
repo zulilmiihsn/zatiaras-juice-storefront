@@ -68,7 +68,7 @@ export function dropPath(x: number, y: number, r: number, bend: number) {
 	);
 }
 
-/** Observe untransformed header items when trigger attaches or resizes, never on a scroll frame. */
+/** Amati item header yang tidak di-transform saat trigger terpasang atau berubah ukuran, tidak pernah pada frame scroll. */
 export function observeLiquidRow(
 	triggerEl: HTMLButtonElement,
 	onMeasure: (data: {
@@ -100,10 +100,13 @@ export function observeLiquidRow(
 	const observer = new ResizeObserver(measure);
 	for (const el of [row, triggerEl, ...sources]) observer.observe(el);
 	media.addEventListener('change', measure);
+	// Posisi apel ikut lebar layar, sedangkan baris header berhenti di 72rem.
+	window.addEventListener('resize', measure);
 	measure();
 	return () => {
 		observer.disconnect();
 		media.removeEventListener('change', measure);
+		window.removeEventListener('resize', measure);
 		for (const el of sources) {
 			el.inert = false;
 			for (const prop of ['transform', 'opacity', 'transition', 'pointer-events'])

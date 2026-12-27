@@ -4,7 +4,7 @@ import { MENU } from '$lib/data/menu';
 import { isValidOutletId } from '$lib/core/outlets';
 import { resolveMenu } from '$lib/server/pos-binding';
 import { getLiveMenu } from '$lib/server/pos-menu';
-import type { ServerEnv } from '$lib/server/staff-session';
+import type { ServerEnv } from '$lib/server/secrets';
 
 // Harga dan ketersediaan hidup per outlet untuk tampilan keranjang. Sumbernya POS (lewat cache server).
 // live=false berarti POS belum tersambung atau tak terjangkau: tampilan memakai data statis dan
@@ -25,7 +25,7 @@ export const GET: RequestHandler = async ({ url, platform }) => {
 				});
 			if (result.ok) revision = await result.text();
 		} catch {
-			// Keep the normal time-bounded refresh path during an event service outage.
+			// Jalur refresh normal berbatas waktu tetap jalan saat layanan event sedang down.
 		}
 	}
 	const live = await getLiveMenu(env, outlet, { refresh, revision });

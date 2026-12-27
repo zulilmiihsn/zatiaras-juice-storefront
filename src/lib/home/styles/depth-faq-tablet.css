@@ -123,13 +123,6 @@
 		font-size: 17px;
 	}
 }
-/* still render mode, used to make the light pictures */
-.zh-never {
-	visibility: hidden;
-}
-.zh-never {
-	background: transparent;
-}
 
 /* ───────── TABLET (721px - 1024px) ───────── */
 @media (min-width: 721px) and (max-width: 1024px) {
@@ -190,10 +183,10 @@
 		max-width: min(25ch, 38vw);
 	}
 	.zh .hero .slot {
-		left: 74%;
+		left: 75%;
 		width: min(42vh, 48vw);
 		margin-left: max(-21vh, -24vw);
-		height: min(80vh, 92vw);
+		height: min(80vh, 82vw);
 		bottom: -14vh;
 	}
 }

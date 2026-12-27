@@ -2,16 +2,17 @@ import type { OutletId } from '$lib/core/contracts';
 import { getOutlet } from '$lib/core/outlets';
 import { outletWindow } from '$lib/group/schedule';
 import { simulationEnabled } from './qris';
-import { hmac, safeEqual, type ServerEnv } from './staff-session';
+import { hmac, safeEqual, type ServerEnv } from './secrets';
 
 export const KIOSK_COOKIE = 'zj_kiosk';
 export const KIOSK_LINK_TTL_MS = 5 * 60_000;
 
-// Keep manual QRIS inside the existing test environment until production verification is available.
 export function kioskSecret(env: ServerEnv | undefined, url: URL) {
+	const productionSecret = env?.KIOSK_SESSION_SECRET?.trim();
+	if (productionSecret && productionSecret.length >= 32) return productionSecret;
 	if (!simulationEnabled(env, url.hostname)) return null;
 	const local = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
-	const key = env?.KIOSK_SESSION_SECRET || (local && env?.POS_API_TOKEN);
+	const key = local && env?.POS_API_TOKEN?.trim();
 	return key && key.length >= 32 ? key : null;
 }
 
@@ -28,12 +29,12 @@ export async function issueKioskSession(
 	return { id, expiresAt, token };
 }
 
-// Only an open menu receives this proof. Neither the QR URL nor a bookmark contains it.
+// Hanya menu yang sedang terbuka yang menerima bukti ini. URL QR maupun bookmark tidak memuatnya.
 export function kioskMenuProof(secret: string, token: string) {
 	return hmac(secret, 'kiosk:menu:v1:' + token);
 }
 
-// The URL contains only an identifier. The signature never leaves the HttpOnly cookie.
+// URL hanya memuat identifier. Signature tidak pernah keluar dari cookie HttpOnly.
 export async function readKioskSession(
 	secret: string,
 	token: string | undefined,

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { ticketNotch } from './ticket-notch';
 
 	interface Props {
 		variant: 'cart' | 'checkout' | 'status';
@@ -9,11 +10,18 @@
 	}
 
 	let { variant, label, children, footer }: Props = $props();
+
+	function lineY(ticket: HTMLElement) {
+		const foot = ticket.querySelector<HTMLElement>('.ticket-footer')!;
+		const total = variant === 'checkout' && foot.querySelector<HTMLElement>('.total');
+		return foot.offsetTop + (total ? total.offsetTop + total.offsetHeight - 0.5 : 0.5);
+	}
 </script>
 
 <svelte:element
 	this={variant === 'status' ? 'section' : 'div'}
-	class="order-ticket ticket-{variant} {variant === 'status' ? 'ticket' : 'receipt'}"
+	class="order-ticket notched ticket-{variant} {variant === 'status' ? 'ticket' : 'receipt'}"
+	{@attach ticketNotch(lineY)}
 	aria-label={variant === 'status' ? label : undefined}
 	data-order-summary={variant === 'status' ? undefined : ''}
 >
@@ -30,7 +38,6 @@
 <style>
 	.order-ticket {
 		--ticket-inset: var(--inset, clamp(1.25rem, 2vw, 1.6rem));
-		--cutout: 0.65rem;
 		--divider: 1px dashed rgb(255 251 244 / 42%);
 		position: relative;
 		overflow: hidden;
@@ -84,47 +91,6 @@
 		padding-bottom: 1rem;
 		margin-bottom: 1rem;
 		border-bottom: var(--divider);
-	}
-	.ticket-cart .ticket-footer::before,
-	.ticket-cart .ticket-footer::after,
-	.ticket-checkout :global(.total)::before,
-	.ticket-checkout :global(.total)::after,
-	.ticket-status .ticket-footer::before,
-	.ticket-status .ticket-footer::after {
-		position: absolute;
-		z-index: 1;
-		content: '';
-		pointer-events: none;
-		width: calc(2 * var(--cutout));
-		height: calc(2 * var(--cutout));
-		background: var(--color-cream);
-		border-radius: 50%;
-	}
-	.ticket-cart .ticket-footer::before,
-	.ticket-checkout :global(.total)::before {
-		left: calc(-1 * var(--cutout) - var(--ticket-inset));
-	}
-	.ticket-cart .ticket-footer::after,
-	.ticket-checkout :global(.total)::after {
-		right: calc(-1 * var(--cutout) - var(--ticket-inset));
-	}
-	.ticket-cart .ticket-footer::before,
-	.ticket-cart .ticket-footer::after {
-		top: calc(-1 * var(--cutout) - 0.5px);
-	}
-	.ticket-checkout :global(.total)::before,
-	.ticket-checkout :global(.total)::after {
-		bottom: calc(-1 * var(--cutout) - 0.5px);
-	}
-	.ticket-status .ticket-footer::before,
-	.ticket-status .ticket-footer::after {
-		top: calc(1px - var(--cutout));
-	}
-	.ticket-status .ticket-footer::before {
-		left: calc(-1 * var(--cutout));
-	}
-	.ticket-status .ticket-footer::after {
-		right: calc(-1 * var(--cutout));
 	}
 	.ticket-cart :global(.receipt-total),
 	.ticket-checkout :global(.total strong) {
@@ -213,6 +179,7 @@
 	}
 	@media (max-width: 767px) {
 		:global(.has-checkout-dock) .ticket-cart {
+			mask: none;
 			position: fixed;
 			inset: auto 0 0;
 			z-index: 25;
@@ -246,10 +213,6 @@
 			padding: 0;
 			border: 0;
 		}
-		:global(.has-checkout-dock) .ticket-cart .ticket-footer::before,
-		:global(.has-checkout-dock) .ticket-cart .ticket-footer::after {
-			display: none;
-		}
 	}
 	@media (max-width: 820px) {
 		.ticket-checkout {
@@ -260,10 +223,11 @@
 			box-shadow: none;
 			overflow: visible;
 			border-radius: 0;
+			mask: none;
 		}
-		.ticket-status .ticket-footer::before,
-		.ticket-status .ticket-footer::after {
-			display: none;
+		/* Dok bayar yang menempel di bawah layar tidak boleh ikut terpotong mask. */
+		:global(.has-payment-dock) .ticket-checkout {
+			mask: none;
 		}
 		:global(.has-payment-dock) .ticket-checkout .ticket-footer {
 			position: fixed;
@@ -279,10 +243,6 @@
 			margin: 0;
 			padding: 0;
 			border: 0;
-		}
-		:global(.has-payment-dock) .ticket-checkout :global(.total)::before,
-		:global(.has-payment-dock) .ticket-checkout :global(.total)::after {
-			display: none;
 		}
 		:global(.has-payment-dock) .ticket-checkout :global(.total strong) {
 			font-size: 1.45rem;

@@ -1,7 +1,6 @@
 <script lang="ts">
 	import type { Order, Outlet } from '$lib/core/contracts';
-	import { rupiah } from '$lib/core/whatsapp-order';
-	import { track } from '$lib/analytics/events';
+	import { rupiah } from '$lib/core/format';
 	import OrderCopyButton from './OrderCopyButton.svelte';
 
 	interface Props {
@@ -55,14 +54,11 @@
 {:else if !cashierWait && qrImage && !qrFailed}
 	<img class="qr" src={qrImage} alt={'QRIS pembayaran ' + order.id} onerror={onQrError} />
 	{#if order.state === 'AWAITING_CASHIER' && outlet}
-		<a
-			class="primary tap-scale"
-			href={qrImage}
-			download="QRIS-Zatiaras-{outlet.id}.png"
-			onclick={() => track('payment_created', { outlet: outlet?.id ?? '' })}
-		>
-			Simpan gambar QRIS
-		</a>
+		<p class="instruction">
+			Masukkan tepat {rupiah(payTotal)}, termasuk kode unik {rupiah(order.uniqueCode ?? 0)}. Kasir {outlet.name}
+			akan mencocokkan pembayaran.
+		</p>
+		<a class="primary tap-scale" href={qrImage} download> Simpan gambar QRIS </a>
 		<details class="instructions">
 			<summary>
 				Cara bayar dari galeri
@@ -94,7 +90,7 @@
 {:else if !cashierWait && order.state === 'PENDING_PAYMENT'}
 	<p class="instruction">Menunggu QRIS dari penyedia pembayaran.</p>
 {:else if !cashierWait}
-	<p class="instruction">Tunjukkan kode pesanan dan bayar sesuai nominal di kasir.</p>
+	<p class="instruction">QRIS outlet belum tersedia. Periksa status sebelum membayar.</p>
 {/if}
 {#if deadline}
 	<div class="deadline">

@@ -1,6 +1,6 @@
 import type { LayoutServerLoad } from './$types';
 import { simulationEnabled, gatewayConfig } from '$lib/server/qris';
-import type { ServerEnv } from '$lib/server/staff-session';
+import type { ServerEnv } from '$lib/server/secrets';
 
 // Teruskan geolokasi kasar Cloudflare (kota/region) ke layout untuk SARAN saja.
 // Tidak pernah mengunci outlet. Lokal (dev): platform undefined -> null.

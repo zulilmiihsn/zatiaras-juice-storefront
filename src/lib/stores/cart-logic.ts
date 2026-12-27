@@ -166,8 +166,8 @@ export function revalidateForOutlet(
 	live?: LiveOutletResolver
 ): RevalidationResult {
 	const dataVerified = MENU_VERIFIED && (live ? live.verified : AVAILABILITY_VERIFIED);
-	// Without approved outlet data, never alter or drop customer items based on demo
-	// price/availability values. Keep intent and require operator verification later.
+	// Tanpa data outlet yang disetujui, jangan pernah mengubah atau membuang item pelanggan berdasarkan nilai
+	// harga/ketersediaan demo. Simpan niat pelanggan dan wajibkan verifikasi operator nanti.
 	if (!dataVerified) {
 		const kept: RevalidatedLine[] = [];
 		const removed: RevalidatedLine[] = [];
@@ -205,7 +205,7 @@ export function revalidateForOutlet(
 			continue;
 		}
 		const drinkPrice = l.size === 'JUMBO' ? match.jumboPrice : match.basePrice;
-		// Extras are scoped to a branch. The same ID elsewhere may mean a different topping.
+		// Extra berlaku per cabang. ID yang sama di tempat lain bisa berarti topping berbeda.
 		const offers =
 			l.addOns?.length && match.posProductId && l.outletId === targetOutlet
 				? live?.productById?.(match.posProductId)?.addOns
@@ -263,4 +263,11 @@ function resolveLine(line: Line, target: OutletId, live?: LiveOutletResolver) {
 		posProductId,
 		availability: live ? live.availabilityFor(item) : availabilityFor(item, target)
 	};
+}
+
+export const CART_TTL_MS = 2 * 60 * 60 * 1000;
+
+/** Keranjang kedaluwarsa 2 jam setelah perubahan terakhir. Tanpa catatan waktu dianggap lama. */
+export function cartExpired(savedAt: string | null, now: number): boolean {
+	return !(now - Number(savedAt) < CART_TTL_MS);
 }

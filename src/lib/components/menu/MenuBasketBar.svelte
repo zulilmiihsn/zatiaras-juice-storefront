@@ -3,7 +3,7 @@
 	import type { Line } from '$lib/stores/cart-logic';
 	import { MENU_VERIFIED } from '$lib/data/menu';
 	import { getOutlet } from '$lib/core/outlets';
-	import { rupiah } from '$lib/core/whatsapp-order';
+	import { rupiah } from '$lib/core/format';
 	import { cart } from '$lib/stores/cart.svelte';
 	import { liveMenu } from '$lib/stores/live-menu.svelte';
 	import ProductThumb from '$lib/components/ProductThumb.svelte';
@@ -29,7 +29,7 @@
 		href="/cart"
 		class="basket-link tap-scale"
 		class:confirming={notice?.added}
-		aria-label={`Lihat keranjang, ${cart.count} cup, ${outletName}${total ? ', ' + total : ''}`}
+		aria-label={`Lihat keranjang, ${cart.count} item, ${outletName}${total ? ', ' + total : ''}`}
 	>
 		<div class="basket-art" aria-hidden="true">
 			{#each [backDrink, frontDrink] as drink, index (index)}
@@ -61,7 +61,7 @@
 				<span class="basket-title"
 					><span class="max-[410px]:hidden">Lihat&nbsp;</span>keranjang</span
 				>
-				<span class="basket-meta truncate">{cart.count} cup · {outletName}</span>
+				<span class="basket-meta truncate">{cart.count} item · {outletName}</span>
 			{/if}
 		</div>
 		{#if total}
@@ -201,7 +201,7 @@
 			font-size: 0.75rem;
 		}
 	}
-	@media (max-width: 360px) {
+	@media (max-width: 365px) {
 		.basket-link {
 			padding-inline: 3.7rem 0.65rem;
 			gap: 0.375rem;

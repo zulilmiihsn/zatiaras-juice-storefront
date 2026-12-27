@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { receiptOptions } from '$lib/core/options';
-	import { rupiah } from '$lib/core/whatsapp-order';
+	import { rupiah } from '$lib/core/format';
 	import { lineKey, type Line } from '$lib/stores/cart-logic';
 	import QuantityStepper from '$lib/components/QuantityStepper.svelte';
 	import LineExtras from '$lib/components/LineExtras.svelte';
@@ -48,11 +48,11 @@
 		<OrderSummaryTicket variant="checkout">
 			<div class="heading">
 				<h2 id="ticket-title" class="font-editorial">Pesananmu</h2>
-				<strong aria-live="polite">{cups} cup</strong>
+				<strong aria-live="polite">{cups} item</strong>
 			</div>
 			{#if lines.length}
-				<!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard users can scroll long orders.) -->
-				<ul tabindex="0" aria-label="Minuman pilihan">
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex (Pengguna keyboard bisa men-scroll pesanan panjang.) -->
+				<ul tabindex="0" aria-label="Menu pilihan">
 					{#each lines as line (lineKey(line))}
 						<li>
 							<strong>{line.name}</strong>
@@ -67,14 +67,14 @@
 										label={line.name}
 										onchange={(qty) => onqtychange(lineKey(line), qty)}
 									/>
-								{:else}<span>{line.qty} cup</span>{/if}
+								{:else}<span>{line.qty} item</span>{/if}
 								<b>{rupiah(line.price * line.qty)}</b>
 							</div>
 						</li>
 					{/each}
 				</ul>
 			{:else}
-				<p class="empty">Pilih minuman untuk memulai.</p>
+				<p class="empty">Pilih menu untuk memulai.</p>
 			{/if}
 			<div class="identity">
 				<label for="kiosk-name">Nama panggilan</label>

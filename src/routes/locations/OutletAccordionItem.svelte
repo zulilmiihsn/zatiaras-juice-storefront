@@ -2,8 +2,7 @@
 	import ArrowIcon from '$lib/components/ArrowIcon.svelte';
 	import type { Outlet } from '$lib/core/contracts';
 	import { canAcceptWebOrders, formatOutletHours, outletPath } from '$lib/core/outlets';
-	import { outletMapPoint } from '$lib/location/map';
-	import { track } from '$lib/analytics/events';
+	import { directionsUrl, outletMapPoint } from '$lib/location/map';
 
 	let {
 		outlet,
@@ -75,11 +74,7 @@
 			{/if}
 			<div class="actions">
 				{#if online}
-					<a
-						class="order tap-scale"
-						href={'/menu?outlet=' + outlet.id}
-						onclick={() => track('outlet_selected', { outlet: outlet.id, source: 'locations' })}
-					>
+					<a class="order tap-scale" href={'/menu?outlet=' + outlet.id}>
 						Pesan di sini <ArrowIcon class="size-4" />
 					</a>
 				{/if}
@@ -88,7 +83,7 @@
 						<a
 							class="route tap-scale"
 							class:primary={!online}
-							href={`https://www.google.com/maps/dir/?api=1&destination=${point[1]},${point[0]}`}
+							href={directionsUrl(point)}
 							target="_blank"
 							rel="noopener noreferrer"
 						>

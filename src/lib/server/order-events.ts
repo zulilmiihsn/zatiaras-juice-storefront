@@ -4,9 +4,9 @@ import {
 	type ReadyOrderHint
 } from './native-intake-proof';
 import { posMenuConfig } from './pos-menu';
-import type { ServerEnv } from './staff-session';
+import type { ServerEnv } from './secrets';
 
-// D1 commits settle first. Delivery failures are recovered by the normal queue and status reads.
+// Commit D1 diselesaikan dulu. Kegagalan pengiriman dipulihkan lewat antrean biasa dan pembacaan status.
 function afterCommit(platform: App.Platform | undefined, operation: () => Promise<void>) {
 	if (!platform?.ctx?.waitUntil) return;
 	platform.ctx.waitUntil(
@@ -71,8 +71,8 @@ export function notifyPayment(
 	const env = platform?.env as unknown as ServerEnv | undefined;
 	const pos = posMenuConfig(env);
 	if (!pos) return;
-	// Legacy invalidation with a known outlet stays zero-read. In staging, the signed hint
-	// uses the persisted PAID transition rather than an HTTP request or a payment retry time.
+	// Invalidasi lama dengan outlet yang diketahui tetap tanpa read. Di staging, hint bertanda tangan
+	// memakai transisi PAID yang tersimpan, bukan waktu request HTTP atau waktu retry pembayaran.
 	if (
 		knownOutlet &&
 		!stageWebIntakeEnabled(

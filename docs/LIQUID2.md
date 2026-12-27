@@ -230,10 +230,10 @@ photographic realism; owner visual review and a physical-phone check remain sepa
 ## Validation
 
 ```sh
-rtk pnpm test --maxWorkers=2
-rtk pnpm check
-rtk pnpm lint
-rtk pnpm build
+rtk bun run test --maxWorkers=2
+rtk bun run check
+rtk bun run lint
+rtk bun run build
 ```
 
 Browser checks and captures use the existing scripts:

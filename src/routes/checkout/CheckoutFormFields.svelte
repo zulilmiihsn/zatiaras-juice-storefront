@@ -94,7 +94,7 @@
 					input.showPicker();
 					event.preventDefault();
 				} catch {
-					// Browsers without a time picker still allow editing the field.
+					// Browser tanpa time picker tetap bisa mengedit field ini.
 				}
 			}}
 			oninput={(event) => onPickupInput(event.currentTarget.value)}

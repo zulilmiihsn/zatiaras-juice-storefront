@@ -2,7 +2,6 @@
 	import { onMount } from 'svelte';
 	import JuiceStillLife from '$lib/components/JuiceStillLife.svelte';
 	import { FEEDBACK_CATS, saveFeedback } from '$lib/support';
-	import { track } from '$lib/analytics/events';
 	import { canonical, breadcrumbJsonLd, jsonLdTag } from '$lib/seo';
 	import type { SupportCategory } from '$lib/core/contracts';
 	import FeedbackConfirmation from './FeedbackConfirmation.svelte';
@@ -33,7 +32,6 @@
 				note: note.trim(),
 				at: new Date().toISOString()
 			});
-			track('feedback_submitted', { category });
 		} catch {
 			error = 'Catatan gagal disimpan. Coba lagi atau hubungi outlet.';
 			return;

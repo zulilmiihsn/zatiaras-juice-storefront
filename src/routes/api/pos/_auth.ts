@@ -1,5 +1,5 @@
 // Otorisasi server-ke-server dari ZatiarasPOS. Token bersama, dibandingkan waktu-konstan.
-import { safeEqual, type ServerEnv } from '$lib/server/staff-session';
+import { safeEqual, type ServerEnv } from '$lib/server/secrets';
 
 export function posAuthorized(request: Request, env: ServerEnv | undefined): boolean {
 	// Trim sama seperti pos-menu.ts: secret yang di-pipe dari shell bisa membawa CR/LF.

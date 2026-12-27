@@ -3,7 +3,6 @@
 	import { afterNavigate, onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMount, tick, untrack } from 'svelte';
-	import { track } from '$lib/analytics/events';
 	import { cart } from '$lib/stores/cart.svelte';
 	import { MENU_VERIFIED } from '$lib/data/menu';
 	import { liveMenu } from '$lib/stores/live-menu.svelte';
@@ -103,6 +102,11 @@
 	}
 
 	onMount(() => {
+		try {
+			localStorage.removeItem('z-analytics'); // sisa pencatatan lama yang sudah dihapus
+		} catch {
+			// Penyimpanan diblokir browser: tidak ada yang perlu dibersihkan.
+		}
 		cacheHeroTarget();
 		bottomCtaBlocked = isBottomCtaBlocked(flags.isHome, cachedHeroH);
 		let raf = 0;
@@ -137,7 +141,6 @@
 
 	afterNavigate(() => {
 		flight = undefined;
-		track('page_view', { path: page.url.pathname });
 		menuOpen = false;
 		collapse = 0;
 		tick().then(() => {

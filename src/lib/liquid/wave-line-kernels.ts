@@ -1,7 +1,7 @@
-// Constants, damping profiles, and texel packing for the 1D damped wave line.
+// Konstanta, profil redaman, dan packing texel untuk garis gelombang teredam 1D.
 export const LINE_CELLS = 192;
 export const MAX_DROPLETS = 384;
-/** Floats per droplet: x, y, z, radius, vx, vy, vz. */
+/** Jumlah float per droplet: x, y, z, radius, vx, vy, vz. */
 export const DROPLET_STRIDE = 7;
 export const MAX_LANDINGS = 32;
 export const STEP = 1 / 120;
@@ -9,8 +9,8 @@ export const GRAVITY = 6.5;
 export const LIMIT = 1.6;
 export const BREAK = 1.05;
 
-// Swells start just inside each end; the ends themselves absorb outgoing waves,
-// so liquid neither piles up nor reflects at the screen edges.
+// Swell mulai sedikit di dalam tiap ujung; ujungnya sendiri menyerap gelombang keluar,
+// sehingga cairan tidak menumpuk atau memantul di tepi layar.
 export const SOURCE = Float32Array.from({ length: LINE_CELLS }, (_, i) =>
 	Math.exp(-(((i - 16) / 6) ** 2))
 );
@@ -18,22 +18,22 @@ export const SPONGE = Float32Array.from({ length: LINE_CELLS }, (_, i) => {
 	const edge = Math.min(i, LINE_CELLS - 1 - i);
 	return Math.exp(-(0.75 + Math.max(0, 10 - edge) * 1.6) * STEP);
 });
-// Edge-only height relaxation; the interior keeps its momentum untouched.
+// Relaksasi tinggi hanya di tepi; momentum bagian dalam tidak disentuh.
 export const SETTLE = Float32Array.from({ length: LINE_CELLS }, (_, i) =>
 	Math.exp(-Math.max(0, 10 - Math.min(i, LINE_CELLS - 1 - i)) * 1.6 * STEP)
 );
 
-/** Resting height of the top edge in world units, before any swell. */
+/** Tinggi diam tepi atas dalam unit world, sebelum ada swell. */
 export const CREST_BASE = -1.02;
 
-/** Stokes-like shaping: crests sharpen and rise, troughs flatten. Shared with the shader. */
+/** Pembentukan ala Stokes: puncak menajam dan naik, lembah mendatar. Dipakai bersama shader. */
 export const shapeCrest = (eta: number) =>
 	eta + 0.8 * Math.max(eta, 0) ** 2 + 0.3 * Math.min(eta, 0) ** 2;
 
 /**
- * Interleave the edge with a broad blur of it. The crest detail belongs to the
- * surface only; the body below follows the blurred line, so small crest bumps
- * do not run down the whole face as vertical ridges.
+ * Selang-seling tepi dengan blur lebarnya. Detail puncak hanya milik
+ * permukaan; badan di bawahnya mengikuti garis yang di-blur, jadi benjolan puncak kecil
+ * tidak menjalar ke seluruh muka sebagai guratan vertikal.
  */
 export function packWaveTexels(
 	height: Float32Array,
@@ -53,8 +53,8 @@ export function packWaveTexels(
 			dst[i] = sum / (2 * r + 1);
 		}
 	}
-	// Keep the body under the edge in troughs, else the face folds over the lip,
-	// then soften the kinks that the clamp leaves.
+	// Jaga badan tetap di bawah tepi pada lembah, kalau tidak muka terlipat melewati bibir,
+	// lalu haluskan patahan yang ditinggalkan clamp.
 	for (let i = 0; i < n; i++) blurNext[i] = Math.min(blur[i], height[i]);
 	for (let i = 0; i < n; i++) {
 		let sum = 0;

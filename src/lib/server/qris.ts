@@ -1,4 +1,4 @@
-import { safeEqual, type ServerEnv } from './staff-session';
+import { safeEqual, type ServerEnv } from './secrets';
 import { AWAITING_TTL_MS } from './orders-db';
 import { qrisSimEnabled } from '$lib/core/checkout-gate';
 
@@ -57,7 +57,7 @@ function getPayment(db: D1Database, id: string) {
 		.first<Payment>();
 }
 
-// A short pickup code can be reused after retention. Include the original creation time.
+// Kode ambil pendek bisa dipakai ulang setelah masa simpan. Sertakan waktu pembuatan asli.
 function reference(payment: Payment): string {
 	return payment.id + '-' + payment.created_at;
 }
@@ -131,7 +131,7 @@ export async function startQris(db: D1Database, config: Gateway, id: string) {
 			unit: 'minute'
 		}
 	});
-	// A previous request may have succeeded remotely before its response was lost.
+	// Request sebelumnya bisa saja sudah berhasil di sisi remote sebelum respons-nya hilang.
 	if (result.status_code === '406') result = await midtrans(config, ref + '/status');
 	if (!matches(order, config, result)) throw new Error('Unmatched QRIS charge');
 	if (

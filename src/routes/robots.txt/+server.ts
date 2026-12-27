@@ -1,6 +1,20 @@
 import { SITE_URL } from '$lib/seo';
 
 export function GET(): Response {
-	const body = `User-agent: *\nAllow: /\nDisallow: /cart\nDisallow: /checkout\nDisallow: /order/\nDisallow: /track\nDisallow: /group/\nDisallow: /outlet\nDisallow: /analytics\nDisallow: /qa\nDisallow: /api/\nSitemap: ${SITE_URL}/sitemap.xml\n`;
+	// Secara default, izinkan crawling halaman publik.
+	const body = [
+		'User-agent: *',
+		'Allow: /',
+		'Allow: /api/menu/image?',
+		'Disallow: /cart',
+		'Disallow: /checkout',
+		'Disallow: /order/',
+		'Disallow: /track',
+		'Disallow: /group/',
+		'Disallow: /qa',
+		'Disallow: /api/',
+		`Sitemap: ${SITE_URL}/sitemap.xml`,
+		''
+	].join('\n');
 	return new Response(body, { headers: { 'content-type': 'text/plain' } });
 }

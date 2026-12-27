@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ServerEnv } from '$lib/server/staff-session';
+import type { ServerEnv } from '$lib/server/secrets';
 import { posAuthorized } from './_auth';
 import { POST as menuChanged } from './menu/+server';
 

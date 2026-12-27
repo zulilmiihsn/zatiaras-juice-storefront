@@ -1,7 +1,6 @@
 import type { GroupOrderState, Outlet } from '$lib/core/contracts';
 import { getMenuItem } from '$lib/data/menu';
 import { totalCups, type GroupRequest } from '$lib/group/logic';
-import { outletMapPoint } from '$lib/location/map';
 
 export const GROUP_STATUS_LABEL: Record<GroupOrderState, string> = {
 	REQUESTED: 'Draf tersimpan',
@@ -14,14 +13,6 @@ export const GROUP_STATUS_LABEL: Record<GroupOrderState, string> = {
 	READY: 'Siap diambil',
 	COMPLETED: 'Selesai'
 };
-
-export function getGroupRouteUrl(targetOutlet: Outlet | undefined): string | undefined {
-	if (!targetOutlet) return undefined;
-	const point = outletMapPoint(targetOutlet);
-	return point
-		? `https://www.google.com/maps/dir/?api=1&destination=${point[1]},${point[0]}`
-		: targetOutlet.mapsUrl;
-}
 
 export function buildGroupSummaryText(
 	g: GroupRequest | undefined,
@@ -43,7 +34,7 @@ export function buildGroupSummaryText(
 		'',
 		...items,
 		'',
-		`Total: ${totalCups(g.lines)} cup`,
+		`Total: ${totalCups(g.lines)} item`,
 		'Mohon konfirmasi stok, harga, dan jadwal ambilnya.'
 	].join('\n');
 }

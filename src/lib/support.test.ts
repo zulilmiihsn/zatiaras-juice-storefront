@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STATUS_LABEL, buildWaMessage, isSupportConfigured, statusLabel, waLink } from './support';
+import { STATUS_LABEL, buildWaMessage, statusLabel, waLink } from './support';
 import { ORDER_STATES } from './core/contracts';
 
 describe('support', () => {
@@ -14,21 +14,18 @@ describe('support', () => {
 			'Habis'
 		);
 		expect(msg).toContain('o-1');
-		expect(msg).toContain('juanda');
-		expect(msg).toContain('50000');
+		expect(msg).toContain('Juanda');
+		expect(msg).toContain('Rp50.000');
+		expect(msg).toContain('Ada kendala');
 		expect(msg.toLowerCase()).not.toContain('secret');
 		expect(msg.toLowerCase()).not.toContain('signature');
 	});
 
-	it('fail-closed: placeholder -> null, bukan link nyasar', () => {
-		const url = waLink(
-			{ id: 'o-1', outletId: 'juanda', state: 'FULFILLMENT_FAILED', total: 50000 } as never,
-			'Habis'
-		);
-		if (isSupportConfigured()) {
-			expect(url).toContain('https://wa.me/');
-		} else {
-			expect(url).toBeNull();
-		}
+	it('memakai nomor outlet pesanan, null bila outlet tidak dikenal', () => {
+		const link = (outletId: string) =>
+			waLink({ id: 'o-1', outletId, state: 'READY', total: 50000 } as never, 'butuh bantuan');
+		expect(link('juanda')).toContain('https://wa.me/6281350076071?text=');
+		expect(link('kutilang')).toContain('https://wa.me/6281350354856?text=');
+		expect(link('tidak-ada')).toBeNull();
 	});
 });

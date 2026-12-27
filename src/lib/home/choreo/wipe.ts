@@ -87,7 +87,7 @@ export function setupWipe(root: HTMLElement, sh: PageShim): void {
 		if (!el || !pv || !el.parentNode) return null;
 		const sn = document.createElement('i');
 		sn.setAttribute('aria-hidden', 'true');
-		sn.style.cssText = 'display:block;height:0;width:0;position:relative;pointer-events:none';
+		sn.className = 'z-wipe-lead';
 		el.parentNode.insertBefore(sn, el);
 		const dim = document.createElement('div');
 		dim.className = 'stk-dim';
@@ -127,9 +127,11 @@ export function setupWipe(root: HTMLElement, sh: PageShim): void {
 		});
 		W.forEach((o) => {
 			o.top = Math.min(0, vh - o.pv.offsetHeight);
-			o.snAbsTop = o.sn.getBoundingClientRect().top + sy;
-			o.crestH = Math.min(210, Math.max(120, vh * 0.24));
-			sentinels[o.pv.id] = o.snAbsTop;
+			// Penempatan cup memakai ujung section yang keluar. Wave mulai setelah ruang baca.
+			const lead = o.sn.getBoundingClientRect();
+			sentinels[o.pv.id] = lead.top + sy;
+			o.snAbsTop = lead.bottom + sy;
+			o.crestH = o.crest.getBoundingClientRect().height;
 			if (o.snAbsTop > maxSnAbsTop) maxSnAbsTop = o.snAbsTop;
 		});
 		W.forEach((o) => {

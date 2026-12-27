@@ -1,4 +1,4 @@
-// GLSL ES 3.00 shaders for the rasterized liquid sheet and splash impostors.
+// Shader GLSL ES 3.00 untuk lembaran cairan ter-rasterisasi dan impostor splash.
 import { FIELD_BOTTOM, FIELD_TOP } from './surface-waves';
 import { CREST_BASE, LINE_CELLS } from './wave-line';
 

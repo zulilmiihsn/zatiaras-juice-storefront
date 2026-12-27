@@ -220,7 +220,7 @@
 	font-weight: 700 !important;
 	box-shadow: 0 0 0 1px rgba(36, 26, 32, 0.08);
 }
-/* Scale the whole mockup to fit without changing its screen layout. */
+/* Skalakan seluruh mockup agar muat tanpa mengubah layout layarnya. */
 @media (min-width: 721px) and (max-width: 1024px) {
 	.zh .phone {
 		--phone-scale: 1;

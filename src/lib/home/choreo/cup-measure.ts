@@ -65,7 +65,7 @@ export function measureStaticSlots(
 	});
 	return {
 		heroH,
-		// #atas is position:sticky so derive unstuck top from root.
+		// #atas itu position:sticky, jadi top saat tidak sticky diturunkan dari root.
 		heroAbsTop: root.getBoundingClientRect().top + sy,
 		menuH,
 		menuAbsTop,

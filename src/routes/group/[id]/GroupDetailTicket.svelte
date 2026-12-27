@@ -4,6 +4,7 @@
 	import ArrowIcon from '$lib/components/ArrowIcon.svelte';
 	import ProductThumb from '$lib/components/ProductThumb.svelte';
 	import './group-detail-ticket.css';
+	import { ticketNotch } from '$lib/components/ticket-notch';
 
 	interface Props {
 		group: GroupRequest;
@@ -17,10 +18,14 @@
 	let { group, draft, copyState, summaryText, oncopy, ondelete }: Props = $props();
 </script>
 
-<section class="ticket" aria-labelledby="items-title">
+<section
+	class="ticket notched"
+	aria-labelledby="items-title"
+	{@attach ticketNotch((ticket) => ticket.querySelector<HTMLElement>('.actions')!.offsetTop)}
+>
 	<header>
 		<h2 id="items-title" class="font-editorial">Pesananmu</h2>
-		<strong>{totalCups(group.lines)} cup</strong>
+		<strong>{totalCups(group.lines)} item</strong>
 	</header>
 	<ul>
 		{#each group.lines as line, index (index)}
@@ -31,7 +36,7 @@
 					class="size-14 shrink-0 rounded-2xl"
 				/>
 				<span>{getMenuItem(line.menuItemId)?.name ?? line.name ?? line.menuItemId}</span>
-				<b>{line.qty} cup</b>
+				<b>{line.qty} item</b>
 			</li>
 		{/each}
 	</ul>

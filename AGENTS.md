@@ -1,6 +1,6 @@
 # AGENTS.md — Zatiaras Web V1 (multi-city)
 
-**Cut-off:** 2026-09-28 · **Scope:** Samarinda · Berau · Balikpapan (5 outlet aktif)
+**Cut-off:** 2026-09-28 · **Scope:** Samarinda · Berau · Balikpapan (4 outlet)
 **Supersedes:** Samarinda-only pilot assumptions (DEC-002 SUPERSEDED — see `docs/adr/ADR_MULTI_CITY_MULTI_OUTLET_V1_2026-09-25.md`).
 
 ## Mission
@@ -40,7 +40,7 @@ and pickup-ordering platform. Homepage is brand-level; transactions are outlet-l
 2. Inspect existing UI/routes before editing; preserve approved sections and assets.
 3. Implement the smallest coherent vertical slice and keep mobile/responsive states aligned.
 4. Add/update meaningful tests and screenshot/viewport checks for visual changes.
-5. Run `pnpm test`, `pnpm check`, `pnpm lint`, and `pnpm build`.
+5. Run `bun run test`, `bun run check`, `bun run lint`, and `bun run build`.
 6. Summarize changed behavior and remaining verified data gaps.
 
 ## POS staging integration

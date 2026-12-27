@@ -3,7 +3,7 @@
 	inherits: true;
 	initial-value: #9ac43c;
 }
-/* the room takes a little colour from the fruit you picked */
+/* ruangan mengambil sedikit warna dari buah yang dipilih */
 .zh .amb-wrap {
 	position: absolute;
 	inset: 0;
@@ -97,7 +97,7 @@
 	filter: none;
 	height: clamp(70px, 12vw, 170px);
 }
-/* soft out-of-focus drops, near and far */
+/* tetesan lembut di luar fokus, dekat dan jauh */
 .zh .btn {
 	box-shadow: 0 6px 16px -10px rgba(36, 26, 32, 0.4);
 }
@@ -117,41 +117,6 @@
 }
 .zh .track img {
 	transform-origin: 50% 50%;
-}
-.zh .band {
-	background: radial-gradient(
-		60% 120% at calc(20% + var(--bx, 0.5) * 60%) 50%,
-		#ff4fa4 0%,
-		#ff1081 48%,
-		#cf0366 100%
-	);
-	perspective: 1100px;
-}
-.zh .band .edge.top {
-	filter: drop-shadow(0 14px 18px rgba(120, 0, 50, 0.3));
-}
-.zh .band .edge.bot {
-	filter: drop-shadow(0 -14px 18px rgba(120, 0, 50, 0.3));
-}
-.zh .belt {
-	transform-style: preserve-3d;
-	text-shadow:
-		0 0.02em 0 rgba(184, 0, 87, 0.6),
-		0 0.08em 0.16em rgba(110, 0, 50, 0.3);
-}
-.zh .belt.far {
-	position: absolute;
-	left: 0;
-	top: 50%;
-	margin-top: -0.62em;
-	color: #c2005c;
-	opacity: 0.55;
-	font-size: clamp(90px, 16vw, 280px);
-	text-shadow: none;
-	filter: blur(2px);
-}
-.zh .belt.far i {
-	background: #a8004f;
 }
 .zh .tilt {
 	transform: rotateX(calc(var(--ty, 0) * 1deg)) rotateY(-9deg) rotateZ(-2.5deg);
@@ -206,12 +171,6 @@
 		),
 		radial-gradient(70% 60% at 100% 100%, rgba(150, 0, 70, 0.55) 0%, rgba(150, 0, 70, 0) 100%),
 		#ff1081;
-}
-.zh .foot .big {
-	filter: drop-shadow(0 18px 24px rgba(110, 0, 50, 0.35));
-}
-.zh .postcard {
-	filter: drop-shadow(0 40px 40px rgba(90, 0, 40, 0.35));
 }
 .zh .stamp {
 	box-shadow: 0 12px 18px -8px rgba(36, 26, 32, 0.5);

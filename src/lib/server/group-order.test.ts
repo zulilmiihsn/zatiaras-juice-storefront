@@ -4,6 +4,7 @@ import { POST as postOrder } from '../../routes/api/orders/+server';
 import { POST as postPosState } from '../../routes/api/pos/orders/[id]/state/+server';
 import { d1 } from './d1-fixture';
 import { getPublicOrder, listAwaiting } from './orders-db';
+import * as qrisAssets from '$lib/core/static-qris';
 import { clearMenuCache } from './pos-menu';
 
 beforeEach(() => {
@@ -159,6 +160,104 @@ describe('group-order (SQL sungguhan)', () => {
 				reviewExpired: true
 			});
 		} finally {
+			vi.unstubAllGlobals();
+			clearMenuCache();
+		}
+	});
+
+	it('QRIS statis produksi berlaku per outlet untuk pickup dan saat grup disetujui', async () => {
+		const db = d1();
+		const origin = 'https://zatiarasjuice.id';
+		const token = 'fixture-token-for-local-integration';
+		const platform = {
+			env: { DB: db, POS_API_TOKEN: token, POS_MENU_URL: 'https://pos.test', STAGING_QRIS_SIM: '1' }
+		};
+		const image = vi
+			.spyOn(qrisAssets, 'staticQrisImage')
+			.mockImplementation((outlet) => (outlet?.id === 'juanda' ? '/qris/juanda.png' : undefined));
+		const submit = (outletId: string, group = false) =>
+			postOrder({
+				platform,
+				request: new Request(origin + '/api/orders', {
+					method: 'POST',
+					headers: { 'idempotency-key': crypto.randomUUID() },
+					body: JSON.stringify({
+						outletId,
+						name: 'Pesanan uji',
+						...(group
+							? { group: { whatsapp: '081234567890', pickupAt: Date.now() + 3600000 } }
+							: { pickupChoiceId: 'now' }),
+						items: [{ posProductId: 'juice', qty: group ? 20 : 1, expectedUnitPrice: 10000 }]
+					})
+				})
+			} as unknown as Parameters<typeof postOrder>[0]);
+		const approve = (id: string) =>
+			postPosState({
+				platform,
+				params: { id },
+				request: new Request(origin + '/api/pos/orders/' + id + '/state', {
+					method: 'POST',
+					headers: { authorization: 'Bearer ' + token },
+					body: JSON.stringify({ outletId: 'juanda', to: 'APPROVED' })
+				})
+			} as unknown as Parameters<typeof postPosState>[0]);
+		let webOrderIntake = false;
+		vi.stubGlobal('fetch', async () =>
+			Response.json({
+				ok: true,
+				outletId: 'juanda',
+				webOrderIntake,
+				items: [{ id: 'juice', name: 'Jus Uji', price: 10000, available: true }]
+			})
+		);
+		try {
+			for (const group of [false, true]) {
+				const denied = await submit('kutilang', group);
+				expect(denied.status).toBe(503);
+				expect(await denied.json()).toEqual({ error: 'payment_unavailable' });
+			}
+			expect(await (await submit('juanda')).json()).toEqual({ error: 'ordering_closed' });
+			webOrderIntake = true;
+			const pickup = (await (await submit('juanda')).json()) as {
+				uniqueCode: number;
+				payTotal: number;
+			};
+			expect(pickup).toMatchObject({
+				state: 'AWAITING_CASHIER',
+				paymentMode: 'CASHIER',
+				total: 10000
+			});
+			expect(pickup.uniqueCode).toBeGreaterThan(0);
+			expect(pickup.payTotal).toBe(10000 + pickup.uniqueCode);
+			const group = (await (await submit('juanda', true)).json()) as { id: string };
+			expect(group).toMatchObject({
+				state: 'PENDING_APPROVAL',
+				paymentMode: 'CASHIER',
+				uniqueCode: 0
+			});
+			webOrderIntake = false;
+			expect((await approve(group.id)).status).toBe(409);
+			webOrderIntake = true;
+			image.mockReturnValueOnce(undefined);
+			expect((await approve(group.id)).status).toBe(503);
+			expect(await getPublicOrder(db, group.id)).toMatchObject({
+				state: 'PENDING_APPROVAL',
+				uniqueCode: 0
+			});
+			expect((await approve(group.id)).status).toBe(200);
+			const approved = await getPublicOrder(db, group.id);
+			expect(approved?.state).toBe('AWAITING_CASHIER');
+			expect(approved?.uniqueCode).toBeGreaterThan(0);
+			expect(approved?.payTotal).toBe(200000 + approved!.uniqueCode);
+			expect(await listAwaiting(db, 'juanda', Date.now())).toContainEqual(
+				expect.objectContaining({
+					id: group.id,
+					expiresAt: approved?.expiresAt,
+					group: expect.any(Object)
+				})
+			);
+		} finally {
+			image.mockRestore();
 			vi.unstubAllGlobals();
 			clearMenuCache();
 		}

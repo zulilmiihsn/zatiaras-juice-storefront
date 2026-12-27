@@ -27,7 +27,7 @@ export function stageWebIntakeEnabled(
 	);
 }
 
-/** Sign the time of the committed transition, never the latest retry time. */
+/** Tandatangani waktu transisi yang sudah di-commit, bukan waktu retry terakhir. */
 export async function signStageWebIntake(
 	endpoint: URL,
 	secret: unknown,

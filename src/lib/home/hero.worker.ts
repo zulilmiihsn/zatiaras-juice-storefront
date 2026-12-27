@@ -41,7 +41,7 @@ const worker = self as unknown as WorkerGlobal;
 const state: ZJState = { reduce: false, flavor: 'alpukat', listeners: [], still: null };
 const send = (type: string) => worker.postMessage({ type });
 const assets = createHomeAssets(new AbortController().signal);
-// The page terminates the worker on navigation, including all listeners, timers and GPU resources.
+// Halaman mematikan worker saat navigasi, termasuk semua listener, timer, dan resource GPU.
 const host: Shim = {
 	state,
 	addEventListener: worker.addEventListener.bind(worker),

@@ -110,7 +110,7 @@ export function setupScenes(root: HTMLElement, sh: PageShim, reduce: boolean): v
 
 	const measureScenes = () => {
 		geomDirty = false;
-		// #atas is position:sticky so derive unstuck top from root.
+		// #atas itu position:sticky, jadi top saat tidak sticky diturunkan dari root.
 		heroLayoutTop = root.getBoundingClientRect().top + scrollY;
 		heroLayoutH = hero.offsetHeight || innerHeight;
 		if (proof) {

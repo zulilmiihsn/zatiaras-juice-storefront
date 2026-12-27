@@ -7,7 +7,7 @@ export const RETAIN_MS = ORDER_RETENTION_MS; // 2 bulan, sesuai kebijakan data p
 export const AWAITING_TTL_MS = 30 * 60 * 1000; // QRIS belum dicek/dibayar > 30 menit: kedaluwarsa, kode unik bebas lagi
 export const MAX_UNIQUE_CODE = 50; // kode unik 1..50; unik per nominal bayar (total + kode) di satu outlet
 export const MAX_PER_MINUTE = 20; // pelindung spam sederhana per outlet
-// POS reads one batch. Reserve space before asking an in-store customer to pay.
+// POS membaca satu batch. Sediakan tempat sebelum meminta pelanggan di outlet membayar.
 export const POS_QUEUE_LIMIT = 100;
 export const IN_POS_QUEUE = `(state IN ('AWAITING_CASHIER','PAID','PENDING_APPROVAL') OR
 	(state = 'PENDING_PAYMENT' AND pickup_at IS NOT NULL AND gateway_qr_url IS NULL))`;
@@ -27,6 +27,7 @@ export function staffCanMove(from: OrderState, to: OrderState): boolean {
 
 export interface StoredOrder {
 	channel?: 'KIOSK';
+	expiresAt?: number;
 	group?: GroupPickup & { retryPayment?: boolean };
 	id: string;
 	outletId: string;

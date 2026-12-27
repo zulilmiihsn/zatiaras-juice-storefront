@@ -92,9 +92,9 @@
 	<section aria-labelledby="pengembalian">
 		<h2 class="font-editorial" tabindex="-1" id="pengembalian">Pembatalan, kendala, dan refund</h2>
 		<p>
-			Pesanan dapat dibatalkan dengan menghubungi outlet lewat WhatsApp selama belum mulai diracik.
-			Minuman yang sudah diracik tidak bisa dibatalkan atau dikembalikan, kecuali ada kesalahan dari
-			outlet. Outlet yang memutuskan apakah pesanan sudah mulai diracik. Jika terjadi kendala pada
+			Pesanan dapat dibatalkan dengan menghubungi outlet lewat WhatsApp selama belum mulai dibuat.
+			Minuman yang sudah dibuat tidak bisa dibatalkan atau dikembalikan, kecuali ada kesalahan dari
+			outlet. Outlet yang memutuskan apakah pesanan sudah mulai dibuat. Jika terjadi kendala pada
 			pesanan, hubungi outlet lewat WhatsApp dengan menyebut kode pesanan; jangan mengirim data
 			pembayaran rahasia melalui formulir feedback.
 		</p>

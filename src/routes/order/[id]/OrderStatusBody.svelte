@@ -1,7 +1,6 @@
 <script lang="ts">
 	import type { Order, Outlet } from '$lib/core/contracts';
-	import { rupiah } from '$lib/core/whatsapp-order';
-	import { track } from '$lib/analytics/events';
+	import { rupiah } from '$lib/core/format';
 	import ArrowIcon from '$lib/components/ArrowIcon.svelte';
 	import OrderPaymentBody from './OrderPaymentBody.svelte';
 	import PickupPassDialog from './PickupPassDialog.svelte';
@@ -131,13 +130,7 @@
 						Tunjukkan bukti pembayaran dan kode <strong>{order.id}</strong> ke kasir.
 					</p>
 					{#if help}
-						<a
-							class="link tap-scale"
-							href={help}
-							target="_blank"
-							rel="noopener noreferrer"
-							onclick={() => track('whatsapp_support_clicked', { outlet: order.outletId })}
-						>
+						<a class="link tap-scale" href={help} target="_blank" rel="noopener noreferrer">
 							Hubungi outlet <ArrowIcon direction="up-right" class="size-4" />
 						</a>
 					{:else if routeUrl}
@@ -240,12 +233,8 @@
 				<p>Jika sudah membayar, tunjukkan bukti pembayaran ke kasir untuk pengembalian dana.</p>
 			{/if}
 			{#if help}
-				<a
-					href={help}
-					target="_blank"
-					rel="noopener noreferrer"
-					onclick={() => track('whatsapp_support_clicked', { outlet: order.outletId })}
-					class="primary tap-scale">Hubungi outlet</a
+				<a href={help} target="_blank" rel="noopener noreferrer" class="primary tap-scale"
+					>Hubungi outlet</a
 				>
 			{/if}
 			{#if order.state === 'CANCELLED'}

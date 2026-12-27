@@ -1,10 +1,10 @@
-// WebGL2 buffer, texture, program, and uniform helpers for WaveRenderer.
+// Helper buffer, texture, program, dan uniform WebGL2 untuk WaveRenderer.
 import { DROPLET_STRIDE, MAX_DROPLETS } from './wave-line';
 
 export type Vec3 = readonly [number, number, number];
 
 export interface WaveFrame {
-	/** Backing-pixel point (GL origin, bottom-left) the camera target lands on. */
+	/** Titik backing-pixel (origin GL, kiri bawah) tempat target camera jatuh. */
 	principal: readonly [number, number];
 	focal: number;
 	cam: Vec3;
@@ -12,13 +12,13 @@ export interface WaveFrame {
 	up: Vec3;
 	fwd: Vec3;
 	time: number;
-	/** Swell energy: 0 is a calm, wind-stirred surface; 1 is fully driven colliding waves. */
+	/** Energi swell: 0 berarti permukaan tenang tertiup angin; 1 berarti gelombang bertabrakan dengan dorongan penuh. */
 	h: number;
 	lag: number;
 	level: number;
-	/** Display-space liquid dye; defaults to brand pink (1, 0.035, 0.4). */
+	/** Pewarna cairan dalam display space; default-nya pink brand (1, 0.035, 0.4). */
 	dye?: Vec3;
-	/** Eases the liquid into a flat display-space colour over this fraction of the canvas bottom. */
+	/** Meluluhkan cairan ke warna datar display space sepanjang fraksi ini dari bagian bawah canvas. */
 	fade?: { color: Vec3; height: number };
 }
 
@@ -97,20 +97,32 @@ export function createProgram(gl: WebGL2RenderingContext, vs: string, fs: string
 		shaders.push(compile(gl, gl.FRAGMENT_SHADER, fs));
 		for (const shader of shaders) gl.attachShader(result, shader);
 		gl.linkProgram(result);
-		if (!gl.getProgramParameter(result, gl.LINK_STATUS)) {
-			for (const shader of shaders) {
-				if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-					throw new Error(gl.getShaderInfoLog(shader) || 'shader compile failed');
-				}
-			}
-			throw new Error(gl.getProgramInfoLog(result) || 'program link failed');
-		}
 		return result;
 	} catch (error) {
 		gl.deleteProgram(result);
 		throw error;
 	} finally {
 		for (const shader of shaders) gl.deleteShader(shader);
+	}
+}
+
+/**
+ * Menunggu driver tanpa memblokir halaman: meminta LINK_STATUS seketika membuat scroll membeku
+ * sampai satu detik. Tanpa extension, cek status di bawah tetap berjalan sinkron saja.
+ */
+export async function programsLinked(gl: WebGL2RenderingContext, programs: WebGLProgram[]) {
+	const parallel = gl.getExtension('KHR_parallel_shader_compile');
+	while (
+		parallel &&
+		programs.some((program) => !gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR))
+	)
+		await new Promise((resolve) => setTimeout(resolve, 32));
+	for (const program of programs) {
+		if (gl.getProgramParameter(program, gl.LINK_STATUS)) continue;
+		const shaderLog = gl.getAttachedShaders(program)?.map((shader) => gl.getShaderInfoLog(shader));
+		throw new Error(
+			shaderLog?.find(Boolean) || gl.getProgramInfoLog(program) || 'program link failed'
+		);
 	}
 }
 

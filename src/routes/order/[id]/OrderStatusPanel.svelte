@@ -2,7 +2,7 @@
 	import type { Order, Outlet } from '$lib/core/contracts';
 	import ArrowIcon from '$lib/components/ArrowIcon.svelte';
 	import OrderSummaryTicket from '$lib/components/OrderSummaryTicket.svelte';
-	import { FINAL_ORDER_STATES } from './order-helpers';
+	import { FINAL_ORDER_STATES } from '$lib/core/order-machine';
 	import OrderStatusBody from './OrderStatusBody.svelte';
 	import OrderDetailsSection from './OrderDetailsSection.svelte';
 	import OrderCopyButton from './OrderCopyButton.svelte';

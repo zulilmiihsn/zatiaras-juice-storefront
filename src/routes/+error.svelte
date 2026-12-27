@@ -206,7 +206,7 @@
 		right: 8%;
 		transform: rotate(-12deg);
 	}
-	@media (min-width: 800px) {
+	@media (min-width: 821px) {
 		.error-grid {
 			grid-template-areas: 'copy art';
 			grid-template-columns: minmax(0, 0.93fr) minmax(0, 1.07fr);

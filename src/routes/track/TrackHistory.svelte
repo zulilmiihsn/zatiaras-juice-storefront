@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { statusLabel } from '$lib/support';
 	import { getOutlet } from '$lib/core/outlets';
-	import { rupiah } from '$lib/core/whatsapp-order';
+	import { rupiah } from '$lib/core/format';
 	import type { Order } from '$lib/core/contracts';
 	import zcup from '$lib/assets/brand/ZJ_CUP_STANDALONE.svg';
-	import { FINAL_ORDER_STATES } from './track-helpers';
+	import { FINAL_ORDER_STATES } from '$lib/core/order-machine';
 
 	interface Props {
 		orders: Order[];

@@ -1,14 +1,22 @@
 <script lang="ts">
 	import type { City, OutletId } from '$lib/core/contracts';
 	import { getCity, getOutletsByCity } from '$lib/core/outlets';
+	import { guidePath, MENU_GUIDES } from '$lib/data/menu-guides';
 	import { outletMapPoint } from '$lib/location/map';
 	import ArrowIcon from './ArrowIcon.svelte';
 	import JuiceStillLife from './JuiceStillLife.svelte';
 	import OutletCard from './OutletCard.svelte';
 	import OutletMap from './OutletMap.svelte';
 
-	let { cityId, fruit }: { cityId: Lowercase<City>; fruit: 'mangga' | 'alpukat' | 'stroberi' } =
-		$props();
+	let {
+		cityId,
+		fruit,
+		menuDescription
+	}: {
+		cityId: Lowercase<City>;
+		fruit: 'mangga' | 'alpukat' | 'stroberi';
+		menuDescription: string;
+	} = $props();
 	const name = $derived(getCity(cityId)?.name ?? cityId);
 	const outlets = $derived(getOutletsByCity(cityId));
 	const mapped = $derived(outlets.filter((outlet) => outletMapPoint(outlet)));
@@ -36,10 +44,24 @@
 	</header>
 	<div class="directory">
 		<section aria-label={'Outlet di ' + name}>
+			<p class="text-sm text-muted">
+				{menuDescription}
+			</p>
+			<nav class="flex flex-wrap gap-x-4 text-sm font-bold" aria-label={`Pilihan menu di ${name}`}>
+				{#each MENU_GUIDES as guide (guide.slug)}
+					{@const branch = outlets.find((outlet) => guide.selections[outlet.id])}
+					{#if branch}
+						<a
+							class="tap-scale inline-flex min-h-11 items-center underline underline-offset-4"
+							href={`${guidePath(guide)}#${branch.id}`}>{guide.name}</a
+						>
+					{/if}
+				{/each}
+				<a class="tap-scale inline-flex min-h-11 items-center" href="/menu">Semua menu</a>
+			</nav>
 			{#each outlets as outlet (outlet.id)}
 				<OutletCard
 					{outlet}
-					source={'city-' + cityId}
 					selected={outlet.id === selectedId}
 					onlocate={mapped.length > 1 ? showOnMap : undefined}
 				/>

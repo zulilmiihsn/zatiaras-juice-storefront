@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { getPublicOrder } from '$lib/server/orders-db';
-import type { ServerEnv } from '$lib/server/staff-session';
+import type { ServerEnv } from '$lib/server/secrets';
 
 // Status publik berdasarkan kode pesanan. Tanpa nama dan catatan.
 export const GET: RequestHandler = async ({ params, platform }) => {

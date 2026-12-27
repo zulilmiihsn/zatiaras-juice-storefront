@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { rupiah } from '$lib/core/whatsapp-order';
+	import { rupiah } from '$lib/core/format';
 	import type { AddOn } from '$lib/core/contracts';
 
 	interface Props {
@@ -19,7 +19,7 @@
 				<span class="text-brand" aria-hidden="true">+</span>
 				{addOn.name}
 				<span class="font-normal text-muted tabular-nums">
-					· {addOn.price > 0 ? `${rupiah(addOn.price)}/cup` : 'Gratis'}
+					· {addOn.price > 0 ? `${rupiah(addOn.price)}/item` : 'Gratis'}
 				</span>
 			</span>
 		{/each}

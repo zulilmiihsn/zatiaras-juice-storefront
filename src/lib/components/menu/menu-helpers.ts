@@ -4,8 +4,7 @@ import type { MenuCard } from '$lib/core/menu-sections';
 import type { AddOn, OutletId } from '$lib/core/contracts';
 import type { CategorySlug } from '$lib/data/menu';
 import type { DrinkExtras, ItemOptions } from '$lib/core/options';
-import { getCity, getOutlet, suggestCityFromLabel } from '$lib/core/outlets';
-import { track } from '$lib/analytics/events';
+import { getCity, suggestCityFromLabel } from '$lib/core/outlets';
 import { cart } from '$lib/stores/cart.svelte';
 import type { RevalidationResult } from '$lib/stores/cart-logic';
 import { liveMenu } from '$lib/stores/live-menu.svelte';
@@ -123,46 +122,6 @@ export function resolveSuggestedCityId(
 	);
 }
 
-export function trackMenuLocationChoice(
-	targetOutlet: OutletId,
-	suggestedCityId: string | null
-): void {
-	if (!suggestedCityId) return;
-	const chosen = getOutlet(targetOutlet);
-	if (!chosen) return;
-	if (chosen.cityId === suggestedCityId) {
-		track('location_suggestion_accepted', { city: chosen.city });
-	} else {
-		track('location_suggestion_changed', {
-			from: getCity(suggestedCityId)?.name ?? suggestedCityId,
-			to: chosen.city
-		});
-	}
-}
-
-export function revalidateAndSwitchMenuOutlet(
-	fromOutlet: OutletId,
-	targetOutlet: OutletId,
-	suggestedCityId: string | null
-): void {
-	track('cart_revalidation_started', { from: cart.outletId, to: targetOutlet });
-	const result = cart.switchOutletWithRevalidation(
-		targetOutlet,
-		liveMenu.resolverFor(targetOutlet)
-	);
-	track('cart_revalidation_completed', {
-		to: targetOutlet,
-		kept: result.lines.length,
-		removed: result.removed.length
-	});
-	if (result.priceChanged.length > 0)
-		track('cart_price_changed_after_switch', { to: targetOutlet });
-	if (result.removed.length > 0) track('cart_item_unavailable_after_switch', { to: targetOutlet });
-	track('outlet_changed', { from: fromOutlet, to: targetOutlet });
-	track('outlet_selected', { outlet: targetOutlet, source: 'menu' });
-	trackMenuLocationChoice(targetOutlet, suggestedCityId);
-}
-
 export function addMenuSheetItemToCart(
 	item: MenuSheetItem,
 	activeOutlet: OutletId,
@@ -187,12 +146,5 @@ export function addMenuSheetItemToCart(
 		qty,
 		outletId: activeOutlet,
 		availability: 'AVAILABLE'
-	});
-	track('add_to_cart', {
-		menu: item.slug,
-		outlet: activeOutlet,
-		qty,
-		value: unit * qty,
-		jumbo: opts.size === 'JUMBO'
 	});
 }

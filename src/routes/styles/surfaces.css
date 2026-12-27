@@ -1,4 +1,4 @@
-/* Tactile micro-interactions & shared storefront surfaces */
+/* Micro-interaction taktil & surface storefront bersama */
 .tap-scale {
 	transition:
 		transform 160ms ease-out,
@@ -12,23 +12,11 @@
 	transform: scale(0.99);
 }
 
-.page-surface {
-	background-color: var(--color-cream);
-}
-
 .surface-card {
 	border: 1px solid color-mix(in srgb, var(--color-ink) 9%, transparent);
 	border-radius: 1.25rem;
 	background: var(--color-surface);
 	box-shadow: 0 1px 2px rgb(36 26 32 / 4%);
-}
-
-.section-space {
-	padding-block: clamp(2.5rem, 5vw, 4.5rem);
-}
-
-.content-measure {
-	width: min(100%, 42rem);
 }
 
 .page-heading {
@@ -68,72 +56,24 @@
 	cursor: not-allowed;
 }
 
-/* Brand Graphic Devices */
-.cup-lip-bar {
-	height: 4px;
-	border-radius: 9999px;
-	background-color: var(--color-brand);
-}
-
-.cup-lip-bar-soft {
-	height: 3px;
-	border-radius: 9999px;
-	background-color: var(--color-brand-soft);
-}
-
-.z-crop {
-	clip-path: polygon(0 0, 100% 0, 88% 100%, 0% 100%);
-}
-
-.glass-surface {
-	background: rgba(255, 255, 255, 0.88);
-	backdrop-filter: blur(12px);
-	-webkit-backdrop-filter: blur(12px);
-}
-
-/*
-Judul halaman alur pesan: huruf Zatiaras Display magenta dengan bingkai krem dan bayangan pink
-keras, keluarga yang sama dengan JUS ALPUKAT di hero dan "Laris" di beranda (tanpa kilau).
-*/
-.title-sticker {
-	color: var(--color-brand);
-	-webkit-text-stroke: 0.06em #fffdf9;
-	paint-order: stroke fill;
-	filter: drop-shadow(0.03em 0.05em 0 #c12f80);
-}
-@media (forced-colors: active) {
-	.title-sticker {
-		color: CanvasText;
-		-webkit-text-stroke: 0;
-		filter: none;
-	}
-}
-
-/* Syarat & Privasi: judul bagian bernomor dengan stiker magenta. */
-.legal-list {
-	counter-reset: legal;
-}
-.legal-title {
-	display: flex;
-	align-items: flex-start;
-	gap: 0.75rem;
-	line-height: 1.05;
-}
-.legal-title::before {
-	counter-increment: legal;
-	content: counter(legal);
-	flex-shrink: 0;
-	display: inline-flex;
-	width: 2.25rem;
-	height: 2.25rem;
-	align-items: center;
-	justify-content: center;
-	margin-top: -0.2rem;
-	border-radius: 0.75rem;
-	background: var(--color-brand);
-	color: #fff;
-	font-family: var(--font-sans);
-	font-size: 1.1875rem;
-	font-weight: 800;
-	rotate: -6deg;
+/* Lubang sobekan tiket yang benar-benar tembus. mask-clip menjaga bayangan di luar kotak. */
+.notched {
+	--notch-r: 0.65rem;
+	--bleed: 2.5rem;
+	--hole-y: calc(var(--bleed) + var(--notch-y, -99px));
+	--layer: calc(50% + var(--bleed) + 0.5px) calc(100% + 2 * var(--bleed)) no-repeat;
+	mask:
+		radial-gradient(
+				circle at var(--bleed) var(--hole-y),
+				#0000 var(--notch-r),
+				#000 calc(var(--notch-r) + 0.6px)
+			)
+			left calc(-1 * var(--bleed)) top calc(-1 * var(--bleed)) / var(--layer),
+		radial-gradient(
+				circle at calc(100% - var(--bleed)) var(--hole-y),
+				#0000 var(--notch-r),
+				#000 calc(var(--notch-r) + 0.6px)
+			)
+			right calc(-1 * var(--bleed)) top calc(-1 * var(--bleed)) / var(--layer);
+	mask-clip: no-clip;
 }

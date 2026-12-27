@@ -41,7 +41,7 @@
 	const groupActive = $derived(pathname.startsWith('/group'));
 </script>
 
-<!-- HEADER STOREFRONT: satu navbar terpadu, transparan di atas Hero, frosted cream setelah Hero -->
+<!-- HEADER STOREFRONT: satu navbar terpadu, transparan di atas Hero, cream setelah Hero -->
 <header
 	bind:this={headerEl}
 	data-surface={isHome ? (pastHero ? 'dot' : 'hero') : 'solid'}
@@ -49,7 +49,7 @@
 		? 'pointer-events-none fixed inset-x-0 top-0 pt-[env(safe-area-inset-top)]'
 		: 'sticky top-0'} z-40 border-b transition-[background-color,border-color,box-shadow,transform,translate,opacity] duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none {!isHome
 		? compact
-			? 'border-ink/[0.08] bg-cream/94 shadow-[0_8px_24px_-18px_rgba(36,26,32,0.22)] backdrop-blur-md'
+			? 'border-ink/[0.08] bg-cream shadow-[0_8px_24px_-18px_rgba(36,26,32,0.22)]'
 			: 'border-transparent bg-cream'
 		: 'border-transparent bg-transparent'}"
 >

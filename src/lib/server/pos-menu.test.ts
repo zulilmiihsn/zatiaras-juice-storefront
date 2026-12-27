@@ -18,6 +18,30 @@ const ok = (outletId = 'juanda') => Response.json({ ...payload, outletId });
 beforeEach(() => clearMenuCache());
 
 describe('getLiveMenu', () => {
+	it('menyimpan batas stok untuk checkout saja dan menerima produk lama tanpa batas', async () => {
+		const items = [
+			{ ...payload.items[0], id: 'tracked', availableQty: 1 },
+			{ ...payload.items[1], id: 'legacy' }
+		];
+		const menu = await getLiveMenu(env, 'juanda', {
+			fetchImpl: async () => Response.json({ ...payload, items })
+		});
+		expect(menu?.trackedStockById).toEqual(new Map([['tracked', 1]]));
+		expect(menu?.catalog).toHaveLength(2);
+		expect(menu?.catalog?.[0]).not.toHaveProperty('availableQty');
+		expect(menu?.items.get('jus alpukat')).not.toHaveProperty('availableQty');
+	});
+
+	it.each([-1, 1.5, '1', null])('menolak batas stok POS yang rusak (%s)', async (availableQty) => {
+		const items = [{ ...payload.items[0], id: 'tracked', availableQty }];
+		expect(
+			await getLiveMenu(env, 'juanda', {
+				forCheckout: true,
+				fetchImpl: async () => Response.json({ ...payload, items })
+			})
+		).toBeNull();
+	});
+
 	it('checkout memeriksa POS lagi dan menolak cache saat POS gagal', async () => {
 		const fetchImpl = vi.fn(async () => ok());
 		await getLiveMenu(env, 'juanda', { fetchImpl, now: 1000 });

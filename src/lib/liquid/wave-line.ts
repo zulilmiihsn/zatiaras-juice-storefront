@@ -1,7 +1,7 @@
-// The liquid's top edge as a 1D damped wave line. Wind keeps a resting surface
-// restless; scroll energy drives swells in from both sides, and where two crests
-// collide and rise fast, droplets are thrown and fall back into the surface.
-// Fixed steps, a seeded generator, and hard bounds keep it stable and repeatable.
+// Tepi atas cairan sebagai garis gelombang teredam 1D. Angin membuat permukaan diam
+// tetap gelisah; energi scroll mendorong swell dari kedua sisi, dan saat dua puncak
+// bertabrakan dan naik cepat, droplet terlempar lalu jatuh kembali ke permukaan.
+// Step tetap, generator ber-seed, dan batas keras menjaganya stabil dan bisa diulang.
 import {
 	BREAK,
 	CREST_BASE,
@@ -23,15 +23,15 @@ export { CREST_BASE, DROPLET_STRIDE, LINE_CELLS, MAX_DROPLETS, shapeCrest };
 
 export class WaveLine {
 	height = new Float32Array(LINE_CELLS);
-	/** Upload layout: per cell, the edge height and its broad blur. */
+	/** Layout upload: per cell, tinggi tepi dan blur lebarnya. */
 	texels = new Float32Array(LINE_CELLS * 2);
 	private blur = new Float32Array(LINE_CELLS);
 	private blurNext = new Float32Array(LINE_CELLS);
 	droplets = new Float32Array(MAX_DROPLETS * DROPLET_STRIDE);
 	dropletCount = 0;
-	/** Impacts since the last advance, as [x, local y, strength] triples. */
+	/** Benturan sejak advance terakhir, sebagai triple [x, y lokal, kekuatan]. */
 	landings: number[] = [];
-	/** False stops crests from throwing droplets; the line itself is unchanged. */
+	/** False menghentikan puncak melempar droplet; garisnya sendiri tidak berubah. */
 	spray = true;
 	version = 0;
 	private velocity = new Float32Array(LINE_CELLS);
@@ -61,12 +61,12 @@ export class WaveLine {
 		this.version++;
 	}
 
-	/** World x of a cell centre. */
+	/** x world dari pusat cell. */
 	private x(cell: number) {
 		return (cell / (LINE_CELLS - 1)) * 2 * this.span - this.span;
 	}
 
-	/** Linearly interpolated surface displacement at world x. */
+	/** Perpindahan permukaan pada x world, diinterpolasi linear. */
 	at(x: number) {
 		if (!Number.isFinite(x)) return 0;
 		const c = Math.max(
@@ -77,7 +77,7 @@ export class WaveLine {
 		return this.height[i] + (this.height[i + 1] - this.height[i]) * (c - i);
 	}
 
-	/** A local push on the surface, e.g. from a tap; collisions it causes may splash. */
+	/** Dorongan lokal pada permukaan, mis. dari tap; tabrakan yang ditimbulkannya bisa memercik. */
 	impulse(x: number, strength: number, width = 0.18) {
 		if (![x, strength, width].every(Number.isFinite) || Math.abs(x) >= this.span) return;
 		const centre = ((x + this.span) / (2 * this.span)) * (LINE_CELLS - 1);
@@ -103,9 +103,9 @@ export class WaveLine {
 	}
 
 	/**
-	 * One emission pulse from a rising crest. Parcels leave as a sheet across the crest:
-	 * the centre rises fastest and the flanks fan outward, so a stronger, wider collision
-	 * throws a taller, wider sheet.
+	 * Satu pulsa emisi dari puncak yang naik. Parcel lepas sebagai lembaran selebar puncak:
+	 * bagian tengah naik paling cepat dan sisinya menyebar ke luar, jadi tabrakan yang lebih kuat
+	 * dan lebih lebar melempar lembaran yang lebih tinggi dan lebar.
 	 */
 	private spawn(cell: number, rise: number, level: number) {
 		const slope =
@@ -137,8 +137,8 @@ export class WaveLine {
 	}
 
 	/**
-	 * Advance the line. `energy` (0..1+) is the scroll-driven turbulence; `level` is the
-	 * current world-space rise, so droplets re-enter the moving surface.
+	 * Majukan garis. `energy` (0..1+) adalah turbulensi dari scroll; `level` adalah
+	 * kenaikan world-space saat ini, supaya droplet masuk kembali ke permukaan yang bergerak.
 	 */
 	advance(seconds: number, energy: number, level = 0) {
 		if (!Number.isFinite(seconds) || seconds <= 0) return;

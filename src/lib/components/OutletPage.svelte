@@ -9,9 +9,11 @@
 		canAcceptWebOrders,
 		formatOutletHours,
 		getCity,
-		getOutletsByCity
+		getOutletsByCity,
+		outletPath
 	} from '$lib/core/outlets';
-	import { outletMapPoint } from '$lib/location/map';
+	import { directionsUrl, outletMapPoint } from '$lib/location/map';
+	import { breadcrumbJsonLd, canonical, jsonLdTag, localBusinessJsonLd, SITE_NAME } from '$lib/seo';
 	import ArrowIcon from './ArrowIcon.svelte';
 	import OutletPhoto from './OutletPhoto.svelte';
 	import OutletMap from './OutletMap.svelte';
@@ -26,6 +28,29 @@
 	const hours = $derived(formatOutletHours(outlet.hours));
 	const address = $derived(outlet.address.startsWith('VERIFY') ? '' : outlet.address);
 	const phone = $derived(outlet.phone?.startsWith('VERIFY') ? undefined : outlet.phone);
+	const url = $derived(canonical(outletPath(outlet)));
+	const title = $derived(`${SITE_NAME} ${outlet.name}, ${city} | Lokasi & Jam Buka`);
+	const description = $derived(
+		[
+			`Temukan ${SITE_NAME} ${outlet.name} di ${city}.`,
+			outlet.verified && address ? `${address}.` : '',
+			outlet.verified && !outlet.hours.startsWith('VERIFY') ? `${hours} WITA.` : '',
+			online ? 'Lihat menu dan pesan untuk diambil di outlet.' : 'Lihat petunjuk arah dan kontak.'
+		]
+			.filter(Boolean)
+			.join(' ')
+	);
+	const ldBusiness = $derived(outlet.verified ? jsonLdTag(localBusinessJsonLd(outlet)) : '');
+	const ldCrumb = $derived(
+		jsonLdTag(
+			breadcrumbJsonLd([
+				{ name: 'Beranda', url: canonical('/') },
+				{ name: 'Outlet', url: canonical('/locations') },
+				{ name: city, url: canonical(`/${outlet.cityId}`) },
+				{ name: outlet.name, url }
+			])
+		)
+	);
 	// Outlet lain di kota yang sama yang bisa dipesan online, untuk outlet yang belum bisa.
 	const sibling = $derived(
 		getOutletsByCity(outlet.cityId).find((o) => o.id !== outlet.id && canAcceptWebOrders(o))
@@ -34,7 +59,7 @@
 	const mapsUrl = $derived(
 		outlet.mapsUrl ??
 			(point
-				? `https://www.google.com/maps/dir/?api=1&destination=${point[1]},${point[0]}`
+				? directionsUrl(point)
 				: address
 					? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('Zatiaras Juice ' + address)}`
 					: undefined)
@@ -59,6 +84,17 @@
 		interactive = true;
 	});
 </script>
+
+<svelte:head>
+	<title>{title}</title>
+	<meta name="description" content={description} />
+	<link rel="canonical" href={url} />
+	<meta property="og:title" content={title} />
+	<meta property="og:description" content={description} />
+	<meta property="og:url" content={url} />
+	{@html ldBusiness}
+	{@html ldCrumb}
+</svelte:head>
 
 <div class="branch zj-outlet-page page-wash outlet-wash mx-auto max-w-6xl px-4 sm:px-6">
 	<nav aria-label="Navigasi outlet">
@@ -119,6 +155,7 @@
 			hoursUnverified={outlet.hours.startsWith('VERIFY')}
 			{address}
 			{phone}
+			grabFoodUrl={outlet.grabFoodUrl}
 			{online}
 			{interactive}
 			{mapsUrl}

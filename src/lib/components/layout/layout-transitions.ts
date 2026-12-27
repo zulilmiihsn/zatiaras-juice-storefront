@@ -10,10 +10,7 @@ export function getLayoutRouteFlags(pathname: string, routeId: string | null) {
 	const isCityPage = Boolean(getCity(pathname.slice(1)));
 	const isCheckout = pathname.startsWith('/checkout');
 	const isOrder = pathname.startsWith('/order');
-	const isInternal =
-		pathname.startsWith('/outlet') ||
-		pathname.startsWith('/analytics') ||
-		pathname.startsWith('/qa');
+	const isInternal = pathname.startsWith('/qa');
 	const minimal = isCheckout || isOrder || isKiosk;
 	const showPublicFooter = !isInternal && !minimal && !FOOTERLESS_ROUTES.has(routeId ?? '');
 	const browsing =

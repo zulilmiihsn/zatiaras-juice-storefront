@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { rupiah } from '$lib/core/format';
 	import { onDestroy, tick } from 'svelte';
 	import { getOutlet } from '$lib/core/outlets';
 	import type { OutletId } from '$lib/core/contracts';
@@ -141,9 +142,7 @@
 							{#if opts}<p class="text-xs text-muted">{opts}</p>{/if}
 							<LineExtras addOns={line.addOns} note={line.note} />
 							<p class="mt-0.5 text-xs font-semibold text-amber-900 tabular-nums">
-								Harga berubah: Rp{line.oldPrice?.toLocaleString('id-ID')} → Rp{line.price.toLocaleString(
-									'id-ID'
-								)}
+								Harga berubah: {rupiah(line.oldPrice ?? line.price)} → {rupiah(line.price)}
 							</p>
 						</li>
 					{/each}

@@ -42,7 +42,7 @@
 				<a href={`/group/${draft.id}`} class="tap-scale">
 					<span class="min-w-0">
 						<b class="block wrap-anywhere"
-							>{getOutlet(draft.outletId)?.name ?? draft.outletId} · {totalCups(draft.lines)} cup</b
+							>{getOutlet(draft.outletId)?.name ?? draft.outletId} · {totalCups(draft.lines)} item</b
 						>
 						<span class="block text-sm wrap-anywhere text-muted">{draft.schedule}</span>
 						<span class="block text-xs font-semibold text-muted">{draft.id}</span>

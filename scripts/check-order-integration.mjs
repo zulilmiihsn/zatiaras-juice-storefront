@@ -4,12 +4,12 @@ const base = new URL(process.argv[2] ?? '');
 assert.equal(base.protocol, 'https:');
 const expectedMode = process.argv[3];
 assert.ok(
-	['production', 'sandbox', 'simulation'].includes(expectedMode),
+	['production', 'static', 'sandbox', 'simulation'].includes(expectedMode),
 	'Specify the expected payment mode'
 );
 const token = process.env.POS_API_TOKEN?.trim();
 assert.ok(token && token.length >= 24, 'POS_API_TOKEN is required');
-if (expectedMode === 'production') {
+if (expectedMode === 'production' || expectedMode === 'static') {
 	assert.equal(base.origin, process.env.PAYMENT_PUBLIC_ORIGIN);
 } else {
 	assert.equal(base.origin, 'https://zatiarasjuice-staging.zulilmiihsn.workers.dev');

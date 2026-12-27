@@ -40,7 +40,7 @@
 		<p id="delete-draft-summary" class="mt-2 text-sm text-muted">
 			{#if draft}
 				<strong class="text-ink"
-					>{getOutlet(draft.outletId)?.name ?? draft.outletId} · {totalCups(draft.lines)} cup</strong
+					>{getOutlet(draft.outletId)?.name ?? draft.outletId} · {totalCups(draft.lines)} item</strong
 				><br />
 				{draft.schedule} · {draft.id}
 			{/if}

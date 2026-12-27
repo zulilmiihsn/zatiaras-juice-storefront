@@ -1,0 +1,4 @@
+# Halaman dari server memakai src/hooks.server.ts; jaga keduanya sama.
+/*
+  Content-Security-Policy: frame-ancestors 'self'
+  X-Content-Type-Options: nosniff

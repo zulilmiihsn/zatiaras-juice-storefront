@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+	CART_TTL_MS,
+	cartExpired,
 	addLine,
 	lineKey,
 	revalidateForOutlet,
@@ -216,5 +218,15 @@ describe('cart-logic', () => {
 		expect(r.priceChanged[0].price).toBe(31000);
 		expect(r.lines).toHaveLength(1);
 		expect(r.lines[0].outletId).toBe('merah-delima');
+	});
+});
+
+describe('masa simpan keranjang', () => {
+	it('kosong setelah 2 jam tanpa perubahan atau tanpa catatan waktu', () => {
+		const now = 1_800_000_000_000;
+		expect(cartExpired(String(now - CART_TTL_MS + 1), now)).toBe(false);
+		expect(cartExpired(String(now - CART_TTL_MS), now)).toBe(true);
+		expect(cartExpired(null, now)).toBe(true);
+		expect(cartExpired('rusak', now)).toBe(true);
 	});
 });

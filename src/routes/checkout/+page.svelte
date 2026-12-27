@@ -3,11 +3,11 @@
 	import './checkout-responsive.css';
 	import { goto } from '$app/navigation';
 	import { onMount } from 'svelte';
+	import { browser } from '$app/environment';
 	import { cart } from '$lib/stores/cart.svelte';
 	import { MENU_VERIFIED } from '$lib/data/menu';
 	import { liveMenu } from '$lib/stores/live-menu.svelte';
 	import { canAcceptWebOrders, getOutlet } from '$lib/core/outlets';
-	import { outlet } from '$lib/stores/outlet.svelte';
 	import { checkoutGate, hasQrisOrSim } from '$lib/core/checkout-gate';
 	import { page } from '$app/state';
 	import { finishCheckout, readPendingCheckout } from '$lib/stores/pending-checkout';
@@ -19,8 +19,7 @@
 		witaTime
 	} from '$lib/group/schedule';
 	import { checkoutLines } from '$lib/stores/cart-logic';
-	import { orderNoteLimit } from '$lib/core/whatsapp-order';
-	import { track } from '$lib/analytics/events';
+	import { orderNoteLimit } from '$lib/core/format';
 	import { canonical } from '$lib/seo';
 	import JuiceStillLife from '$lib/components/JuiceStillLife.svelte';
 	import ArrowIcon from '$lib/components/ArrowIcon.svelte';
@@ -74,7 +73,7 @@
 			outletOpen: currentOutlet ? canAcceptWebOrders(currentOutlet) : false,
 			menuVerified: MENU_VERIFIED,
 			availabilityVerified: liveMenu.verified(cart.outletId),
-			hasQris: page.data.qrisGateway || hasQrisOrSim(undefined, page.data.qrisSim)
+			hasQris: page.data.qrisGateway || hasQrisOrSim(currentOutlet, page.data.qrisSim)
 		})
 	);
 	const checkoutAvailable = $derived(gate.open);
@@ -91,9 +90,6 @@
 			note = pending.note;
 			pickupId = pending.pickupChoiceId;
 			pickupAt = pending.pickupAt ?? NaN;
-		}
-		if (!cart.empty && checkoutAvailable) {
-			track('checkout_started', { outlet: cart.outletId, value: cart.subtotal });
 		}
 		const clock = window.setInterval(() => (now = new Date()), 1000);
 		return () => window.clearInterval(clock);
@@ -118,12 +114,11 @@
 			isSubmitting = false;
 			return;
 		}
-		const live = { ...base, load: outlet.getLoad(base.id) };
 		now = new Date();
 		pickupError = '';
-		const slotId = `${live.id}-${pickupId}`;
+		const slotId = `${base.id}-${pickupId}`;
 
-		errors = validateCheckoutSubmission(name.trim(), live, slotId, cart.lines);
+		errors = validateCheckoutSubmission(name.trim(), base, slotId, cart.lines);
 		if (customPickup && !Number.isFinite(pickupAt))
 			pickupError = pickupWindow ? 'Pilih jam ambil.' : pickupClosed;
 		if (errors.length > 0 || noteTooLong || pickupError) {
@@ -134,7 +129,7 @@
 		}
 
 		const result = await postCheckoutOrder({
-			outletId: live.id,
+			outletId: base.id,
 			name: name.trim(),
 			pickupChoiceId: pickupId,
 			...(customPickup ? { pickupAt } : {}),
@@ -155,16 +150,19 @@
 			return;
 		}
 
-		saveServerCheckoutOrder({
-			outletId: live.id,
-			name: name.trim(),
-			slotId,
-			lines: cart.lines,
-			pickupLabel,
-			note,
-			server: result.server
-		});
-		track('order_placed_qris', { outlet: live.id, value: result.server.total, pickup: pickupId });
+		try {
+			saveServerCheckoutOrder({
+				outletId: base.id,
+				name: name.trim(),
+				slotId,
+				lines: cart.lines,
+				pickupLabel,
+				note,
+				server: result.server
+			});
+		} catch {
+			// Pesanan sudah tercatat di server; halaman pesanan tetap bisa menampilkannya.
+		}
 		cart.clear();
 		finishCheckout(result.key);
 		goto(`/order/${result.server.id}`);
@@ -180,7 +178,10 @@
 	class="checkout page-wash mx-auto max-w-6xl px-4 sm:px-6"
 	class:has-payment-dock={!cart.empty && checkoutAvailable}
 >
-	{#if cart.empty}
+	<!-- Isi keranjang hanya ada di browser, jadi server tidak boleh menyebutnya kosong. -->
+	{#if !browser}
+		<p class="sr-only" role="status">Memuat checkout</p>
+	{:else if cart.empty}
 		<section class="empty scene-host">
 			<div class="empty-art"><JuiceStillLife lead="stroberi" /></div>
 			<h1 class="motion-title font-editorial">

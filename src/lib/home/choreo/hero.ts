@@ -83,7 +83,7 @@ export function setupHero(root: HTMLElement, data: HomeData, sh: PageShim, reduc
 		if (reduce) return;
 		let deferred = false;
 		timer = setInterval(() => {
-			// Avoid starting a palette transition during the first GPU draw.
+			// Jangan memulai transisi palet selama draw GPU pertama.
 			if (!deferred && window.ZJ.cup3d?.ready && !root.classList.contains('gl3d')) {
 				deferred = true;
 				return;

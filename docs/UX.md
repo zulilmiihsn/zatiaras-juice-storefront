@@ -75,12 +75,12 @@ fills 100dvh from y=0 behind the navbar, without deducting navbar height.
 
 ## Outlet selection & location
 
-Fast grouped selector: Samarinda (Juanda, Slamet Riyadi) / Berau (Merah Delima) /
-Balikpapan (MT Haryono). IP suggestion copy example:
+Fast grouped selector: Samarinda (Juanda, Wahid Hasyim 1) / Berau (Merah Delima) /
+Balikpapan (Kutilang). IP suggestion copy example:
 "Sepertinya kamu berada di Balikpapan." + prioritize local outlets; never auto-assign.
-"Gunakan Lokasi Saya" triggers browser permission; granted → nearest verified outlet;
-denied → fallback + analytics `browser_location_denied`, no nag, no block.
-Remembered outlet chip: "Outlet: MT Haryono, Balikpapan [Ganti]".
+"Gunakan Lokasi Saya" (on `/locations`) triggers browser permission; granted → nearest city;
+denied → fallback, no nag, no block.
+Remembered outlet chip: "Outlet: Kutilang, Balikpapan [Ganti]".
 
 ## Cart switch
 

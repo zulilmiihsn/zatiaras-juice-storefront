@@ -75,6 +75,7 @@ describe('checkout-helpers', () => {
 		const { local } = stubBrowserStorage();
 		const server: ServerOrderResponse = {
 			id: 'ZT-SVR234',
+			state: 'AWAITING_CASHIER',
 			paymentMode: 'CASHIER',
 			total: 44000,
 			items: [{ menuItemId: 'jus-alpukat', posProductId: 'pos-1', qty: 2, unitPrice: 22000 }],
@@ -104,7 +105,7 @@ describe('checkout-helpers', () => {
 			lines: [sampleLine],
 			pickupLabel: 'Sekarang',
 			note: '',
-			server: { ...server, id: 'ZT-GW9999', paymentMode: 'GATEWAY' }
+			server: { ...server, id: 'ZT-GW9999', paymentMode: 'GATEWAY', state: 'PENDING_PAYMENT' }
 		});
 		expect(gatewayOrder.state).toBe('PENDING_PAYMENT');
 		expect(JSON.parse(local.get('z-orders') ?? '[]')).toHaveLength(2);
@@ -145,6 +146,7 @@ describe('checkout-helpers', () => {
 		};
 		const server: ServerOrderResponse = {
 			id: 'ZT-OK2345',
+			state: 'AWAITING_CASHIER',
 			paymentMode: 'CASHIER',
 			total: 44000,
 			items: [{ menuItemId: 'jus-alpukat', qty: 2, unitPrice: 22000 }],

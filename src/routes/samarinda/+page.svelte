@@ -3,6 +3,9 @@
 	import CityOutletPage from '$lib/components/CityOutletPage.svelte';
 
 	const url = canonical('/samarinda');
+	const title = 'Jus & Camilan di Samarinda | Zatiaras Juice';
+	const description =
+		'Cari jus buah, alpukat kocok, atau camilan di Samarinda? Lihat menu, alamat, dan jam buka Zatiaras Juice Juanda dan M. Yamin.';
 
 	const ldCrumb = jsonLdTag(
 		breadcrumbJsonLd([
@@ -13,13 +16,17 @@
 </script>
 
 <svelte:head>
-	<title>Zatiaras Juice Samarinda | Juanda + Wahid Hasyim 1</title>
-	<meta
-		name="description"
-		content="Zatiaras Juice Samarinda: outlet Juanda dan Wahid Hasyim 1 (M Yamin). Order pickup, menu, jam buka."
-	/>
+	<title>{title}</title>
+	<meta name="description" content={description} />
 	<link rel="canonical" href={url} />
+	<meta property="og:title" content={title} />
+	<meta property="og:description" content={description} />
+	<meta property="og:url" content={url} />
 	{@html ldCrumb}
 </svelte:head>
 
-<CityOutletPage cityId="samarinda" fruit="mangga" />
+<CityOutletPage
+	cityId="samarinda"
+	fruit="mangga"
+	menuDescription="Di Juanda, pilihan menu mencakup jus buah, alpukat kocok, serta camilan seperti puding dan salad buah."
+/>

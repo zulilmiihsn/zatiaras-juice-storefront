@@ -3,6 +3,7 @@
 import { browser } from '$app/environment';
 import {
 	addLine as addPure,
+	cartExpired,
 	revalidateForOutlet,
 	setQty as setPure,
 	upsizeLine as upsizePure,
@@ -14,15 +15,18 @@ import {
 import type { OutletId } from '$lib/core/contracts';
 import { isValidOutletId } from '$lib/core/outlets';
 import { rememberOutlet } from '$lib/location/suggest';
+import { liveMenu } from './live-menu.svelte';
 
 export type { Line };
 
 const CART_KEY = 'z-cart';
 const OUTLET_KEY = 'z-cart-outlet';
+const SAVED_AT_KEY = 'z-cart-at';
 
 function loadLines(): Line[] {
 	if (!browser) return [];
 	try {
+		if (cartExpired(localStorage.getItem(SAVED_AT_KEY), Date.now())) return [];
 		const saved: Line[] = JSON.parse(localStorage.getItem(CART_KEY) ?? '[]');
 		return Array.isArray(saved)
 			? saved.map((line) =>
@@ -51,10 +55,37 @@ let lines = $state<Line[]>(loadLines());
 let outletId = $state<string>(loadOutlet());
 let lastAddition = $state.raw<{ slug: string }>();
 
+// False bila penyimpanan browser diblokir atau penuh: keranjang tetap hidup di memori tab ini.
+let stored = true;
+
 function save(): void {
 	if (!browser) return;
-	localStorage.setItem(CART_KEY, JSON.stringify(lines));
-	localStorage.setItem(OUTLET_KEY, outletId);
+	try {
+		localStorage.setItem(CART_KEY, JSON.stringify(lines));
+		localStorage.setItem(OUTLET_KEY, outletId);
+		// Terakhir: tab lain membaca ulang begitu kunci ini berubah.
+		localStorage.setItem(SAVED_AT_KEY, String(Date.now()));
+		stored = true;
+	} catch {
+		stored = false;
+	}
+}
+
+// Samakan dengan tab lain. Keranjang yang kedaluwarsa dimuat sebagai kosong.
+function sync(): void {
+	if (!stored) return;
+	lines = loadLines();
+	outletId = loadOutlet();
+}
+
+// Tab yang dibekukan browser bisa melewatkan event storage, jadi periksa juga saat dibuka lagi.
+if (browser) {
+	window.addEventListener('storage', (event) => {
+		if (event.key === SAVED_AT_KEY || event.key === null) sync();
+	});
+	document.addEventListener('visibilitychange', () => {
+		if (!document.hidden) sync();
+	});
 }
 
 export const cart = {
@@ -94,7 +125,7 @@ export const cart = {
 		return result;
 	},
 	add(next: Line): void {
-		const r = addPure(lines, next);
+		const r = addPure(lines, liveMenu.withoutDrinkOptions(next));
 		if (r !== lines) {
 			lines = r;
 			outletId = next.outletId;

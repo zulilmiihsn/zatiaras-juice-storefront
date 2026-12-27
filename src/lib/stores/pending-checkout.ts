@@ -29,7 +29,7 @@ export function readPendingCheckout(): PendingCheckout | null {
 	}
 }
 
-// Keep one submission in this tab until the server response has been saved locally.
+// Simpan satu kiriman di tab ini sampai respons server tersimpan secara lokal.
 export function beginCheckout(input: {
 	outletId: string;
 	name: string;

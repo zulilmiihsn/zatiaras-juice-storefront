@@ -3,6 +3,7 @@ import type { PageServerLoad } from './$types';
 import { canAcceptWebOrders, getOutlet } from '$lib/core/outlets';
 import { formatQueueNumber } from '$lib/core/order-number';
 import { outletWindow } from '$lib/group/schedule';
+import { getLiveMenu } from '$lib/server/pos-menu';
 import { AWAITING_TTL_MS, getPublicOrder } from '$lib/server/orders-db';
 import {
 	KIOSK_COOKIE,
@@ -11,7 +12,7 @@ import {
 	kioskSecret,
 	readKioskSession
 } from '$lib/server/kiosk-session';
-import type { ServerEnv } from '$lib/server/staff-session';
+import type { ServerEnv } from '$lib/server/secrets';
 
 export const load: PageServerLoad = async ({ params, url, platform, cookies, setHeaders }) => {
 	const outlet = getOutlet(params.outlet);
@@ -30,7 +31,7 @@ export const load: PageServerLoad = async ({ params, url, platform, cookies, set
 		const token = cookies.get(KIOSK_COOKIE);
 		const session = token && (await readKioskSession(secret, token, outlet.id, id));
 		if (!session || tablet !== session.tablet) return { ...base, view: 'expired' as const };
-		// Recover a committed order on reload even if the browser missed the POST response.
+		// Pulihkan pesanan yang sudah tersimpan saat reload meski browser tidak menerima respons POST.
 		const order = await env.DB.prepare(
 			"SELECT id FROM orders WHERE checkout_key = ? AND outlet_id = ? AND payment_mode = 'KIOSK_QRIS'"
 		)
@@ -52,6 +53,8 @@ export const load: PageServerLoad = async ({ params, url, platform, cookies, set
 			};
 		}
 		if (session.linkExpiresAt <= Date.now()) return { ...base, view: 'expired' as const };
+		if (!(await getLiveMenu(env, outlet.id))?.webOrderIntake)
+			return { ...base, view: 'unavailable' as const };
 		return {
 			...base,
 			view: 'menu' as const,
@@ -73,7 +76,7 @@ export const load: PageServerLoad = async ({ params, url, platform, cookies, set
 		httpOnly: true,
 		sameSite: 'lax',
 		secure: url.protocol === 'https:',
-		// An already-open menu can finish until closing. Keep the receipt available for retries.
+		// Menu yang sudah terbuka boleh diselesaikan sampai tutup. Struk tetap tersedia untuk retry.
 		maxAge: Math.ceil((window.latest - now + AWAITING_TTL_MS) / 1000)
 	});
 	redirect(303, `/kiosk/${outlet.id}?s=${session.id}${tablet ? '&tablet=1' : ''}`);

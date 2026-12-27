@@ -1,5 +1,5 @@
-<!-- Interactive WebGL2 liquid splash renderer (1D wave line, colliding swells, splash surface)
-with static picture fallback. -->
+<!-- Renderer cipratan cairan WebGL2 interaktif (garis gelombang 1D, alun bertabrakan, permukaan cipratan)
+dengan fallback gambar statis. -->
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
 	import { smooth } from '$lib/liquid/splash-camera';
@@ -19,25 +19,25 @@ with static picture fallback. -->
 		oncovered,
 		class: className = ''
 	}: {
-		/** 0..1 scroll progress; the wave rises and covers the screen at 1. */
+		/** Progres scroll 0..1; gelombang naik dan menutup layar pada 1. */
 		progress?: number;
-		/** Crown centre as a fraction of the canvas box (desktop). */
+		/** Pusat mahkota cipratan sebagai pecahan kotak canvas (desktop). */
 		anchorX?: number;
-		/** Puddle lip as a fraction of the canvas height, minus 0.1 (desktop). */
+		/** Bibir genangan sebagai pecahan tinggi canvas, dikurangi 0.1 (desktop). */
 		anchorY?: number;
-		/** Crown height as a fraction of the canvas height. */
+		/** Tinggi mahkota cipratan sebagai pecahan tinggi canvas. */
 		size?: number;
-		/** Liquid level at progress 1; 7.4 covers the box, lower values keep a visible surface. */
+		/** Tinggi cairan pada progres 1; 7.4 menutup kotak, nilai lebih rendah menyisakan permukaan yang terlihat. */
 		maxLevel?: number;
-		/** Swell energy floor (0..1), so the surface keeps rolling at any scroll position. */
+		/** Batas bawah energi alun (0..1), supaya permukaan terus bergulung di posisi scroll mana pun. */
 		minSwell?: number;
-		/** False keeps crests from throwing droplets. */
+		/** False membuat puncak gelombang tidak melempar tetesan. */
 		spray?: boolean;
-		/** Display-space liquid colour (0..1 RGB); defaults to brand pink. */
+		/** Warna cairan di display space (RGB 0..1); default pink brand. */
 		dye?: [number, number, number];
-		/** Eases the liquid into a flat colour (0..1 RGB) over this fraction of the box bottom. */
+		/** Meluruhkan cairan ke warna rata (RGB 0..1) sepanjang pecahan bagian bawah kotak ini. */
 		fade?: { color: [number, number, number]; height: number };
-		/** Replaces the default still image when the live renderer is unavailable. */
+		/** Mengganti gambar diam default saat renderer hidup tidak tersedia. */
 		still?: Snippet;
 		oncovered?: (covered: boolean) => void;
 		class?: string;
@@ -65,8 +65,8 @@ with static picture fallback. -->
 			mode = 'still';
 			return;
 		}
-		// Defer WebGL2 context + shader compilation until the wave approaches the viewport
-		// and scrolling pauses, so below-the-fold footers never stall active scroll frames.
+		// Tunda context WebGL2 + kompilasi shader sampai gelombang mendekati viewport
+		// dan scroll berhenti, supaya footer di bawah layar tidak pernah menghambat frame scroll aktif.
 		let disposed = false;
 		let cleanupLive: (() => void) | null = null;
 		let bootTimer: ReturnType<typeof setTimeout> | null = null;
@@ -78,9 +78,9 @@ with static picture fallback. -->
 		window.addEventListener('wheel', markScrolling, { passive: true });
 		window.addEventListener('touchmove', markScrolling, { passive: true });
 
-		const bootLive = () => {
+		const bootLive = async () => {
 			if (disposed || cleanupLive) return;
-			const cleanup = startLiveSplash(el, {
+			const cleanup = await startLiveSplash(el, {
 				coarse,
 				motion,
 				reduced,
@@ -100,7 +100,8 @@ with static picture fallback. -->
 					mode = 'still';
 				}
 			});
-			if (cleanup) {
+			if (disposed) cleanup?.();
+			else if (cleanup) {
 				mode = 'live';
 				cleanupLive = cleanup;
 			}
@@ -120,11 +121,11 @@ with static picture fallback. -->
 					return;
 				}
 				bootObserver.disconnect();
-				bootLive();
+				void bootLive();
 			};
 			if (lastScrollAt === 0) {
 				bootObserver.disconnect();
-				bootLive();
+				void bootLive();
 			} else {
 				bootTimer = setTimeout(waitIdle, 600);
 			}

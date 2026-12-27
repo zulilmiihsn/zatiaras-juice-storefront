@@ -1,7 +1,7 @@
 import type { RequestHandler } from './$types';
 import { isPosImageKey } from '$lib/core/live-menu';
 import { posMenuConfig } from '$lib/server/pos-menu';
-import type { ServerEnv } from '$lib/server/staff-session';
+import type { ServerEnv } from '$lib/server/secrets';
 
 const allowedTypes = new Set(['image/webp', 'image/png', 'image/jpeg']);
 

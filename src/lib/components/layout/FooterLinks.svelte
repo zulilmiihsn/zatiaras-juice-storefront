@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { CITIES, OUTLETS } from '$lib/core/outlets';
+	import { guidePath, MENU_GUIDES } from '$lib/data/menu-guides';
 	import ArrowIcon from '$lib/components/ArrowIcon.svelte';
 </script>
 
@@ -85,6 +86,14 @@
 				>Menu Lengkap</a
 			>
 		</li>
+		{#each MENU_GUIDES as guide (guide.slug)}
+			<li>
+				<a
+					class="inline-flex min-h-8 items-center text-[0.8125rem] text-white underline-offset-4 hover:underline sm:text-sm"
+					href={guidePath(guide)}>{guide.name}</a
+				>
+			</li>
+		{/each}
 		<li>
 			<a
 				class="inline-flex min-h-8 items-center gap-1.5 text-[0.8125rem] text-white/95 underline-offset-4 hover:underline focus-visible:outline-white sm:min-h-9 sm:gap-2 sm:text-sm sm:text-white"

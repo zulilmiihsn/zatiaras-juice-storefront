@@ -1,0 +1,36 @@
+{
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	"name": "zatiarasjuice",
+	"account_id": "96a8e5a4a22c86471601c5a0baf4ce43",
+	"compatibility_date": "2026-09-15",
+	"compatibility_flags": ["nodejs_als"],
+	"main": "worker/order-events.ts",
+	"durable_objects": {
+		"bindings": [{ "name": "ORDER_EVENTS", "class_name": "OrderEvents" }]
+	},
+	"migrations": [{ "tag": "order-events-v1", "new_sqlite_classes": ["OrderEvents"] }],
+	// 19.00 UTC = 03.00 WITA: hapus data pesanan yang lewat masa simpan.
+	"triggers": { "crons": ["0 19 * * *"] },
+	"assets": {
+		"binding": "ASSETS",
+		"directory": ".svelte-kit/cloudflare",
+		"html_handling": "none"
+	},
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "zatiaras-orders",
+			"database_id": "291c57cc-ad98-44bf-9e46-5ed7fa75b053",
+			"migrations_dir": "migrations"
+		}
+	],
+	"vars": {
+		"POS_MENU_URL": "https://zatiaraspos.pages.dev"
+	},
+	"workers_dev": true,
+	"preview_urls": false,
+	"observability": {
+		"enabled": true,
+		"logs": { "enabled": true, "invocation_logs": false }
+	}
+}

@@ -5,7 +5,6 @@
 	import { filterMenuSections, menuSections, type MenuCard } from '$lib/core/menu-sections';
 	import { liveMenu } from '$lib/stores/live-menu.svelte';
 	import { canonical } from '$lib/seo';
-	import { track } from '$lib/analytics/events';
 	import { cart } from '$lib/stores/cart.svelte';
 	import { canAcceptWebOrders, getOutlet, isValidOutletId } from '$lib/core/outlets';
 	import OutletSelector from '$lib/components/OutletSelector.svelte';
@@ -26,14 +25,12 @@
 		buildSheetItem,
 		isSheetItemStillValid,
 		resolveSuggestedCityId,
-		revalidateAndSwitchMenuOutlet,
-		trackMenuLocationChoice,
 		type MenuSheetItem
 	} from '$lib/components/menu/menu-helpers';
 
 	const title = 'Menu Zatiaras Juice | Samarinda · Berau · Balikpapan';
 	const desc =
-		'Pilihan jus segar Zatiaras: Alpukat Kocok, Jus Alpukat, Jus Mangga, Jus Naga. Pilih outlet pickup, order pickup cepat.';
+		'Cari jus buah, alpukat kocok, smoothies bowl, atau camilan? Lihat menu Zatiaras Juice dan pilih outlet untuk cek pilihan yang tersedia.';
 	const ldCrumb = buildMenuBreadcrumbJsonLd();
 
 	const initial = isValidOutletId(cart.outletId) ? (cart.outletId as OutletId) : 'juanda';
@@ -110,9 +107,9 @@
 	);
 
 	onMount(() => {
+		searchQuery = page.url.searchParams.get('cari')?.trim().slice(0, 100) ?? '';
 		const requestedOutlet = page.url.searchParams.get('outlet');
 		if (requestedOutlet) handleOutletChange(requestedOutlet);
-		track('menu_view', { outlet: activeOutlet, city: activeOutletInfo?.city ?? '' });
 		return () => clearTimeout(toastTimeout);
 	});
 
@@ -131,15 +128,13 @@
 		}
 		activeOutlet = targetOutlet as OutletId;
 		cart.setOutlet(targetOutlet);
-		track('outlet_selected', { outlet: targetOutlet, source: 'menu' });
-		trackMenuLocationChoice(targetOutlet as OutletId, suggestedCityId);
 		showToast(`Outlet beralih ke ${getOutlet(targetOutlet)?.name ?? targetOutlet}`);
 	}
 
 	function confirmOutletSwitch(): void {
 		if (!pendingOutletId) return;
 		const targetOutlet = pendingOutletId;
-		revalidateAndSwitchMenuOutlet(activeOutlet, targetOutlet, suggestedCityId);
+		cart.switchOutletWithRevalidation(targetOutlet, liveMenu.resolverFor(targetOutlet));
 		activeOutlet = targetOutlet;
 		pendingOutletId = null;
 		showToast(`Outlet beralih ke ${getOutlet(targetOutlet)?.name ?? targetOutlet}`);
@@ -147,6 +142,11 @@
 
 	function quickAdd(card: MenuCard) {
 		if (!canOrderHere) return;
+		// Tab lain bisa memindahkan keranjang ke outlet berbeda.
+		if (!cart.empty && cart.outletId !== activeOutlet) {
+			pendingOutletId = activeOutlet;
+			return;
+		}
 		const next = buildSheetItem(card, activeOutlet);
 		if (next) sheetItem = next;
 	}

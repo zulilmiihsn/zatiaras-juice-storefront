@@ -44,7 +44,7 @@
 .group-catalog .drinks .chosen {
 	border-color: var(--color-brand-line);
 }
-.group-catalog .drinks .empty {
+.group-catalog .drinks li.empty {
 	grid-column: 1/-1;
 	flex-direction: column;
 	justify-content: center;
@@ -52,7 +52,7 @@
 	font-weight: 700;
 	border: 0;
 }
-.group-catalog .empty button {
+.group-catalog li.empty button {
 	color: var(--color-brand-dark);
 	font-size: 0.875rem;
 	font-weight: 750;
@@ -142,6 +142,11 @@
 	border-radius: 3rem;
 	font-size: 1.1875rem;
 	font-weight: 800;
+}
+.group-catalog .drinks .group {
+	content-visibility: auto;
+	contain-intrinsic-height: auto var(--thumb);
+	overflow-clip-margin: 10px;
 }
 @media (prefers-reduced-motion: no-preference) {
 	.group-catalog .drinks .group {

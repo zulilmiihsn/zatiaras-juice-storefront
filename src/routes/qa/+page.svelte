@@ -23,7 +23,7 @@
 		try {
 			localStorage.setItem(KEY, JSON.stringify(done));
 		} catch {
-			/* Checklist stays usable when browser storage is unavailable. */
+			/* Checklist tetap bisa dipakai saat penyimpanan browser tidak tersedia. */
 		}
 	}
 

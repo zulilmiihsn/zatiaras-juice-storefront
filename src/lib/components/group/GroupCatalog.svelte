@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { Outlet, OutletId } from '$lib/core/contracts';
-	import { rupiah } from '$lib/core/whatsapp-order';
+	import { rupiah } from '$lib/core/format';
 	import { MAX_GROUP_LINES, MAX_GROUP_QTY } from '$lib/group/limits';
 	import ArrowIcon from '$lib/components/ArrowIcon.svelte';
 	import ProductThumb from '$lib/components/ProductThumb.svelte';
@@ -54,7 +54,7 @@
 	let catalog: HTMLElement;
 
 	function returnToMenu() {
-		// Keep the first matching result in view when filtering from further down the list.
+		// Jaga hasil cocok pertama tetap terlihat saat memfilter dari posisi jauh di bawah daftar.
 		if (catalog.getBoundingClientRect().top < 0) catalog.scrollIntoView({ block: 'start' });
 	}
 </script>
@@ -108,7 +108,7 @@
 					/>
 					<div class="drink-copy">
 						<span class="drink-name font-editorial font-bold">{m.name}</span>
-						<span class="drink-price">{rupiah(m.price)} <small>/ cup</small></span>
+						<span class="drink-price">{rupiah(m.price)} <small>/ item</small></span>
 					</div>
 					{#if !locked}
 						<div class="ml-auto shrink-0">
@@ -129,7 +129,7 @@
 						<button type="button" class="tap-scale" onclick={onresetsearch}>Lihat semua menu</button
 						>
 					{:else}
-						<p role="status">Belum ada minuman yang tersedia di outlet ini.</p>
+						<p role="status">Belum ada menu yang tersedia di outlet ini.</p>
 						<button type="button" class="tap-scale" onclick={onpickoutlet} disabled={pending}
 							>Ganti outlet</button
 						>
@@ -141,7 +141,7 @@
 	{#if cups}
 		<div class="jump">
 			<a class="tap-scale" href="#data-pemesan">
-				<span>{cups} cup</span>
+				<span>{cups} item</span>
 				Lihat pesanan <ArrowIcon class="size-4" />
 			</a>
 		</div>

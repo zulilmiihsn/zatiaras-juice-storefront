@@ -8,7 +8,7 @@ export function setupLenis(root: HTMLElement, sh: PageShim): void {
 		try {
 			lenis.destroy();
 		} catch {
-			/* ignore destroy error */
+			/* abaikan error destroy */
 		}
 		delete window.ZJ.lenis;
 	});

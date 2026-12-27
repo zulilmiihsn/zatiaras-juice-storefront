@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createDraft, makeOrderCode } from './orders';
+import { makeOrderCode } from '$lib/core/order-code';
+import { createDraft } from './orders';
 
 const line = {
 	menuItemId: 'jus-alpukat',

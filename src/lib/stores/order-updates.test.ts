@@ -58,6 +58,25 @@ afterEach(() => {
 	vi.useRealTimers();
 });
 
+it('checks for late receipts without a socket, then resumes normal updates', async () => {
+	setup();
+	Reflect.deleteProperty(window, 'WebSocket');
+	const read = vi
+		.fn<() => Promise<boolean | 'reconcile' | 'manual'>>()
+		.mockResolvedValueOnce('reconcile')
+		.mockResolvedValueOnce('manual')
+		.mockResolvedValue(false);
+	const watcher = watchOrder('ZT-ABC234', read);
+	await vi.advanceTimersByTimeAsync(28000);
+	expect(read).toHaveBeenCalledTimes(1);
+	await vi.advanceTimersByTimeAsync(64000);
+	expect(read).toHaveBeenCalledTimes(2);
+	await watcher.refresh();
+	await vi.advanceTimersByTimeAsync(4000);
+	expect(read).toHaveBeenCalledTimes(4);
+	watcher.close();
+});
+
 it('coalesces pushes during a read and closes subscriptions on a final status', async () => {
 	setup();
 	let resolveFirst!: (terminal: boolean) => void;

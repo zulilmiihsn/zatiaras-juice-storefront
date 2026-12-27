@@ -1,13 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import {
-	deleteGroupDraft,
-	listGroups,
-	totalCups,
-	advanceGroupPure,
-	makeGroupCode,
-	submitGroupPure,
-	reviewGroupPure
-} from './logic';
+import { deleteGroupDraft, listGroups, totalCups, submitGroupPure } from './logic';
+import { makeGroupCode } from '$lib/core/order-code';
 
 vi.mock('$app/environment', () => ({ browser: true }));
 
@@ -49,22 +42,6 @@ describe('group', () => {
 				{ menuItemId: 'b', qty: 2 }
 			])
 		).toBe(9);
-	});
-
-	it('lifecycle kunci di luar alur', () => {
-		let all = submitGroupPure([], {
-			outletId: 'juanda',
-			name: 'T',
-			whatsapp: '+6281',
-			schedule: 'x',
-			lines: []
-		});
-		expect(all[0].state).toBe('REVIEWING');
-		expect(() => advanceGroupPure(all, all[0].id, 'READY')).toThrow();
-		all = reviewGroupPure(all, all[0].id, true);
-		expect(all[0].state).toBe('APPROVED');
-		all = advanceGroupPure(all, all[0].id, 'PENDING_PAYMENT');
-		expect(all[0].state).toBe('PENDING_PAYMENT');
 	});
 
 	it('kode group GR- unik per submit', () => {

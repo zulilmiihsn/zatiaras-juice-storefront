@@ -1,6 +1,7 @@
 <script lang="ts">
 	import './cart.css';
 	import { onMount } from 'svelte';
+	import { browser } from '$app/environment';
 	import { cart } from '$lib/stores/cart.svelte';
 	import { MENU_VERIFIED } from '$lib/data/menu';
 	import { liveMenu } from '$lib/stores/live-menu.svelte';
@@ -11,7 +12,6 @@
 	import { checkoutGate, hasQrisOrSim } from '$lib/core/checkout-gate';
 	import { page } from '$app/state';
 	import type { OutletId } from '$lib/core/contracts';
-	import { track } from '$lib/analytics/events';
 	import { canonical, breadcrumbJsonLd, jsonLdTag } from '$lib/seo';
 	import JuiceStillLife from '$lib/components/JuiceStillLife.svelte';
 	import ArrowIcon from '$lib/components/ArrowIcon.svelte';
@@ -58,31 +58,23 @@
 		])
 	);
 
-	onMount(() => {
-		track('cart_view', {
-			outlet: cart.outletId,
-			...(MENU_VERIFIED && liveMenu.verified(cart.outletId) ? { value: cart.subtotal } : {})
-		});
-	});
+	onMount(() => {});
 
 	const gate = $derived(
 		checkoutGate({
-			outletOpen: ((o) => (o ? canAcceptWebOrders(o) : false))(getOutlet(cart.outletId)),
+			outletOpen: !!cartOutlet && canAcceptWebOrders(cartOutlet),
 			menuVerified: MENU_VERIFIED,
 			availabilityVerified: liveMenu.verified(cart.outletId),
-			hasQris: page.data.qrisGateway || hasQrisOrSim(undefined, page.data.qrisSim)
+			hasQris: page.data.qrisGateway || hasQrisOrSim(cartOutlet, page.data.qrisSim)
 		})
 	);
 
 	function updateQuantity(line: (typeof cart.lines)[number], next: number): void {
 		cart.qty(lineKey(line), next);
-		if (next < line.qty)
-			track('remove_from_cart', { menu: line.menuItemId, outlet: cart.outletId });
 	}
 
-	function upsize(key: string, menuItemId: string): void {
+	function upsize(key: string): void {
 		cart.upsize(key);
-		track('upsell_accepted', { kind: 'jumbo', menu: menuItemId, outlet: cart.outletId });
 	}
 
 	function handleOutletChange(newOutlet: string): void {
@@ -93,22 +85,7 @@
 	function confirmOutletSwitch(): void {
 		if (!pendingOutletId) return;
 		const target = pendingOutletId;
-		if (target === cart.outletId) {
-			cart.switchOutletWithRevalidation(target, liveMenu.resolverFor(target));
-			pendingOutletId = null;
-			return;
-		}
-		track('cart_revalidation_started', { from: cart.outletId, to: target });
-		const result = cart.switchOutletWithRevalidation(target, liveMenu.resolverFor(target));
-		track('cart_revalidation_completed', {
-			to: target,
-			kept: result.lines.length,
-			removed: result.removed.length
-		});
-		if (result.priceChanged.length > 0) track('cart_price_changed_after_switch', { to: target });
-		if (result.removed.length > 0) track('cart_item_unavailable_after_switch', { to: target });
-		track('outlet_changed', { to: target });
-		track('outlet_selected', { outlet: target, source: 'cart' });
+		cart.switchOutletWithRevalidation(target, liveMenu.resolverFor(target));
 		pendingOutletId = null;
 	}
 </script>
@@ -141,7 +118,10 @@
 			</header>
 		{/if}
 
-		{#if cart.empty}
+		<!-- Isi keranjang hanya ada di browser, jadi server tidak boleh menyebutnya kosong. -->
+		{#if !browser}
+			<p class="sr-only" role="status">Memuat keranjang</p>
+		{:else if cart.empty}
 			<!-- EMPTY STATE -->
 			<section class="empty-cart scene-host" aria-labelledby="empty-title">
 				<div class="empty-copy">

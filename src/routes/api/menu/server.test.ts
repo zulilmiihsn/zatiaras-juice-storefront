@@ -42,6 +42,24 @@ const call = async () => {
 describe('GET /api/menu', () => {
 	beforeEach(() => getLiveMenu.mockReset());
 
+	it('tidak mengirim batas stok checkout ke browser', async () => {
+		const { getLiveMenu: fetchMenu } =
+			await vi.importActual<typeof import('$lib/server/pos-menu')>('$lib/server/pos-menu');
+		const product = { ...pos({ name: 'Jus Alpukat' }), id: 'pos-alpukat', availableQty: 12345 };
+		const live = await fetchMenu(
+			{ POS_MENU_URL: 'https://pos.example.test', POS_API_TOKEN: 'x'.repeat(24) },
+			'juanda',
+			{
+				forCheckout: true,
+				fetchImpl: async () => Response.json({ ok: true, outletId: 'juanda', items: [product] })
+			}
+		);
+		getLiveMenu.mockResolvedValue(live);
+		const result = await call();
+		expect(result.catalog?.[0]).toMatchObject({ id: product.id, available: true });
+		expect(JSON.stringify(result)).not.toMatch(/availableQty|trackedStockById|12345/);
+	});
+
 	it('produk POS yang diganti nama tetap cocok lewat ID dan membawa nama POS', async () => {
 		const renamed = { ...pos({ name: 'Alpukat Segar' }), id: 'pos-alpukat', category: null };
 		const extra = { ...pos({ name: 'Camilan Uji' }), id: 'pos-extra', category: 'Camilan' };

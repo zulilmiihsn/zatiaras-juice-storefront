@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { rupiah } from '$lib/core/format';
 	import type { OutletId } from '$lib/core/contracts';
 	import { MENU_VERIFIED } from '$lib/data/menu';
 	import { posImagePath, posLineId } from '$lib/core/live-menu';
@@ -74,12 +75,12 @@
 						{@const isSoldOut = liveMenu.verified(activeOutlet) && status === 'SOLD_OUT'}
 						{@const price = item ? liveMenu.priceFor(item, activeOutlet) : pos?.price}
 						{@const inCartQty = qtyBySlug[item?.slug ?? posLineId(row.key)] ?? 0}
-						<li>
-							<article class="product group" style:--i={Math.min(i, 5)}>
+						<li style:--i={Math.min(i, 5)}>
+							<article class="product group">
 								<div class="art" data-drink={item?.slug}>
 									<ProductThumb
 										catalog
-										slug={item?.slug ?? ''}
+										slug={item?.slug ?? posLineId(row.key)}
 										name={row.name}
 										imageSrc={posImagePath(pos?.imageKey)}
 										class="size-full"
@@ -102,11 +103,11 @@
 										{/if}
 									</h3>
 									{#if MENU_VERIFIED && liveMenu.verified(activeOutlet) && price !== undefined}
-										<p class="price">Rp{price.toLocaleString('id-ID')}</p>
+										<p class="price">{rupiah(price)}</p>
 									{/if}
 									{#if !item && pos && pos.jumboPrice !== null}
 										<p class="text-xs text-muted">
-											Jumbo Rp{pos.jumboPrice.toLocaleString('id-ID')}
+											Jumbo {rupiah(pos.jumboPrice)}
 										</p>
 									{/if}
 									{#if badge}

@@ -1,6 +1,6 @@
 import type { PageShim, TimerId } from '../types.ts';
 
-/* Sticky scroll-driven 3-step showcase for #pesan (click/swipe also jump to any step). */
+/* Showcase 3 langkah sticky yang digerakkan scroll untuk #pesan (klik/swipe juga bisa lompat ke langkah mana pun). */
 export function setupOrderDemo(sh: PageShim): void {
 	const { addEventListener, requestAnimationFrame, setTimeout, setInterval, IntersectionObserver } =
 		sh;

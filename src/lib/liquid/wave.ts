@@ -1,7 +1,7 @@
-// Rasterized liquid sheet: deformation runs on a bounded mesh, once per vertex.
-// The fragment shader only lights the surface; it never traces rays through it.
-// The top edge follows a simulated wave line; droplets thrown by colliding crests
-// are drawn as lit, velocity-stretched sphere impostors in the same material.
+// Lembaran cairan ter-rasterisasi: deformasi berjalan di mesh terbatas, sekali per vertex.
+// Fragment shader hanya menerangi permukaan; tidak pernah melakukan ray tracing menembusnya.
+// Tepi atas mengikuti garis gelombang simulasi; droplet yang terlempar dari puncak bertabrakan
+// digambar sebagai impostor bola berpencahayaan, ditarik sesuai velocity, dengan material yang sama.
 import { FIELD_HEIGHT, FIELD_WIDTH, SurfaceWaves } from './surface-waves';
 import { CREST_BASE, LINE_CELLS, WaveLine, shapeCrest } from './wave-line';
 import {
@@ -12,6 +12,7 @@ import {
 	createSheetMesh,
 	getUniformLocations,
 	liquidBackingSize,
+	programsLinked,
 	uploadCameraUniforms
 } from './wave-gl';
 import { COMP_FS, COMP_VS, DROP_FS, DROP_VS, WAVE_FS, WAVE_VS } from './wave-shaders';
@@ -46,12 +47,12 @@ export class WaveRenderer {
 		gl.enable(gl.DEPTH_TEST);
 	}
 
-	/** Null when WebGL2 or the shader is unavailable; callers show the static fallback. */
-	static create(
+	/** Null jika WebGL2 atau shader tidak tersedia; pemanggil menampilkan fallback statis. */
+	static async create(
 		canvas: HTMLCanvasElement,
 		coarse: boolean,
 		enableSpray = true
-	): WaveRenderer | null {
+	): Promise<WaveRenderer | null> {
 		let gl: WebGL2RenderingContext | null = null;
 		const programs: WebGLProgram[] = [];
 		try {
@@ -73,6 +74,7 @@ export class WaveRenderer {
 				compProg = createProgram(gl, COMP_VS, COMP_FS);
 				programs.push(compProg);
 			}
+			await programsLinked(gl, programs);
 			return new WaveRenderer(gl, programs[0], dropProg, compProg, coarse);
 		} catch (error) {
 			for (const prog of programs) gl?.deleteProgram(prog);
@@ -90,7 +92,7 @@ export class WaveRenderer {
 		}
 	}
 
-	/** False stops crests from throwing droplets; the surface still swells and breaks. */
+	/** False menghentikan puncak melempar droplet; permukaan tetap bergelombang dan pecah. */
 	set spray(value: boolean) {
 		this.line.spray = value;
 	}

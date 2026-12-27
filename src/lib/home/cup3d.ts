@@ -44,6 +44,8 @@ export default async function startCup3d(shim: Shim, assets: HomeAssets): Promis
 	const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 	renderer.setPixelRatio(Math.min(1.5, ZJ.pixelRatio ?? window.devicePixelRatio));
 	renderer.setClearColor(0x000000, 0);
+	// Membaca log shader menunggu GPU dan membuat halaman macet pada frame pertama.
+	renderer.debug.checkShaderErrors = import.meta.env.DEV;
 	renderer.toneMapping = THREE.NeutralToneMapping;
 	renderer.toneMappingExposure = 1.18;
 	renderer.shadowMap.enabled = true;
@@ -242,11 +244,11 @@ export default async function startCup3d(shim: Shim, assets: HomeAssets): Promis
 					renderer.dispose();
 					renderer.forceContextLoss();
 				} catch {
-					/* ignore late WebGL teardown error */
+					/* abaikan error teardown WebGL yang terlambat */
 				}
 			}, 60);
 		} catch {
-			/* ignore teardown error */
+			/* abaikan error teardown */
 		}
 	});
 }

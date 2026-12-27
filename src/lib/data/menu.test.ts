@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AVAILABILITY_VERIFIED, MENU, MENU_VERIFIED, getMenuItem } from './menu';
 import { canonical, productJsonLd, localBusinessJsonLd } from '../seo';
+import { getOutlet } from '../core/outlets';
 
 describe('discovery data', () => {
 	it('harga terverifikasi, ketersediaan belum', () => {
@@ -18,19 +19,10 @@ describe('discovery data', () => {
 					name: 'x',
 					description: 'y',
 					url: canonical('/menu/x'),
-					price: 1,
-					availability: 'InStock'
+					offer: { price: 1, availability: 'InStock' }
 				})
 			)
 		).not.toThrow();
-		expect(() =>
-			JSON.parse(
-				localBusinessJsonLd({
-					name: 'Juanda',
-					url: canonical('/samarinda/juanda'),
-					hours: 'Mo-Su 07:00-23:00'
-				})
-			)
-		).not.toThrow();
+		expect(() => JSON.parse(localBusinessJsonLd(getOutlet('juanda')!))).not.toThrow();
 	});
 });

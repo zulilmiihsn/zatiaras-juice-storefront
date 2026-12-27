@@ -19,7 +19,7 @@ export const TOP: Record<string, 'milo' | 'whip'> = { kocok: 'milo', babymango: 
 export const LQ = { RB: 0.275, RT: 0.45, H: 1.33, WALL: 0.007, Y0: 0.028, YT: 1.305 };
 export const rIn = (y: number): number => LQ.RB + (LQ.RT - LQ.RB) * (y / LQ.H) - LQ.WALL - 0.0008;
 
-/* Clear PP: reflected light brightness drives alpha over the page behind. */
+/* PP bening: kecerahan cahaya pantulan menentukan alpha terhadap halaman di belakangnya. */
 export function plasticGloss(r: number, cover: number): THREE.MeshStandardMaterial {
 	const m = new THREE.MeshStandardMaterial({
 		color: 0x000000,
@@ -52,7 +52,7 @@ export function plasticGloss(r: number, cover: number): THREE.MeshStandardMateri
 	return m;
 }
 
-/* Milky film of the plastic: hazier at grazing angles, bends, and the overlapping rim flange. */
+/* Lapisan susu pada plastik: lebih buram pada sudut grazing, tekukan, dan flange rim yang bertumpuk. */
 export function plasticFilm(
 	o: number,
 	isLid: boolean,

@@ -24,7 +24,7 @@ See `src/lib/core/contracts.ts`, `src/lib/core/outlets.ts`, `src/lib/data/menu.t
 
 `readRememberedOutlet()` → `suggestFromCf(cf)` (Cloudflare city/region → city
 suggestion, never outlet lock) → manual `OutletSelector` → explicit browser geo
-(`nearestOutlet` stays null while branch coordinate coverage is incomplete → safe fallback).
+(on `/locations`, coordinates select the nearest city only, never an outlet).
 
 ## Cart invariant
 
@@ -33,8 +33,12 @@ store `switchOutletWithRevalidation` persists + remembers outlet. UI confirms fi
 
 ## Stack
 
-SvelteKit + Cloudflare (`wrangler.jsonc`, adapter-cloudflare), TypeScript/Zod-style
+SvelteKit + Cloudflare (`wrangler.jsonc`, `wrangler.production.jsonc`, adapter-cloudflare), TypeScript/Zod-style
 contracts, Vitest. SSR/prerender for brand/city/outlet/menu factual content.
+The Worker entry `worker/order-events.ts` hosts the `OrderEvents` Durable Object for live
+order and menu updates. A daily cron (03:00 WITA) deletes orders older than 60 days.
+`src/lib/server/orders-db/visitor-limit.ts` limits orders per visitor. `src/hooks.server.ts`
+and `/_headers` send security headers (`frame-ancestors 'self'`, `nosniff`).
 
 Homepage map: lazy MapLibre GL JS + dedicated Vite worker, static
 `/maps/zatiaras.json`, OpenFreeMap vector tiles/glyphs/sprites. No API key or
@@ -53,13 +57,8 @@ Cooperative touch gestures preserve page scrolling; no scroll-wheel zoom capture
 Dispose map, markers, observer, media listeners, startup timer and tweens on unmount.
 Provider failure or missing WebGL leaves outlet selectors/navigation available.
 
-Juanda coordinate provenance (2026-10-12): employer listing
-https://www.kitalulus.com/company/zatiaras-juice-samarinda-r6vq publishes
-`G4FP+GX5, Jl. Ir. H. Juanda, Sidodadi, Samarinda`. Google Open Location Code
-`recoverNearest` against the existing Samarinda city reference yields
-`6PFVG4FP+GX5`, cell centre `-0.4762375, 117.137484375`. Remaining four branches
-have no verified coordinates and are not plotted. No inferred nearest-outlet
-ranking while coverage is incomplete. Source geography for overview cameras
+All four outlets have verified coordinates from owner-provided Google Maps pins
+(2026-12-22, see `src/lib/core/outlets.ts`). Source geography for overview cameras
 remains the existing `CITY_CENTROIDS`; centroids never become outlet markers.
 Balikpapan's overview/coarse city reference uses the OSM `place=city` feature
 https://api.openstreetmap.org/api/0.6/node/2417847197.json:
@@ -89,8 +88,7 @@ city-area reference for overview and coarse suggestions, not Merah Delima's pin.
   D1 databases for Juanda, Merah Delima and Kutilang, and set the same staging-only secret as
   `POS_API_TOKEN` (web) and `WEB_ORDERS_TOKEN` (POS). Check catalog price, checkout total,
   retry of POS acceptance, and `READY` with the same queue number in tracking.
-- Do not enable public checkout from this staging setup: manual QRIS is not the production
-  server-verified payment flow. The Balikpapan POS branch maps to the current `kutilang`
+- Keep simulation isolated to staging. The Balikpapan POS branch maps to the current `kutilang`
   web outlet; verify additional branch-to-outlet mappings before expanding.
 
 ## In-store self-ordering
@@ -142,6 +140,19 @@ and deploys with simulation enabled. Exercise checkout, repeat the same submissi
 order appears once in the correct branch, accept it, then check the queue number and pickup status.
 The POS poll can repair missed progress on confirmed or preparing orders.
 
+The authenticated POS menu must report `webOrderIntake: true` before the storefront
+accepts new kiosk or production static QRIS orders. Older branches can still serve
+their catalog. The order page directs customers to the cashier until the branch
+supports intake. Tracked items share one quantity limit per product across all
+customizations. Checkout checks the latest stock without reserving it.
+
+For a delayed cashier confirmation, the POS sends its original receipt timestamp,
+merchandise total and daily queue number. The merchandise total excludes the unique
+payment code. Only a matching receipt issued within the original payment window
+can recover an expired cashier payment. For groups this window opens at approval.
+The POS queue includes eligible expired orders for 24 hours. Staff must investigate
+unresolved receipts against the original order and payment record before charging again.
+
 After a committed checkout or payment, the web Worker sends an authenticated, empty
 `POST /api/public/web-orders/notify?outlet=...` to POS. The branch publishes a `web_orders`
 signal. Cashiers reload their own authenticated queue, including while viewing other Antrean tabs.
@@ -164,6 +175,15 @@ currency and total. Confirm successful payment, redelivery, expiry and refund in
 Check the POS ledger manually for any refund after acceptance. A refund notification cannot void a
 committed sale automatically.
 
+For remote static QRIS, operations must verify the merchant and outlet on the original QRIS
+image from the payment provider. Place it in `static/qris/<outlet-id>.<ext>` (PNG, JPEG, or WebP,
+lowercase extension), then set that outlet's `qrisImage` to `/qris/<outlet-id>.<ext>` in
+`src/lib/core/outlets.ts`. Both the exact file and the outlet setting must be present in the
+same build. This outlet uses cashier confirmation for new remote orders. The customer pays
+the exact server total including its unique code. Group orders receive their code on approval.
+Staff must match the amount in the outlet's merchant ledger before accepting. Kiosk customers
+pay the exact item total at the counter.
+
 For production, provision a dedicated Worker and D1, apply migrations in order and use a new
 POS bearer secret. Use the production POS gateway as `POS_MENU_URL`, configure the exact HTTPS
 storefront origin as `PAYMENT_PUBLIC_ORIGIN`, and keep simulation disabled. Activate
@@ -175,7 +195,8 @@ disabled payment configuration, overdue orders or unresolved partial refunds. In
 reported outlet and stage against the provider status and the POS sale before replaying anything.
 With the corresponding server token in the environment, run
 `rtk bun scripts/check-order-integration.mjs https://zatiarasjuice-staging.zulilmiihsn.workers.dev simulation`.
-For production use the configured origin and `production`. The check reports aggregate counts.
+For production use the configured origin and `production` (gateway) or `static` (static QRIS only).
+Health lists the configured static QRIS outlets in `staticOutlets`. The check reports aggregate counts.
 
 If a release fails, stop new checkout traffic, record pending payment references, and roll back
 the Worker to the recorded version using the correct account and Worker name. Keep the additive
@@ -184,5 +205,4 @@ incident procedure after reconciling writes made after the bookmark.
 
 ## Open (do not invent)
 
-Production DB, payment provider, group threshold, slot capacity, final menu/price,
-refund automation, verified outlet coords/hours/addresses for Berau/Balikpapan.
+Payment provider, group threshold, slot capacity, final menu/price, refund automation.

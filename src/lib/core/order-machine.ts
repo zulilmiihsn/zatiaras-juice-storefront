@@ -8,7 +8,11 @@ export function assertTransition(from: OrderState, to: OrderState): void {
 	if (!canTransition(from, to)) throw new Error(`illegal:${from}->${to}`);
 }
 
-// Payment vs fulfillment jangan blur. FR-ORDER-003.
-export function isPaidException(state: OrderState): boolean {
-	return state === 'FULFILLMENT_FAILED';
-}
+// Status akhir: tidak berubah lagi, jadi tidak perlu dipantau.
+export const FINAL_ORDER_STATES: OrderState[] = [
+	'COMPLETED',
+	'REJECTED',
+	'CANCELLED',
+	'EXPIRED',
+	'REFUNDED'
+];

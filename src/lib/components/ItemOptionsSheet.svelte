@@ -9,9 +9,9 @@
 		type ItemOptions
 	} from '$lib/core/options';
 	import type { AddOn } from '$lib/core/contracts';
-	import { loadDrinkOptions, rememberDrinkOptions } from '$lib/stores/drink-options';
 	import DrinkOptions from './DrinkOptions.svelte';
-	import { rupiah } from '$lib/core/whatsapp-order';
+	import { liveMenu } from '$lib/stores/live-menu.svelte';
+	import { rupiah } from '$lib/core/format';
 	import ProductThumb from '$lib/components/ProductThumb.svelte';
 	import { flavourFor } from '$lib/data/flavours';
 
@@ -19,11 +19,10 @@
 		item: { slug: string; name: string; imageSrc?: string; addOns?: AddOn[] } | null;
 		basePrice: number;
 		jumboPrice?: number | null;
-		remember?: boolean;
 		onadd: (opts: ItemOptions, qty: number, unit: number, extras: DrinkExtras) => void;
 		onclose: () => void;
 	}
-	let { item, basePrice, jumboPrice = null, remember = true, onadd, onclose }: Props = $props();
+	let { item, basePrice, jumboPrice = null, onadd, onclose }: Props = $props();
 
 	let dialog: HTMLDialogElement;
 	let opts = $state<ItemOptions>({ ...DEFAULT_OPTIONS });
@@ -38,8 +37,7 @@
 
 	$effect(() => {
 		if (!item) return;
-		const saved = remember ? loadDrinkOptions() : DEFAULT_OPTIONS;
-		opts = { ...saved, size: canJumbo ? saved.size : 'REG' };
+		opts = { ...DEFAULT_OPTIONS };
 		qty = 1;
 		note = '';
 		addOns = [];
@@ -56,7 +54,6 @@
 
 	function add() {
 		const final: ItemOptions = { ...opts, size: canJumbo ? opts.size : 'REG' };
-		if (remember) rememberDrinkOptions(final);
 		onadd(final, qty, unit, selectedExtras(addOns, note));
 	}
 </script>
@@ -94,6 +91,7 @@
 				</div>
 			</div>
 			<DrinkOptions
+				food={liveMenu.isFood(item.slug)}
 				offers={item.addOns}
 				bind:note
 				bind:addOns
@@ -143,10 +141,10 @@
 		aspect-ratio: 1;
 		flex: none;
 	}
-	.visual :global(.thumb:has(.catalog-photo)) {
+	.visual :global(.thumb:not(.placeholder)) {
 		border-radius: 1.1rem;
 	}
-	.visual :global(.thumb:not(:has(.catalog-photo))) {
+	.visual :global(.placeholder) {
 		background: transparent;
 	}
 	h2 {
