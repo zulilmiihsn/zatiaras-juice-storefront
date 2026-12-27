@@ -7,7 +7,7 @@
 		'Informasi tentang penggunaan website, pemesanan pickup, outlet, group order, dan pembayaran Zatiaras Juice.';
 	const ldCrumb = jsonLdTag(
 		breadcrumbJsonLd([
-			{ name: 'Home', url: canonical('/') },
+			{ name: 'Beranda', url: canonical('/') },
 			{ name: 'Syarat & Ketentuan', url: canonical('/terms') }
 		])
 	);

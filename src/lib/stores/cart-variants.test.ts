@@ -118,4 +118,20 @@ describe('cart varian', () => {
 		expect(upsizeLine([unknown], lineKey(unknown))).toEqual([unknown]);
 		expect(upsizeGain(unknown)).toBe(0);
 	});
+
+	it('menolak tambahan di atas 20 item per pilihan dan 20 pilihan', () => {
+		const lines = [{ ...base, qty: 15 }];
+		expect(addLine(lines, { ...base, qty: 5 })[0].qty).toBe(20);
+		expect(addLine(lines, { ...base, qty: 15 })).toBe(lines);
+
+		const full = Array.from({ length: 20 }, (_, i) => ({ ...base, note: `${i}` }));
+		expect(addLine(full, base)).toBe(full);
+		expect(addLine(full, { ...base, note: '3' })[3].qty).toBe(base.qty * 2);
+	});
+
+	it('tidak menggabungkan ke Jumbo bila hasilnya lebih dari 20 item', () => {
+		const jumbo = upsizeLine([{ ...base, qty: 12 }], lineKey(base))[0];
+		const lines = [{ ...base, qty: 12 }, jumbo];
+		expect(upsizeLine(lines, lineKey(base))).toBe(lines);
+	});
 });

@@ -4,6 +4,7 @@
 	import FooterLinks from './FooterLinks.svelte';
 	import lockupFooter from '$lib/assets/brand/ZJ_LOGO_PRIMARY_LOCKUP_MAGENTA_TRANSPARENT_v01_2026-09-04.svg';
 	import zcup from '$lib/assets/brand/ZJ_CUP_STANDALONE.svg';
+	import { INSTAGRAM_URL } from '$lib/seo';
 
 	let { browsing }: { browsing: boolean } = $props();
 
@@ -81,7 +82,7 @@
 					</p>
 					<div class="mt-4 flex items-center gap-3">
 						<a
-							href="https://instagram.com/zatiaras_juice"
+							href={INSTAGRAM_URL}
 							target="_blank"
 							rel="noopener noreferrer"
 							aria-label="Instagram Zatiaras Juice"

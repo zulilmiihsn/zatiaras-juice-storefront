@@ -71,28 +71,6 @@ export function suggestFromCf(
 	};
 }
 
-export function suggestionWithRememberedFirst(
-	cf: Parameters<typeof suggestFromCf>[0]
-): LocationSuggestion {
-	const { outlet } = readRememberedOutlet();
-	if (outlet) {
-		const city = getCity(outlet.cityId);
-		return {
-			city,
-			outlets: city ? OUTLETS.filter((o) => o.cityId === city.id) : [outlet],
-			source: 'remembered',
-			label: `Outlet: ${outlet.name}, ${outlet.city}`
-		};
-	}
-	const ip = suggestFromCf(cf);
-	if (ip) return ip;
-	return {
-		source: 'manual',
-		outlets: [...OUTLETS],
-		label: 'Pilih kota dan outlet manual.'
-	};
-}
-
 // Centroid kota kasar (publik, untuk saran kota saja — BUKAN pin outlet).
 // Samarinda dari repo resmi tim; Balikpapan pusat kota umum.
 // Berau dikoreksi 2026-10-12 dari profil terbitan Kelurahan Tanjung Redeb:

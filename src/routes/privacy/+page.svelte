@@ -7,7 +7,7 @@
 		'Data apa yang dipakai saat kamu memesan di website Zatiaras Juice, untuk apa, siapa yang melihatnya, dan berapa lama disimpan.';
 	const ldCrumb = jsonLdTag(
 		breadcrumbJsonLd([
-			{ name: 'Home', url: canonical('/') },
+			{ name: 'Beranda', url: canonical('/') },
 			{ name: 'Kebijakan Privasi', url: canonical('/privacy') }
 		])
 	);

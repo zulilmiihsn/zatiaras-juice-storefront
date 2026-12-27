@@ -12,11 +12,11 @@
 		cartOutlet: Outlet | undefined;
 		gate: { open: boolean; reason?: GateReason };
 		needsConfirmation: boolean;
-		onReviewChanges: () => void;
-		onOpenSelector: () => void;
+		onreviewchanges: () => void;
+		onopenselector: () => void;
 	}
 
-	let { cartOutlet, gate, needsConfirmation, onReviewChanges, onOpenSelector }: Props = $props();
+	let { cartOutlet, gate, needsConfirmation, onreviewchanges, onopenselector }: Props = $props();
 
 	const checking = $derived(liveMenu.isLoading(cart.outletId));
 	const failed = $derived(liveMenu.refreshFailedFor(cart.outletId));
@@ -63,7 +63,7 @@
 				>
 			{:else if needsConfirmation && cartOutlet}
 				<p role="status" class="receipt-notice">Harga atau stok berubah.</p>
-				<button type="button" class="cart-primary tap-scale w-full" onclick={onReviewChanges}
+				<button type="button" class="cart-primary tap-scale w-full" onclick={onreviewchanges}
 					>Tinjau perubahan</button
 				>
 			{:else if gate.open}
@@ -76,7 +76,7 @@
 					type="button"
 					aria-haspopup="dialog"
 					class="cart-primary tap-scale w-full"
-					onclick={onOpenSelector}
+					onclick={onopenselector}
 				>
 					Pilih outlet lain
 				</button>

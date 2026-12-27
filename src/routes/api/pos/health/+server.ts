@@ -4,11 +4,11 @@ import { AWAITING_TTL_MS } from '$lib/server/orders-db';
 import { gatewayConfig, simulationEnabled } from '$lib/server/qris';
 import { OUTLETS } from '$lib/core/outlets';
 import { staticQrisImage } from '$lib/core/static-qris';
-import type { ServerEnv } from '$lib/server/secrets';
+import { serverEnv } from '$lib/server/secrets';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ request, platform, url }) => {
-	const env = platform?.env as unknown as ServerEnv | undefined;
+	const env = serverEnv(platform);
 	const headers = { 'cache-control': 'no-store' };
 	if (!posAuthorized(request, env)) return new Response(null, { status: 401, headers });
 	if (!env?.DB) return new Response(null, { status: 503, headers });

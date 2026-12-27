@@ -2,7 +2,7 @@ import type { Order, OutletId } from '$lib/core/contracts';
 import { posLineId } from '$lib/core/live-menu';
 import { isValidOutletId } from '$lib/core/outlets';
 import type { GroupRequest } from '$lib/group/logic';
-import { witaDate } from '$lib/group/schedule';
+import { witaDate, witaTime } from '$lib/group/schedule';
 import { readRememberedOutlet } from '$lib/location/suggest';
 
 export interface GroupMenuItem {
@@ -57,15 +57,7 @@ export const RETRY_MESSAGE =
 	'Status kiriman belum bisa dipastikan. Ketuk Cek kiriman untuk membuka pesananmu.';
 
 export function formatPickupFields(pickupAt: number): { date: string; time: string } {
-	return {
-		date: witaDate(pickupAt),
-		time: new Intl.DateTimeFormat('en-GB', {
-			timeZone: 'Asia/Makassar',
-			hour: '2-digit',
-			minute: '2-digit',
-			hourCycle: 'h23'
-		}).format(pickupAt)
-	};
+	return { date: witaDate(pickupAt), time: witaTime(pickupAt) };
 }
 
 export function readPendingGroup(): PendingGroup | null {

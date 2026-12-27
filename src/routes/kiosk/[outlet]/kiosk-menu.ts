@@ -1,10 +1,11 @@
 import type { Order, OutletId } from '$lib/core/contracts';
 import { posLineId } from '$lib/core/live-menu';
 import type { MenuCard } from '$lib/core/menu-sections';
-import type { DrinkExtras, ItemOptions } from '$lib/core/options';
+import { CART_LIMIT_MESSAGE, type DrinkExtras, type ItemOptions } from '$lib/core/options';
 import { addLine, checkoutLines, type Line } from '$lib/stores/cart-logic';
 import { saveOrder } from '$lib/stores/orders';
 import { liveMenu } from '$lib/stores/live-menu.svelte';
+import { isOrderCode } from '$lib/core/order-code';
 
 export function setupTabletIdleWatch(options: {
 	idleUrl: () => string;
@@ -77,10 +78,7 @@ export function addKioskCardLine(
 			availability: 'AVAILABLE'
 		})
 	);
-	if (next.length > 20 || next.some((line) => line.qty > 20)) {
-		return { problem: 'Maksimal 20 pilihan dan 20 item per pilihan.' };
-	}
-	return { lines: next };
+	return next === lines ? { problem: CART_LIMIT_MESSAGE } : { lines: next };
 }
 
 export type KioskSubmitOutcome =
@@ -161,7 +159,7 @@ export async function submitKioskOrder(params: {
 			'id' | 'items' | 'total' | 'payTotal' | 'state' | 'paymentMode' | 'pickupNote' | 'expiresAt'
 		> & { name: string };
 		if (
-			!/^ZT-[A-Z2-9]{6}$/.test(result.id) ||
+			!isOrderCode(result.id) ||
 			result.paymentMode !== 'KIOSK_QRIS' ||
 			result.total !== total ||
 			result.payTotal !== total

@@ -11,3 +11,23 @@ describe('payment webhook without a provider', () => {
 		});
 	});
 });
+
+describe('payment webhook body limit', () => {
+	it('rejects an oversized body even without content-length', async () => {
+		const platform = {
+			env: {
+				DB: {},
+				MIDTRANS_ENVIRONMENT: 'sandbox',
+				MIDTRANS_SERVER_KEY: 'SB-fixture-only',
+				MIDTRANS_MERCHANT_ID: 'merchant-test'
+			}
+		};
+		const request = new Request('http://localhost/api/payment/webhook', {
+			method: 'POST',
+			body: JSON.stringify({ pad: 'x'.repeat(16_400) })
+		});
+		expect(request.headers.get('content-length')).toBeNull();
+		const response = await POST({ platform, request } as unknown as Parameters<typeof POST>[0]);
+		expect(response.status).toBe(413);
+	});
+});

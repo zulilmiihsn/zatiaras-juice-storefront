@@ -44,17 +44,6 @@ export const ALLOWED_ORDER_TRANSITIONS: Record<OrderState, OrderState[]> = {
 	CANCELLED: []
 };
 
-export const PAYMENT_STATES = [
-	'CREATED',
-	'PENDING',
-	'PAID',
-	'FAILED',
-	'EXPIRED',
-	'REFUND_PENDING',
-	'REFUNDED'
-] as const;
-export type PaymentState = (typeof PAYMENT_STATES)[number];
-
 // GATEWAY = lewat PaymentService + webhook. CASHIER = QRIS statis + kode unik, dicek kasir.
 export const PAYMENT_MODES = ['GATEWAY', 'CASHIER', 'KIOSK_QRIS'] as const;
 export type PaymentMode = (typeof PAYMENT_MODES)[number];
@@ -94,9 +83,6 @@ export type City = (typeof CITY_NAMES)[number];
 export const OUTLET_IDS = ['juanda', 'wahid-hasyim', 'merah-delima', 'kutilang'] as const;
 export type OutletId = (typeof OUTLET_IDS)[number];
 
-export const FULFILLMENT_METHODS = ['PICKUP'] as const; // nanti: 'DELIVERY'
-export type FulfillmentMethod = (typeof FULFILLMENT_METHODS)[number];
-
 export const LOCATION_SOURCES = ['remembered', 'ip', 'manual', 'browser-geolocation'] as const;
 export type LocationSource = (typeof LOCATION_SOURCES)[number];
 
@@ -130,45 +116,6 @@ export interface Outlet {
 	};
 }
 
-export interface MenuItem {
-	id: string;
-	name: string;
-	description: string;
-	price: number; // VERIFY menu/price truth sebelum freeze
-	image?: string;
-}
-
-export interface MenuVariant {
-	id: string;
-	menuItemId: string;
-	name: string;
-	priceDelta: number;
-}
-
-export interface OutletMenuAvailability {
-	outletId: OutletId;
-	menuItemId: string;
-	state: Availability;
-	orderable: boolean;
-}
-
-// Outlet-aware offering: harga/availabilitas resolve lewat outlet, bukan global.
-export interface OutletMenuOffering {
-	outletId: OutletId;
-	menuItemId: string;
-	price: number;
-	availability: Availability;
-	isOrderable: boolean;
-	note?: string;
-}
-
-export interface PickupSlot {
-	id: string;
-	outletId: OutletId;
-	label: string;
-	capacityRule: string; // OPEN, bisa dikonfigurasi
-}
-
 export interface CustomerContact {
 	name: string;
 	whatsapp: string;
@@ -198,7 +145,6 @@ export interface OrderItem {
 export interface Order {
 	id: string;
 	outletId: OutletId;
-	fulfillmentMethod?: FulfillmentMethod;
 	paymentMode?: PaymentMode;
 	pickupNote?: string; // teks waktu ambil yang diajukan pelanggan, mis. '15 menit lagi (sekitar 11.34 WITA)'
 	note?: string; // catatan pelanggan
@@ -211,40 +157,4 @@ export interface Order {
 	pickupSlotId: string;
 	state: OrderState;
 	total: number;
-}
-
-export interface Payment {
-	id: string;
-	orderId: string;
-	state: PaymentState;
-	amount: number;
-	providerEventId: string;
-}
-
-export interface Refund {
-	id: string;
-	orderId: string;
-	amount: number;
-	reason: string;
-	decidedBy: string;
-}
-
-export interface SupportCase {
-	id: string;
-	orderId: string;
-	category: SupportCategory;
-	note?: string;
-}
-
-export interface OrderEvent {
-	id: string;
-	orderId: string;
-	from: OrderState;
-	to: OrderState;
-	at: string;
-}
-
-export interface AnalyticsEvent {
-	name: string;
-	params: Record<string, string | number | boolean>;
 }

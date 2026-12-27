@@ -128,6 +128,7 @@ describe('checkout-helpers', () => {
 		expect(getCheckoutErrorMessage('outlet_mismatch')).toContain('satu outlet');
 		expect(getCheckoutErrorMessage('soldout_blocked')).toContain('stoknya habis');
 		expect(getCheckoutErrorMessage('outlet_paused')).toContain('jeda');
+		expect(getCheckoutErrorMessage('qty_invalid')).toContain('20');
 		expect(getCheckoutErrorMessage('unknown_code')).toContain('periksa kembali');
 	});
 

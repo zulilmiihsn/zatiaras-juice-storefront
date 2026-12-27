@@ -9,8 +9,8 @@
 		searchError: string;
 		searching: boolean;
 		loadingHistory: boolean;
-		onClearError: () => void;
-		onSubmit: () => void;
+		onclearerror: () => void;
+		onsubmit: () => void;
 	}
 
 	let {
@@ -21,8 +21,8 @@
 		searchError,
 		searching,
 		loadingHistory,
-		onClearError,
-		onSubmit
+		onclearerror,
+		onsubmit
 	}: Props = $props();
 </script>
 
@@ -40,7 +40,7 @@
 		class="track-form motion-arrive"
 		onsubmit={(event) => {
 			event.preventDefault();
-			onSubmit();
+			onsubmit();
 		}}
 	>
 		<div class="ticket-head">
@@ -71,7 +71,7 @@
 				class:is-complete={complete}
 				bind:this={input}
 				bind:value={id}
-				oninput={onClearError}
+				oninput={onclearerror}
 				type="text"
 				autocomplete="off"
 				autocapitalize="characters"

@@ -5,14 +5,6 @@ import type { PublicMenuItem } from '$lib/data/menu';
 import { optionSummary, selectedExtras, type ItemOptions } from '$lib/core/options';
 import { cart } from '$lib/stores/cart.svelte';
 import { liveMenu } from '$lib/stores/live-menu.svelte';
-import type { RevalidationResult } from '$lib/stores/cart-logic';
-
-export const EMPTY_REVALIDATION: RevalidationResult = {
-	lines: [],
-	removed: [],
-	priceChanged: [],
-	unchanged: []
-};
 
 export function hasInvalidAddOns(addOns: AddOn[], product: PosCatalogItem | undefined): boolean {
 	return addOns.some(
@@ -22,19 +14,6 @@ export function hasInvalidAddOns(addOns: AddOn[], product: PosCatalogItem | unde
 					extra.id === chosen.id && extra.price === chosen.price && extra.name === chosen.name
 			)
 	);
-}
-
-// Hanya keadaan yang perlu diperhatikan pelanggan yang diberi label.
-export function getProductStatusBadge(
-	verified: boolean,
-	st: string
-): { label: string; class: string } | null {
-	if (!verified) return null;
-	if (st === 'LIMITED')
-		return { label: 'Sisa sedikit', class: 'bg-amber-50 text-amber-800 border-amber-200' };
-	if (st === 'SOLD_OUT')
-		return { label: 'Habis', class: 'bg-rose-50 text-rose-700 border-rose-200' };
-	return null;
 }
 
 export function buildProductJsonLd(
@@ -57,7 +36,7 @@ export function buildProductJsonLd(
 export function buildProductBreadcrumbJsonLd(itemName: string, url: string): string {
 	return jsonLdTag(
 		breadcrumbJsonLd([
-			{ name: 'Home', url: canonical('/') },
+			{ name: 'Beranda', url: canonical('/') },
 			{ name: 'Menu', url: canonical('/menu') },
 			{ name: itemName, url }
 		])
@@ -76,7 +55,7 @@ export function addProductDetailToCart(params: {
 	jumboPrice: number | null;
 	qty: number;
 	currentStatus: Availability;
-}): string {
+}): string | null {
 	const {
 		item,
 		outlet,
@@ -92,7 +71,7 @@ export function addProductDetailToCart(params: {
 	} = params;
 	const finalOpts: ItemOptions = { ...opts, size: canJumbo ? opts.size : 'REG' };
 	cart.setOutlet(outlet);
-	cart.add({
+	const added = cart.add({
 		...selectedExtras(addOns, note),
 		menuItemId: item.slug,
 		posProductId: liveMenu.productIdFor(item, outlet),
@@ -108,5 +87,6 @@ export function addProductDetailToCart(params: {
 		outletId: outlet,
 		availability: currentStatus
 	});
+	if (!added) return null;
 	return `${qty} × ${liveMenu.nameFor(item, outlet)}, ${optionSummary(finalOpts)} masuk keranjang. Total ${cart.count} item.`;
 }

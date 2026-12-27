@@ -1,47 +1,28 @@
 <script lang="ts">
-	import type { Order } from '$lib/core/contracts';
 	import { rupiah } from '$lib/core/format';
 	import OrderCopyButton from './OrderCopyButton.svelte';
+	import type { OrderView } from './order-helpers';
 
 	interface Props {
-		order: Order;
-		kiosk: boolean;
-		cashierWait: boolean;
-		payTotal: number;
-		amountDigits: number;
-		qrImage: string | undefined;
-		qrFailed: boolean;
-		deadline: string | null;
-		timeLeft: string;
+		view: OrderView;
 		amountCopied: boolean;
-		onCopyAmount: () => void;
-		onQrError: () => void;
-		onQrRetry: () => void;
+		oncopyamount: () => void;
 	}
 
-	let {
-		order,
-		kiosk,
-		cashierWait,
-		payTotal,
-		amountDigits,
-		qrImage,
-		qrFailed,
-		deadline,
-		timeLeft,
-		amountCopied,
-		onCopyAmount,
-		onQrError,
-		onQrRetry
-	}: Props = $props();
+	const { view, amountCopied, oncopyamount }: Props = $props();
+	const { order, kiosk, cashierWait, payTotal, qrImage, deadline, timeLeft } = $derived(view);
+
+	// Gagal muat hanya berlaku untuk gambar itu. QRIS baru langsung dicoba lagi.
+	let failedImage = $state<string>();
+	const qrFailed = $derived(qrImage !== undefined && failedImage === qrImage);
 </script>
 
 <!-- BAYAR: satu nominal, satu QRIS -->
 <div class="amount-row">
 	<p>{cashierWait ? 'Total pesanan' : 'Total bayar'}</p>
-	<OrderCopyButton copied={amountCopied} idleLabel="Salin nominal" onclick={onCopyAmount} />
+	<OrderCopyButton copied={amountCopied} idleLabel="Salin nominal" onclick={oncopyamount} />
 </div>
-<p class="amount font-editorial" style:--digits={amountDigits}>
+<p class="amount font-editorial" style:--digits={String(payTotal).length}>
 	{rupiah(payTotal)}
 </p>
 {#if kiosk}
@@ -50,7 +31,12 @@
 		<strong>{order.id}</strong> ke kasir.
 	</p>
 {:else if !cashierWait && qrImage && !qrFailed}
-	<img class="qr" src={qrImage} alt={'QRIS pembayaran ' + order.id} onerror={onQrError} />
+	<img
+		class="qr"
+		src={qrImage}
+		alt={'QRIS pembayaran ' + order.id}
+		onerror={() => (failedImage = qrImage)}
+	/>
 	{#if order.state === 'AWAITING_CASHIER'}
 		<a class="primary tap-scale" href={qrImage} download> Simpan gambar QRIS </a>
 	{:else}
@@ -58,7 +44,9 @@
 	{/if}
 {:else if !cashierWait && qrFailed}
 	<p class="instruction" role="alert">Gambar QRIS gagal dimuat.</p>
-	<button class="link tap-scale" type="button" onclick={onQrRetry}>Muat ulang QRIS</button>
+	<button class="link tap-scale" type="button" onclick={() => (failedImage = undefined)}
+		>Muat ulang QRIS</button
+	>
 {:else if !cashierWait && order.state === 'PENDING_PAYMENT'}
 	<p class="instruction">Menunggu QRIS dari penyedia pembayaran.</p>
 {:else if !cashierWait}

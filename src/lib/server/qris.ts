@@ -1,4 +1,4 @@
-import { safeEqual, type ServerEnv } from './secrets';
+import { hex, safeEqual, type ServerEnv } from './secrets';
 import { AWAITING_TTL_MS } from './orders-db';
 import { qrisSimEnabled } from '$lib/core/checkout-gate';
 
@@ -210,12 +210,11 @@ export async function verifyQrisNotification(
 		!/^[a-f\d]{128}$/i.test(signature)
 	)
 		return 'rejected';
-	const digest = await crypto.subtle.digest(
-		'SHA-512',
-		new TextEncoder().encode(ref + code + amount + config.serverKey)
-	);
-	const expected = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join(
-		''
+	const expected = hex(
+		await crypto.subtle.digest(
+			'SHA-512',
+			new TextEncoder().encode(ref + code + amount + config.serverKey)
+		)
 	);
 	if (!safeEqual(signature.toLowerCase(), expected)) return 'rejected';
 	const order = await getPayment(db, ref.slice(0, 9));

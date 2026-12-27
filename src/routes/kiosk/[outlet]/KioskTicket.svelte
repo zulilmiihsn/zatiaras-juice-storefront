@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { receiptOptions } from '$lib/core/options';
+	import { MAX_LINE_QTY, receiptOptions } from '$lib/core/options';
 	import { rupiah } from '$lib/core/format';
 	import { lineKey, type Line } from '$lib/stores/cart-logic';
 	import QuantityStepper from '$lib/components/QuantityStepper.svelte';
@@ -63,7 +63,7 @@
 									<QuantityStepper
 										editable
 										value={line.qty}
-										max={20}
+										max={MAX_LINE_QTY}
 										label={line.name}
 										onchange={(qty) => onqtychange(lineKey(line), qty)}
 									/>

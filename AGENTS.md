@@ -1,6 +1,6 @@
 # AGENTS.md — Zatiaras Web V1 (multi-city)
 
-**Cut-off:** 2026-09-28 · **Scope:** Samarinda · Berau · Balikpapan (4 outlet)
+**Cut-off:** 2026-12-27 · **Scope:** Samarinda · Berau · Balikpapan (4 outlet)
 **Supersedes:** Samarinda-only pilot assumptions (DEC-002 SUPERSEDED — see `docs/adr/ADR_MULTI_CITY_MULTI_OUTLET_V1_2026-09-25.md`).
 
 ## Mission
@@ -13,7 +13,7 @@ and pickup-ordering platform. Homepage is brand-level; transactions are outlet-l
 - Never assume Samarinda is the entire business scope.
 - Never hardcode an outlet into shared business logic — city/outlet are data-driven (`src/lib/core/outlets.ts`).
 - Homepage is brand-level (coverage cue "Samarinda · Berau · Balikpapan").
-- Price and availability resolve through outlet context (`priceFor` / `availabilityFor` / `OutletMenuOffering`).
+- Price and availability resolve through outlet context (`priceFor` / `availabilityFor`).
 - Never expose seeded/unverified price or availability as customer-facing operational truth.
 - One normal cart belongs to one outlet (`outletId`); outlet change requires warning + revalidation.
 - IP geolocation is suggestion only — never silently lock an outlet.
@@ -29,8 +29,11 @@ and pickup-ordering platform. Homepage is brand-level; transactions are outlet-l
 
 - Availability: `AVAILABLE`, `LIMITED`, `SOLD_OUT`.
 - Outlet load: `NORMAL`, `BUSY`, `VERY_BUSY`, `PAUSED` (`PAUSED` = no new web orders).
-- Order lifecycle: `DRAFT → PENDING_PAYMENT → PAID → CONFIRMED → PREPARING → READY → COMPLETED`
-  (+ `FULFILLMENT_FAILED → REFUND_PENDING → REFUNDED`, `EXPIRED`, `CANCELLED`).
+- Order lifecycle: cashier path (static QRIS, the only path live now)
+  `DRAFT → AWAITING_CASHIER → CONFIRMED → PREPARING → READY → COMPLETED`; gateway path
+  `DRAFT → PENDING_PAYMENT → PAID → CONFIRMED → …`. Group orders start at `PENDING_APPROVAL`
+  (then `AWAITING_CASHIER`/`PENDING_PAYMENT`, or `REJECTED`/`EXPIRED`). Exceptions:
+  `FULFILLMENT_FAILED → REFUND_PENDING → REFUNDED`, `EXPIRED`, `CANCELLED`.
 - Guest checkout, no mandatory account. Group orders above threshold need approval before payment.
 - Paid-order exception → human WhatsApp support.
 

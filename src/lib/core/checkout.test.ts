@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateCheckout } from './checkout';
+import { validateCheckout, type CartLine } from './checkout';
 import { OUTLETS } from './outlets';
 
 describe('checkout validate', () => {
@@ -40,17 +40,37 @@ describe('checkout validate', () => {
 		expect(errs).toContain('outlet_paused');
 	});
 
-	it('jalur kasir tidak mewajibkan nomor WA', () => {
+	it('menerima nomor WA kosong', () => {
 		const errs = validateCheckout({
 			name: 'Budi',
 			whatsapp: '',
 			outlet: OUTLETS[0],
 			pickupSlotId: 'juanda-now',
-			paymentMode: 'CASHIER',
 			cart: [
 				{ menuItemId: 'm1', qty: 1, outletId: 'juanda', availability: 'AVAILABLE', price: 20000 }
 			]
 		});
 		expect(errs).toEqual([]);
+	});
+
+	it('menolak lebih dari 20 item per pilihan dan lebih dari 20 pilihan', () => {
+		const line = {
+			menuItemId: 'm1',
+			qty: 20,
+			outletId: 'juanda',
+			availability: 'AVAILABLE',
+			price: 20000
+		} as const;
+		const check = (cart: CartLine[]) =>
+			validateCheckout({
+				name: 'Budi',
+				whatsapp: '',
+				outlet: OUTLETS[0],
+				pickupSlotId: 'juanda-now',
+				cart
+			});
+		expect(check(Array(20).fill(line))).toEqual([]);
+		expect(check([{ ...line, qty: 21 }])).toEqual(['qty_invalid']);
+		expect(check(Array(21).fill(line))).toEqual(['too_many_lines']);
 	});
 });

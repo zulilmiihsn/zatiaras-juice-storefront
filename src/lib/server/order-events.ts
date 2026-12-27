@@ -4,7 +4,7 @@ import {
 	type ReadyOrderHint
 } from './native-intake-proof';
 import { posMenuConfig } from './pos-menu';
-import type { ServerEnv } from './secrets';
+import { serverEnv } from './secrets';
 
 // Commit D1 diselesaikan dulu. Kegagalan pengiriman dipulihkan lewat antrean biasa dan pembacaan status.
 function afterCommit(platform: App.Platform | undefined, operation: () => Promise<void>) {
@@ -25,7 +25,7 @@ export function notifyPos(
 	outletId: string,
 	order?: ReadyOrderHint
 ) {
-	const env = platform?.env as unknown as ServerEnv | undefined;
+	const env = serverEnv(platform);
 	const config = posMenuConfig(env);
 	if (!config) return;
 	afterCommit(platform, async () => {
@@ -68,7 +68,7 @@ export function notifyPayment(
 	knownOutlet?: string
 ) {
 	notifyCustomer(platform, id);
-	const env = platform?.env as unknown as ServerEnv | undefined;
+	const env = serverEnv(platform);
 	const pos = posMenuConfig(env);
 	if (!pos) return;
 	// Invalidasi lama dengan outlet yang diketahui tetap tanpa read. Di staging, hint bertanda tangan

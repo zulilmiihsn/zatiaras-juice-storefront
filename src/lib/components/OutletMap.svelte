@@ -253,8 +253,8 @@
 		hasOverview={Boolean(onoverview)}
 		{tilted}
 		bind:sheenEl
-		onRetry={() => void startMap(true)}
-		onOverview={overview}
-		onToggleDimension={toggleDimension}
+		onretry={() => void startMap(true)}
+		onoverview={overview}
+		ontoggledimension={toggleDimension}
 	/>
 </div>

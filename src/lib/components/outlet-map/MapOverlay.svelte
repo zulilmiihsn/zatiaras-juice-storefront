@@ -6,9 +6,9 @@
 		hasOverview,
 		tilted,
 		sheenEl = $bindable(),
-		onRetry,
-		onOverview,
-		onToggleDimension
+		onretry,
+		onoverview,
+		ontoggledimension
 	}: {
 		status: 'idle' | 'loading' | 'ready' | 'error';
 		errorKind: 'generic' | 'webgl';
@@ -16,9 +16,9 @@
 		hasOverview: boolean;
 		tilted: boolean;
 		sheenEl?: HTMLDivElement;
-		onRetry: () => void;
-		onOverview: () => void;
-		onToggleDimension: () => void;
+		onretry: () => void;
+		onoverview: () => void;
+		ontoggledimension: () => void;
 	} = $props();
 </script>
 
@@ -41,7 +41,7 @@
 				? 'Browser ini tidak mengaktifkan WebGL. Kamu tetap bisa memilih outlet dari daftar.'
 				: 'Kamu tetap bisa memilih outlet dari daftar.'}
 		</p>
-		<button type="button" onclick={onRetry}>Coba lagi</button>
+		<button type="button" onclick={onretry}>Coba lagi</button>
 	</div>
 {:else}
 	<div class="map-actions">
@@ -50,7 +50,7 @@
 			type="button"
 			aria-label={hasOverview ? 'Tampilkan semua outlet di peta' : 'Lihat area kota'}
 			title={hasOverview ? 'Tampilkan semua outlet di peta' : 'Lihat area kota'}
-			onclick={onOverview}
+			onclick={onoverview}
 		>
 			<svg
 				viewBox="0 0 24 24"
@@ -67,7 +67,7 @@
 			aria-pressed={tilted}
 			aria-label={tilted ? 'Ubah sudut peta ke 2D datar' : 'Ubah sudut peta ke 3D diorama'}
 			title={tilted ? 'Sudut 3D aktif' : 'Aktifkan 3D'}
-			onclick={onToggleDimension}
+			onclick={ontoggledimension}
 		>
 			{tilted ? '3D' : '2D'}
 		</button>

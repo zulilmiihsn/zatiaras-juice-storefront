@@ -111,14 +111,8 @@
 				<li class="current">
 					<span class="omark">
 						<svg viewBox="0 0 24 24"
-							><rect x="3" y="3" width="6" height="6" rx="1" /><rect
-								x="15"
-								y="3"
-								width="6"
-								height="6"
-								rx="1"
-							/><rect x="3" y="15" width="6" height="6" rx="1" /><path
-								d="M15 15h2v2h-2zM21 14v4m-6 3h6"
+							><path
+								d="M4 9V6.5A2.5 2.5 0 0 1 6.5 4H9M15 4h2.5A2.5 2.5 0 0 1 20 6.5V9M20 15v2.5a2.5 2.5 0 0 1-2.5 2.5H15M9 20H6.5A2.5 2.5 0 0 1 4 17.5V15M7.5 12h9"
 							/></svg
 						>
 					</span>
@@ -156,7 +150,6 @@
 						/></svg
 					>
 					<strong>Juanda, Samarinda</strong>
-					<span class="oticket-act">Segarkan</span>
 				</div>
 				<div class="oticket-body">
 					<div class="oticket-amt-row">
@@ -182,7 +175,7 @@
 				<div class="oticket-code">
 					<div>
 						<span>Kode pesanan</span>
-						<strong>ZJ-8421</strong>
+						<strong>ZT-K8M4RW</strong>
 					</div>
 					<span class="oticket-code-copy">Salin</span>
 				</div>
@@ -249,7 +242,7 @@
 				<div class="oticket-code">
 					<div>
 						<span>Kode pesanan</span>
-						<strong>ZJ-8421</strong>
+						<strong>ZT-K8M4RW</strong>
 					</div>
 					<span class="oticket-code-copy">Salin</span>
 				</div>

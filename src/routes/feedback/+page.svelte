@@ -8,6 +8,9 @@
 	import './feedback-base.css';
 	import './feedback-motion.css';
 
+	const desc =
+		'Ceritakan pengalamanmu dengan Zatiaras Juice: rasa, manis, pelayanan, atau pesanan yang perlu kami perbaiki.';
+
 	let orderId = $state('');
 	let category = $state<SupportCategory>('TASTE');
 	let note = $state('');
@@ -43,7 +46,7 @@
 
 	const ldCrumb = jsonLdTag(
 		breadcrumbJsonLd([
-			{ name: 'Home', url: canonical('/') },
+			{ name: 'Beranda', url: canonical('/') },
 			{ name: 'Feedback', url: canonical('/feedback') }
 		])
 	);
@@ -55,6 +58,7 @@
 
 <svelte:head>
 	<title>Masukan & Evaluasi Kualitas | Zatiaras Juice</title>
+	<meta name="description" content={desc} />
 	<link rel="canonical" href={canonical('/feedback')} />
 	{@html ldCrumb}
 </svelte:head>

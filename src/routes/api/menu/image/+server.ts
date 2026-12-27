@@ -1,14 +1,14 @@
 import type { RequestHandler } from './$types';
 import { isPosImageKey } from '$lib/core/live-menu';
 import { posMenuConfig } from '$lib/server/pos-menu';
-import type { ServerEnv } from '$lib/server/secrets';
+import { serverEnv } from '$lib/server/secrets';
 
 const allowedTypes = new Set(['image/webp', 'image/png', 'image/jpeg']);
 
 export const GET: RequestHandler = async ({ url, platform }) => {
 	const key = url.searchParams.get('key');
 	if (!isPosImageKey(key)) return new Response(null, { status: 404 });
-	const config = posMenuConfig(platform?.env as unknown as ServerEnv | undefined);
+	const config = posMenuConfig(serverEnv(platform));
 	if (!config) return new Response(null, { status: 404 });
 	try {
 		const source = new URL('/api/upload', config.base);

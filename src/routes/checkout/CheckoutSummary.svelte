@@ -8,7 +8,7 @@
 	import ProductThumb from '$lib/components/ProductThumb.svelte';
 	import LineExtras from '$lib/components/LineExtras.svelte';
 	import OrderSummaryTicket from '$lib/components/OrderSummaryTicket.svelte';
-	import { getCheckoutErrorMessage } from './checkout-helpers';
+	import { getCheckoutErrorMessage, needsCartReview } from './checkout-helpers';
 
 	interface Props {
 		catalog: PosCatalogItem[] | undefined;
@@ -20,7 +20,7 @@
 		otherErrors: string[];
 		isSubmitting: boolean;
 		submitDisabled: boolean;
-		onSubmit: () => void;
+		onsubmit: () => void;
 	}
 
 	let {
@@ -33,7 +33,7 @@
 		otherErrors,
 		isSubmitting,
 		submitDisabled,
-		onSubmit
+		onsubmit
 	}: Props = $props();
 </script>
 
@@ -115,14 +115,17 @@
 			{#if otherErrors.length}
 				<ul class="warning" role="alert">
 					{#each otherErrors as err (err)}
-						<li>{getCheckoutErrorMessage(err)}</li>
+						<li>
+							{getCheckoutErrorMessage(err)}
+							{#if needsCartReview(err)}<a class="underline" href="/cart">Periksa keranjang</a>{/if}
+						</li>
 					{/each}
 				</ul>
 			{/if}
 			<!-- SUBMIT BUTTON -->
 			<button
 				type="button"
-				onclick={onSubmit}
+				onclick={onsubmit}
 				disabled={submitDisabled}
 				aria-busy={isSubmitting}
 				aria-describedby="checkout-legal"

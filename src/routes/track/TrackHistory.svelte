@@ -11,10 +11,10 @@
 		loadingHistory: boolean;
 		refreshing: boolean;
 		refreshIncomplete: boolean;
-		onRefresh: () => void;
+		onrefresh: () => void;
 	}
 
-	let { orders, loadingHistory, refreshing, refreshIncomplete, onRefresh }: Props = $props();
+	let { orders, loadingHistory, refreshing, refreshIncomplete, onrefresh }: Props = $props();
 </script>
 
 <!-- Pesanan yang dibuat di HP ini -->
@@ -64,7 +64,7 @@
 					{refreshing ? 'Memperbarui status pesanan…' : 'Sebagian status belum bisa diperbarui.'}
 				</p>
 				{#if refreshIncomplete}
-					<button type="button" class="text-link tap-scale" onclick={onRefresh}> Coba lagi </button>
+					<button type="button" class="text-link tap-scale" onclick={onrefresh}> Coba lagi </button>
 				{/if}
 			</div>
 		{/if}
@@ -81,7 +81,7 @@
 							>Outlet {getOutlet(order.outletId)?.name ?? order.outletId}</span
 						>
 						<span class="order-code font-mono">{order.id}</span>
-						<span class="order-total">{rupiah(order.total)}</span>
+						<span class="order-total">{rupiah(order.payTotal ?? order.total)}</span>
 						<span
 							class="order-status"
 							class:ready={order.state === 'READY'}

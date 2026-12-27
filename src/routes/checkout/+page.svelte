@@ -23,6 +23,7 @@
 	import { canonical } from '$lib/seo';
 	import JuiceStillLife from '$lib/components/JuiceStillLife.svelte';
 	import ArrowIcon from '$lib/components/ArrowIcon.svelte';
+	import PinIcon from '$lib/components/PinIcon.svelte';
 	import {
 		postCheckoutOrder,
 		saveServerCheckoutOrder,
@@ -207,18 +208,7 @@
 						<h1 id="checkout-title" class="motion-title font-editorial">Checkout</h1>
 						{#if currentOutlet}
 							<p class="location motion-arrive">
-								<svg
-									width="20"
-									height="20"
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="2"
-									aria-hidden="true"
-								>
-									<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z" />
-									<circle cx="12" cy="10" r="2.5" />
-								</svg>
+								<PinIcon class="size-5" />
 								<span>Ambil di <strong>{currentOutlet.name}, {currentOutlet.city}</strong></span>
 							</p>
 						{/if}
@@ -235,16 +225,16 @@
 						bind:note
 						nameError={errors.includes('name_required')}
 						whatsappError={errors.includes('whatsapp_invalid')}
-						onClearWhatsappError={() =>
+						onclearwhatsapperror={() =>
 							(errors = errors.filter((code) => code !== 'whatsapp_invalid'))}
-						onClearNameError={() => (errors = errors.filter((code) => code !== 'name_required'))}
+						onclearnameerror={() => (errors = errors.filter((code) => code !== 'name_required'))}
 						{pickupWindow}
 						{pickupAt}
 						{pickupRange}
 						{pickupError}
 						{pickupClosed}
 						{customPickup}
-						onPickupInput={handlePickupInput}
+						onpickupinput={handlePickupInput}
 						{noteLimit}
 						{noteTooLong}
 					/>
@@ -266,7 +256,7 @@
 					submitDisabled={isSubmitting ||
 						noteTooLong ||
 						(!pickupWindow && customPickup && !Number.isFinite(pickupAt))}
-					onSubmit={submit}
+					onsubmit={submit}
 				/>
 			{/if}
 		</div>

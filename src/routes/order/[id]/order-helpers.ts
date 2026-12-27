@@ -1,20 +1,30 @@
 import { FINAL_ORDER_STATES } from '$lib/core/order-machine';
-import type { Order, OrderState, PaymentMode } from '$lib/core/contracts';
+import type { Order, OrderState, Outlet } from '$lib/core/contracts';
+import type { PublicOrder } from '$lib/server/orders-db/types';
 
-export interface PublicOrder {
-	id: string;
-	paymentMode: PaymentMode;
-	qrUrl?: string;
-	group?: boolean;
-	reviewExpired?: boolean;
-	outletId: string;
-	state: OrderState;
-	total: number;
-	uniqueCode: number;
+/** Nilai turunan yang dipakai bersama oleh bagian-bagian halaman pesanan. */
+export interface OrderView {
+	order: Order;
+	outlet: Outlet | undefined;
+	outletName: string;
+	stage: number;
+	kiosk: boolean;
+	cashierWait: boolean;
+	activePayment: boolean;
+	checkingPayment: boolean;
+	expired: boolean;
+	reviewExpired: boolean;
 	payTotal: number;
-	pickupNote: string | null;
-	expiresAt: number;
-	queueNumber: number | null;
+	qrImage: string | undefined;
+	deadline: string | null;
+	timeLeft: string;
+	queueLabel: string | null;
+	pickupName: string;
+	reorderUrl: string;
+	help: string | null;
+	routeUrl: string | undefined;
+	/** Status di layar adalah status terakhir yang diketahui, bukan jawaban server terbaru. */
+	unavailable: boolean;
 }
 
 export const ORDER_STEPS = ['Bayar', 'Dibuat', 'Siap diambil'] as const;
@@ -72,14 +82,11 @@ export function fromPublicOrder(p: PublicOrder, local?: Order): Order {
 export type PublicOrderResult =
 	{ kind: 'ok'; order: PublicOrder } | { kind: 'missing' } | { kind: 'offline' };
 
-export async function fetchPublicOrder(
-	id: string,
-	signal: AbortSignal
-): Promise<PublicOrderResult> {
+export async function fetchPublicOrder(id: string): Promise<PublicOrderResult> {
 	try {
 		const res = await fetch(`/api/orders/${encodeURIComponent(id)}`, {
 			cache: 'no-store',
-			signal: AbortSignal.any([signal, AbortSignal.timeout(8000)])
+			signal: AbortSignal.timeout(8000)
 		});
 		if (!res.ok) return { kind: res.status === 404 ? 'missing' : 'offline' };
 		return { kind: 'ok', order: (await res.json()) as PublicOrder };

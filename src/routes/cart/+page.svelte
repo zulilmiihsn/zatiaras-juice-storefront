@@ -1,6 +1,5 @@
 <script lang="ts">
 	import './cart.css';
-	import { onMount } from 'svelte';
 	import { browser } from '$app/environment';
 	import { cart } from '$lib/stores/cart.svelte';
 	import { MENU_VERIFIED } from '$lib/data/menu';
@@ -8,7 +7,8 @@
 	import { canAcceptWebOrders, isValidOutletId, getOutlet } from '$lib/core/outlets';
 	import OutletSelector from '$lib/components/OutletSelector.svelte';
 	import CartRevalidationDialog from '$lib/components/CartRevalidationDialog.svelte';
-	import { lineKey, revalidateForOutlet, type RevalidationResult } from '$lib/stores/cart-logic';
+	import { lineKey, revalidateForOutlet } from '$lib/stores/cart-logic';
+	import { EMPTY_REVALIDATION } from '$lib/components/menu/menu-helpers';
 	import { checkoutGate, hasQrisOrSim } from '$lib/core/checkout-gate';
 	import { page } from '$app/state';
 	import type { OutletId } from '$lib/core/contracts';
@@ -31,21 +31,15 @@
 	$effect(() => {
 		if (pendingOutletId) void liveMenu.ensure(pendingOutletId);
 	});
-	const emptyRevalidation: RevalidationResult = {
-		lines: [],
-		removed: [],
-		priceChanged: [],
-		unchanged: []
-	};
 	const outletPreview = $derived(
 		pendingOutletId
 			? revalidateForOutlet(cart.lines, pendingOutletId, liveMenu.resolverFor(pendingOutletId))
-			: emptyRevalidation
+			: EMPTY_REVALIDATION
 	);
 	const currentPreview = $derived(
 		cartOutlet && liveMenu.verified(cartOutlet.id)
 			? revalidateForOutlet(cart.lines, cartOutlet.id, liveMenu.resolverFor(cartOutlet.id))
-			: emptyRevalidation
+			: EMPTY_REVALIDATION
 	);
 	const needsConfirmation = $derived(
 		currentPreview.removed.length > 0 || currentPreview.priceChanged.length > 0
@@ -53,12 +47,10 @@
 
 	const ldCrumb = jsonLdTag(
 		breadcrumbJsonLd([
-			{ name: 'Home', url: canonical('/') },
+			{ name: 'Beranda', url: canonical('/') },
 			{ name: 'Keranjang', url: canonical('/cart') }
 		])
 	);
-
-	onMount(() => {});
 
 	const gate = $derived(
 		checkoutGate({
@@ -135,16 +127,16 @@
 				<CartItemsList
 					{cartOutlet}
 					{cartOutletName}
-					onOpenSelector={() => (selectorOpen = true)}
-					onUpdateQuantity={updateQuantity}
-					onUpsize={upsize}
+					onopenselector={() => (selectorOpen = true)}
+					onupdatequantity={updateQuantity}
+					onupsize={upsize}
 				/>
 				<CartSummaryAside
 					{cartOutlet}
 					{gate}
 					{needsConfirmation}
-					onReviewChanges={() => (pendingOutletId = cartOutlet?.id ?? null)}
-					onOpenSelector={() => (selectorOpen = true)}
+					onreviewchanges={() => (pendingOutletId = cartOutlet?.id ?? null)}
+					onopenselector={() => (selectorOpen = true)}
 				/>
 			</div>
 		{/if}
@@ -159,7 +151,6 @@
 		/>
 		{#if pendingOutletId}
 			<CartRevalidationDialog
-				open={true}
 				fromOutletId={cart.outletId}
 				toOutletId={pendingOutletId}
 				preview={outletPreview}

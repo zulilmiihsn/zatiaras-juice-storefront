@@ -7,12 +7,12 @@
 
 	interface Props {
 		order: Order;
-		cups: number;
 		kiosk: boolean;
 		payTotal: number;
 	}
 
-	let { order, cups, kiosk, payTotal }: Props = $props();
+	let { order, kiosk, payTotal }: Props = $props();
+	const cups = $derived(order.items.reduce((sum, item) => sum + item.qty, 0));
 </script>
 
 <!-- Isi pesanan: langsung terlihat di semua tahap, sebelum kode pesanan. -->

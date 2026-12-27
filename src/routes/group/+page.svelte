@@ -89,7 +89,7 @@
 	const remaining = $derived(amount === null ? 0 : Math.max(0, MIN_GROUP_ORDER_TOTAL - amount));
 	const ldCrumb = jsonLdTag(
 		breadcrumbJsonLd([
-			{ name: 'Home', url: canonical('/') },
+			{ name: 'Beranda', url: canonical('/') },
 			{ name: 'Pesan Rame-Rame', url: canonical('/group') }
 		])
 	);

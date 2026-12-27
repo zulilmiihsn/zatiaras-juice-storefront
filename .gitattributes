@@ -1,2 +1,4 @@
+# Teks selalu LF, sama dengan Prettier dan CI. Tanpa ini Windows mengubahnya jadi CRLF saat checkout.
+* text=auto eol=lf
 # Wrangler hashes this generated file byte-for-byte; keep LF on every OS.
 worker-configuration.d.ts text eol=lf

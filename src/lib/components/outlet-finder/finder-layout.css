@@ -2,7 +2,6 @@
 	--finder-cream: var(--cream, var(--color-cream));
 	--finder-ink: var(--ink, var(--color-ink));
 	--finder-muted: var(--muted, var(--color-copy-muted));
-	--finder-border: color-mix(in srgb, var(--finder-ink) 10%, transparent);
 	--finder-ease: var(--ease, cubic-bezier(0.2, 0.7, 0.1, 1));
 	display: grid;
 	grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);

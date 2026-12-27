@@ -3,6 +3,8 @@
 import type { AddOn, Availability, OutletId } from '$lib/core/contracts';
 import { posLineId, type PosCatalogItem } from '$lib/core/live-menu';
 import {
+	MAX_LINE_QTY,
+	MAX_ORDER_LINES,
 	addOnTotal,
 	jumboEligible,
 	unitPrice,
@@ -57,16 +59,14 @@ export function lineKey(
 	return [id, l.size ?? '', l.sweet ?? '', l.ice ?? ''].join('|');
 }
 
+// Beda outlet atau melewati batas: kembalikan `lines` yang sama supaya pemanggil tahu item ditolak.
 export function addLine(lines: Line[], next: Line): Line[] {
 	if (lines.length > 0 && lines[0].outletId !== next.outletId) return lines;
 	const key = lineKey(next);
 	const i = lines.findIndex((l) => lineKey(l) === key);
-	if (i >= 0) {
-		const copy = [...lines];
-		copy[i] = { ...next, qty: copy[i].qty + next.qty };
-		return copy;
-	}
-	return [...lines, next];
+	const qty = (lines[i]?.qty ?? 0) + next.qty;
+	if (qty > MAX_LINE_QTY || (i < 0 && lines.length >= MAX_ORDER_LINES)) return lines;
+	return i < 0 ? [...lines, next] : lines.with(i, { ...next, qty });
 }
 
 // key = lineKey(baris). Menerima menuItemId polos untuk baris tanpa opsi.
@@ -86,7 +86,8 @@ function jumboForLine(line: Line): number | null {
 	return jumbo ? jumbo + addOnTotal(line.addOns) : null;
 }
 
-// Tawaran naik ukuran: Reguler jadi Jumbo. Baris yang sudah sama dengan Jumbo digabung.
+// Tawaran naik ukuran: Reguler jadi Jumbo. Baris yang sudah sama dengan Jumbo digabung
+// selama jumlahnya tidak melewati batas.
 export function upsizeLine(lines: Line[], key: string): Line[] {
 	const target = lines.find((l) => lineKey(l) === key);
 	if (!target) return lines;
@@ -100,9 +101,8 @@ export function upsizeLine(lines: Line[], key: string): Line[] {
 	const rest = lines.filter((l) => lineKey(l) !== key);
 	const j = rest.findIndex((l) => lineKey(l) === lineKey(upsized));
 	if (j >= 0) {
-		const copy = [...rest];
-		copy[j] = { ...copy[j], qty: copy[j].qty + upsized.qty };
-		return copy;
+		const qty = rest[j].qty + upsized.qty;
+		return qty > MAX_LINE_QTY ? lines : rest.with(j, { ...rest[j], qty });
 	}
 	// Pertahankan posisi baris di keranjang.
 	const idx = lines.findIndex((l) => lineKey(l) === key);

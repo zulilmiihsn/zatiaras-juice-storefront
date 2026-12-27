@@ -1,22 +1,36 @@
 import type { OrderState } from '$lib/core/contracts';
 
-export const orderMessage: Record<OrderState, string> = {
-	DRAFT: 'Pesanan disimpan',
-	PENDING_APPROVAL: 'Menunggu persetujuan kasir',
-	PENDING_PAYMENT: 'Silakan bayar pesanan',
-	AWAITING_CASHIER: 'Pesanan siap dibayar',
-	PAID: 'Pembayaran diterima',
-	CONFIRMED: 'Pesanan dikonfirmasi',
-	PREPARING: 'Pesanan sedang dibuat',
-	READY: 'Pesanan siap diambil',
-	COMPLETED: 'Pesanan selesai',
-	REJECTED: 'Pesanan ditolak',
-	CANCELLED: 'Pesanan dibatalkan',
-	EXPIRED: 'Waktu pesanan habis',
-	FULFILLMENT_FAILED: 'Ada kendala pesanan',
-	REFUND_PENDING: 'Pengembalian dana diproses',
-	REFUNDED: 'Dana dikembalikan'
-};
+/**
+ * Umumkan perubahan status. Pembacaan pertama diabaikan, perubahan beruntun digabung (POS bisa
+ * langsung mengirim CONFIRMED lalu PREPARING), dan tab tersembunyi menunggu sampai dilihat lagi.
+ */
+export function createOrderAnnouncer(announce: (state: OrderState) => void) {
+	let previous: OrderState | undefined;
+	let pending: OrderState | undefined;
+	let delay: ReturnType<typeof setTimeout> | undefined;
+
+	function flush() {
+		if (!pending || document.hidden) return;
+		clearTimeout(delay);
+		const next = pending;
+		pending = undefined;
+		announce(next);
+	}
+
+	return {
+		flush,
+		update(state: OrderState | undefined) {
+			if (!state || state === previous) return;
+			if (previous) {
+				pending = state;
+				clearTimeout(delay);
+				delay = setTimeout(flush, 350);
+			}
+			previous = state;
+		},
+		stop: () => clearTimeout(delay)
+	};
+}
 
 export function ringOrderBell(audio: AudioContext, ready: boolean) {
 	const notes = ready ? [784, 988, 1175, 1568] : [988, 1319];

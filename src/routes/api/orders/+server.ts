@@ -13,7 +13,7 @@ import {
 } from '$lib/server/orders-db';
 import { getLiveMenu } from '$lib/server/pos-menu';
 import { resolveMenu } from '$lib/server/pos-binding';
-import type { ServerEnv } from '$lib/server/secrets';
+import { hex, serverEnv, type ServerEnv } from '$lib/server/secrets';
 import { gatewayConfig, simulationEnabled, startQris } from '$lib/server/qris';
 import { notifyPayment, notifyPos } from '$lib/server/order-events';
 import { MIN_GROUP_ORDER_TOTAL } from '$lib/group/limits';
@@ -105,13 +105,12 @@ async function fingerprint(body: OrderRequest): Promise<string> {
 		...(body.whatsapp !== undefined ? [['whatsapp', body.whatsapp]] : []),
 		...(body.pickupAt !== undefined ? [['pickupAt', body.pickupAt]] : [])
 	]);
-	const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
-	return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+	return hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input)));
 }
 
 // Pelanggan membuat pesanan. Harga dihitung ulang di server; id dibuat server.
 export const POST: RequestHandler = async ({ request, platform, cookies }) => {
-	const env = platform?.env as unknown as ServerEnv | undefined;
+	const env = serverEnv(platform);
 	if (!env?.DB) return json({ error: 'orders_unavailable' }, { status: 503 });
 
 	const contentLength = Number(request.headers.get('content-length') ?? 0);

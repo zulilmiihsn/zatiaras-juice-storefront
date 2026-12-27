@@ -24,12 +24,6 @@ export function witaClock(now: Date, addMin = 0): string {
 	return `${hh}.${mm}`;
 }
 
-export function pickupText(choice: PickupChoice, now: Date): string {
-	return choice.minutes === 0
-		? choice.label
-		: `${choice.label} (sekitar ${witaClock(now, choice.minutes)} WITA)`;
-}
-
 // POS menyimpan waktu ambil dan kedua catatan di field 160 karakter pada baris pertama.
 export function orderNoteLimit(pickup: string, firstItemNote?: string): number {
 	const separator = ' · ';

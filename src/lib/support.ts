@@ -7,19 +7,19 @@ import { normalizeWaNumber, rupiah, waOrderLink } from '$lib/core/format';
 export const STATUS_LABEL: Record<OrderState, string> = {
 	DRAFT: 'Draf',
 	PENDING_APPROVAL: 'Menunggu persetujuan',
-	REJECTED: 'Ditolak outlet',
+	REJECTED: 'Pesanan ditolak',
 	PENDING_PAYMENT: 'Menunggu pembayaran',
-	AWAITING_CASHIER: 'Menunggu cek pembayaran QRIS',
-	PAID: 'Sudah dibayar',
-	CONFIRMED: 'Diterima outlet',
-	PREPARING: 'Disiapkan',
+	AWAITING_CASHIER: 'Menunggu pembayaran QRIS',
+	PAID: 'Pembayaran diterima',
+	CONFIRMED: 'Pesanan diterima',
+	PREPARING: 'Sedang dibuat',
 	READY: 'Siap diambil',
-	COMPLETED: 'Selesai',
-	FULFILLMENT_FAILED: 'Ada kendala',
-	REFUND_PENDING: 'Refund diproses',
-	REFUNDED: 'Dana kembali',
-	EXPIRED: 'Kedaluwarsa',
-	CANCELLED: 'Dibatalkan'
+	COMPLETED: 'Pesanan selesai',
+	FULFILLMENT_FAILED: 'Ada kendala pesanan',
+	REFUND_PENDING: 'Pengembalian dana diproses',
+	REFUNDED: 'Dana dikembalikan',
+	EXPIRED: 'Waktu pesanan habis',
+	CANCELLED: 'Pesanan dibatalkan'
 };
 
 export function statusLabel(s: OrderState): string {

@@ -6,12 +6,7 @@ import {
 	getOutletsByCity,
 	suggestCityFromLabel
 } from '$lib/core/outlets';
-import {
-	haversineKm,
-	nearestCityFromCoords,
-	suggestFromCf,
-	suggestionWithRememberedFirst
-} from '$lib/location/suggest';
+import { haversineKm, nearestCityFromCoords, suggestFromCf } from '$lib/location/suggest';
 
 describe('multi-city outlets', () => {
 	it('4 outlet aktif di 3 kota', () => {
@@ -60,11 +55,6 @@ describe('multi-city outlets', () => {
 		expect(s?.outlets.map((o) => o.id).sort()).toEqual(['kutilang']);
 		expect(suggestCityFromLabel('Tanjung Redeb')).toBeDefined();
 		expect(suggestFromCf({ city: 'Jakarta' })?.outlets).toEqual([]);
-	});
-
-	it('tanpa remembered + tanpa cf -> manual', () => {
-		const s = suggestionWithRememberedFirst(null);
-		expect(['ip', 'manual', 'remembered']).toContain(s.source);
 	});
 
 	it('haversine wajar samarinda-berau', () => {

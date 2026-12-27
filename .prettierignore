@@ -8,7 +8,7 @@ bun.lockb
 # Miscellaneous
 /static/
 
-# Generated (wrangler writes its own format; `pnpm gen` restores it).
+# Generated (wrangler writes its own format; `bun run gen` restores it).
 worker-configuration.d.ts
 
 # Non-app sources: skill packs, scratch experiments, frozen planning pack.

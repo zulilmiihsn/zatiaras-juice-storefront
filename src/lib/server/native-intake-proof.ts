@@ -1,8 +1,9 @@
+import { isOrderCode } from '$lib/core/order-code';
+import { hmac } from './secrets';
+
 const STAGING_POS = 'https://zatiaraspos-staging.pages.dev';
 const PATH = '/api/public/web-orders/notify';
-const encoder = new TextEncoder();
 const KEY = /^[a-f0-9]{64}$/;
-const ORDER_ID = /^ZT-[A-Z2-9]{6}$/;
 const TTL_MS = 120_000;
 
 export interface ReadyOrderHint {
@@ -37,26 +38,12 @@ export async function signStageWebIntake(
 ): Promise<string | null> {
 	if (
 		!stageWebIntakeEnabled(endpoint, secret, outlet) ||
-		!ORDER_ID.test(order.id) ||
+		!isOrderCode(order.id) ||
 		!Number.isSafeInteger(order.readyAt) ||
 		order.readyAt > now ||
 		now - order.readyAt >= TTL_MS
 	)
 		return null;
 	const message = `zpos-web-intake-v1\nPOST\n${endpoint.origin}${endpoint.pathname}\n${outlet}\n${order.id}\n${order.readyAt}`;
-	const key = await crypto.subtle.importKey(
-		'raw',
-		encoder.encode(secret),
-		{
-			name: 'HMAC',
-			hash: 'SHA-256'
-		},
-		false,
-		['sign']
-	);
-	const digest = await crypto.subtle.sign('HMAC', key, encoder.encode(message));
-	const signature = Array.from(new Uint8Array(digest), (byte) =>
-		byte.toString(16).padStart(2, '0')
-	).join('');
-	return `v1.${order.id}.${order.readyAt}.${signature}`;
+	return `v1.${order.id}.${order.readyAt}.${await hmac(secret, message)}`;
 }

@@ -18,7 +18,7 @@
 		menuOpen = $bindable(false),
 		headerEl = $bindable<HTMLElement | null>(null),
 		cartButton = $bindable<HTMLAnchorElement | undefined>(undefined),
-		onBrandClick
+		onbrandclick
 	}: {
 		isHome: boolean;
 		overHero: boolean;
@@ -34,11 +34,16 @@
 		menuOpen: boolean;
 		headerEl: HTMLElement | null;
 		cartButton: HTMLAnchorElement | undefined;
-		onBrandClick: (e: MouseEvent) => void;
+		onbrandclick: (e: MouseEvent) => void;
 	} = $props();
 
 	const menuActive = $derived(pathname.startsWith('/menu'));
 	const groupActive = $derived(pathname.startsWith('/group'));
+	const navLinks = $derived([
+		{ href: '/menu', label: 'Menu', active: menuActive },
+		{ href: '/locations', label: 'Outlet', active: outletActive },
+		{ href: '/group', label: 'Pesan Rame-Rame', active: groupActive }
+	]);
 </script>
 
 <!-- HEADER STOREFRONT: satu navbar terpadu, transparan di atas Hero, cream setelah Hero -->
@@ -60,7 +65,7 @@
 	>
 		<a
 			href="/"
-			onclick={onBrandClick}
+			onclick={onbrandclick}
 			data-liquid={isHome || undefined}
 			aria-label="Zatiaras Juice"
 			class="tap-scale pointer-events-auto flex shrink-0 items-center gap-2.5 justify-self-start transition-opacity hover:opacity-90"
@@ -81,57 +86,25 @@
 			data-liquid-links={isHome || undefined}
 			aria-label="Navigasi utama"
 		>
-			<a
-				aria-current={menuActive ? 'page' : undefined}
-				class="group relative py-2 transition-colors duration-200 motion-reduce:transition-none {overHero
-					? 'text-white/95 hover:text-white'
-					: menuActive
-						? 'font-semibold text-brand-dark'
-						: 'text-ink hover:text-brand-dark'}"
-				href="/menu"
-				>Menu<span
-					class="absolute inset-x-0 -bottom-0.5 h-0.5 origin-left rounded-full transition-transform duration-200 motion-reduce:transition-none {overHero
-						? 'scale-x-0 bg-white group-hover:scale-x-100'
-						: menuActive
-							? 'scale-x-100 bg-brand'
-							: 'scale-x-0 bg-brand group-hover:scale-x-100'}"
-					aria-hidden="true"
-				></span></a
-			>
-			<a
-				aria-current={outletActive ? 'page' : undefined}
-				class="group relative py-2 transition-colors duration-200 motion-reduce:transition-none {overHero
-					? 'text-white/95 hover:text-white'
-					: outletActive
-						? 'font-semibold text-brand-dark'
-						: 'text-ink hover:text-brand-dark'}"
-				href="/locations"
-				>Outlet<span
-					class="absolute inset-x-0 -bottom-0.5 h-0.5 origin-left rounded-full transition-transform duration-200 motion-reduce:transition-none {overHero
-						? 'scale-x-0 bg-white group-hover:scale-x-100'
-						: outletActive
-							? 'scale-x-100 bg-brand'
-							: 'scale-x-0 bg-brand group-hover:scale-x-100'}"
-					aria-hidden="true"
-				></span></a
-			>
-			<a
-				aria-current={groupActive ? 'page' : undefined}
-				class="group relative py-2 transition-colors duration-200 motion-reduce:transition-none {overHero
-					? 'text-white/95 hover:text-white'
-					: groupActive
-						? 'font-semibold text-brand-dark'
-						: 'text-ink hover:text-brand-dark'}"
-				href="/group"
-				>Pesan Rame-Rame<span
-					class="absolute inset-x-0 -bottom-0.5 h-0.5 origin-left rounded-full transition-transform duration-200 motion-reduce:transition-none {overHero
-						? 'scale-x-0 bg-white group-hover:scale-x-100'
-						: groupActive
-							? 'scale-x-100 bg-brand'
-							: 'scale-x-0 bg-brand group-hover:scale-x-100'}"
-					aria-hidden="true"
-				></span></a
-			>
+			{#each navLinks as link (link.href)}
+				<a
+					aria-current={link.active ? 'page' : undefined}
+					class="group relative py-2 transition-colors duration-200 motion-reduce:transition-none {overHero
+						? 'text-white/95 hover:text-white'
+						: link.active
+							? 'font-semibold text-brand-dark'
+							: 'text-ink hover:text-brand-dark'}"
+					href={link.href}
+					>{link.label}<span
+						class="absolute inset-x-0 -bottom-0.5 h-0.5 origin-left rounded-full transition-transform duration-200 motion-reduce:transition-none {overHero
+							? 'scale-x-0 bg-white group-hover:scale-x-100'
+							: link.active
+								? 'scale-x-100 bg-brand'
+								: 'scale-x-0 bg-brand group-hover:scale-x-100'}"
+						aria-hidden="true"
+					></span></a
+				>
+			{/each}
 		</nav>
 
 		<div
