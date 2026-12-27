@@ -21,7 +21,7 @@ import {
 	sameDayPickupWindow,
 	MAX_PICKUP_DELAY_MS
 } from '$lib/group/schedule';
-import { groupWhatsapp, PICKUP_CHOICES, orderNoteLimit } from './format';
+import { orderWhatsapp, PICKUP_CHOICES, orderNoteLimit } from './format';
 import {
 	AVAILABILITY_VERIFIED,
 	MENU_VERIFIED,
@@ -57,6 +57,7 @@ export interface GroupPickup {
 export interface OrderRequest {
 	outletId: string;
 	name: string;
+	whatsapp?: string;
 	pickupChoiceId?: string;
 	pickupAt?: number;
 	group?: GroupPickup;
@@ -87,6 +88,7 @@ export type PriceResult =
 	| {
 			ok: true;
 			group?: GroupPickup;
+			whatsapp?: string;
 			items: OrderItem[];
 			total: number;
 			pickupNote: string;
@@ -128,6 +130,9 @@ export function priceOrder(
 	if (typeof req.name !== 'string' || !name) return fail('name_required');
 	if (req.items.length === 0) return fail('cart_empty');
 	const group = req.group;
+	const contact = orderWhatsapp(req.whatsapp);
+	if (req.whatsapp !== undefined && (group !== undefined || channel === 'KIOSK' || !contact))
+		return fail('whatsapp_invalid');
 	if (req.items.length > (group ? MAX_GROUP_LINES : 20)) return fail('too_many_lines');
 	const choice = PICKUP_CHOICES.find((c) => c.id === req.pickupChoiceId);
 	let pickupNote: string;
@@ -157,7 +162,7 @@ export function priceOrder(
 			pickupAt > now.getTime() + MAX_PICKUP_DELAY_MS
 		)
 			return fail('pickup_invalid');
-		const phone = groupWhatsapp(whatsapp);
+		const phone = orderWhatsapp(whatsapp);
 		if (!phone) return fail('whatsapp_invalid');
 		scheduled = { pickupAt, whatsapp: phone };
 		pickupNote = formatPickup(pickupAt);
@@ -281,6 +286,7 @@ export function priceOrder(
 		name,
 		pickupNote,
 		...(scheduled ? { group: scheduled } : {}),
+		...(contact ? { whatsapp: contact } : {}),
 		...(note ? { note } : {})
 	};
 }

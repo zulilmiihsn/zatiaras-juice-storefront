@@ -175,7 +175,7 @@ describe('group-order (SQL sungguhan)', () => {
 		const image = vi
 			.spyOn(qrisAssets, 'staticQrisImage')
 			.mockImplementation((outlet) => (outlet?.id === 'juanda' ? '/qris/juanda.png' : undefined));
-		const submit = (outletId: string, group = false) =>
+		const submit = (outletId: string, group = false, whatsapp?: string) =>
 			postOrder({
 				platform,
 				request: new Request(origin + '/api/orders', {
@@ -184,6 +184,7 @@ describe('group-order (SQL sungguhan)', () => {
 					body: JSON.stringify({
 						outletId,
 						name: 'Pesanan uji',
+						whatsapp,
 						...(group
 							? { group: { whatsapp: '081234567890', pickupAt: Date.now() + 3600000 } }
 							: { pickupChoiceId: 'now' }),
@@ -218,7 +219,11 @@ describe('group-order (SQL sungguhan)', () => {
 			}
 			expect(await (await submit('juanda')).json()).toEqual({ error: 'ordering_closed' });
 			webOrderIntake = true;
-			const pickup = (await (await submit('juanda')).json()) as {
+			expect(await (await submit('juanda', false, '123')).json()).toEqual({
+				error: 'whatsapp_invalid'
+			});
+			const pickup = (await (await submit('juanda', false, '0812-3456-7890')).json()) as {
+				id: string;
 				uniqueCode: number;
 				payTotal: number;
 			};
@@ -229,6 +234,12 @@ describe('group-order (SQL sungguhan)', () => {
 			});
 			expect(pickup.uniqueCode).toBeGreaterThan(0);
 			expect(pickup.payTotal).toBe(10000 + pickup.uniqueCode);
+			expect(pickup).not.toHaveProperty('whatsapp');
+			expect(await getPublicOrder(db, pickup.id)).not.toHaveProperty('whatsapp');
+			expect(await listAwaiting(db, 'juanda', Date.now())).toContainEqual(
+				expect.objectContaining({ id: pickup.id, whatsapp: '6281234567890' })
+			);
+			expect(await listAwaiting(db, 'kutilang', Date.now())).toEqual([]);
 			const group = (await (await submit('juanda', true)).json()) as { id: string };
 			expect(group).toMatchObject({
 				state: 'PENDING_APPROVAL',

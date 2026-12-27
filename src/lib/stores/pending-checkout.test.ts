@@ -21,6 +21,11 @@ it('mempertahankan identitas setelah reload dan menggantinya ketika pesanan beru
 	vi.resetModules();
 	const reloaded = await import('./pending-checkout');
 	expect(reloaded.beginCheckout(form)).toBe(key);
+	const withContact = { ...form, whatsapp: '6281234567890' };
+	const contactKey = reloaded.beginCheckout(withContact);
+	expect(contactKey).not.toBe(key);
+	expect(reloaded.beginCheckout(withContact)).toBe(contactKey);
+	expect(readPendingCheckout()?.whatsapp).toBe(withContact.whatsapp);
 	const updated = reloaded.beginCheckout({ ...form, note: 'Tanpa sedotan' });
 	expect(updated).not.toBe(key);
 	finishCheckout(key);

@@ -1,10 +1,15 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { witaTime } from '$lib/group/schedule';
 	import { getCheckoutErrorMessage } from './checkout-helpers';
 
 	interface Props {
 		name: string;
 		nameInput?: HTMLInputElement;
+		whatsapp: string;
+		whatsappInput?: HTMLInputElement;
+		whatsappError: boolean;
+		onClearWhatsappError: () => void;
 		pickupTimeInput?: HTMLInputElement;
 		note: string;
 		nameError: boolean;
@@ -23,6 +28,10 @@
 	let {
 		name = $bindable(''),
 		nameInput = $bindable(),
+		whatsapp = $bindable(''),
+		whatsappInput = $bindable(),
+		whatsappError,
+		onClearWhatsappError,
 		pickupTimeInput = $bindable(),
 		note = $bindable(''),
 		nameError,
@@ -37,34 +46,71 @@
 		noteLimit,
 		noteTooLong
 	}: Props = $props();
+
+	let editingNote = $state(false);
+	let noteInput = $state<HTMLInputElement>();
+
+	async function openNote() {
+		editingNote = true;
+		await tick();
+		noteInput?.focus();
+	}
 </script>
 
 <!-- STEP 1: CONTACT INFO -->
-<div class="field motion-arrive">
-	<label for="cust-name">Nama pemesan</label>
-	<input
-		id="cust-name"
-		bind:this={nameInput}
-		bind:value={name}
-		oninput={onClearNameError}
-		type="text"
-		autocomplete="given-name"
-		enterkeyhint="done"
-		placeholder="Nama panggilan"
-		aria-required="true"
-		aria-invalid={nameError}
-		aria-describedby={nameError ? 'name-error' : undefined}
-		class="form-control"
-	/>
-	{#if nameError}
-		<p class="field-error" id="name-error" role="alert">
-			{getCheckoutErrorMessage('name_required')}
-		</p>
-	{/if}
+<div class="contact-fields">
+	<div class="field">
+		<label for="cust-name">Nama pemesan</label>
+		<input
+			id="cust-name"
+			bind:this={nameInput}
+			bind:value={name}
+			oninput={onClearNameError}
+			type="text"
+			autocomplete="given-name"
+			maxlength="40"
+			enterkeyhint="next"
+			placeholder="Nama panggilan"
+			aria-required="true"
+			aria-invalid={nameError}
+			aria-describedby={nameError ? 'name-error' : undefined}
+			class="form-control"
+		/>
+		{#if nameError}
+			<p class="field-error" id="name-error" role="alert">
+				{getCheckoutErrorMessage('name_required')}
+			</p>
+		{/if}
+	</div>
+	<div class="field">
+		<label for="cust-whatsapp">Nomor WhatsApp <span class="label-pill">opsional</span></label>
+		<input
+			id="cust-whatsapp"
+			bind:this={whatsappInput}
+			bind:value={whatsapp}
+			oninput={onClearWhatsappError}
+			type="tel"
+			inputmode="tel"
+			autocomplete="tel"
+			enterkeyhint="next"
+			maxlength="32"
+			placeholder="08xx xxxx xxxx"
+			aria-invalid={whatsappError}
+			aria-describedby={whatsappError ? 'whatsapp-error' : 'whatsapp-hint'}
+			class="form-control"
+		/>
+		{#if whatsappError}
+			<p class="field-error" id="whatsapp-error" role="alert">
+				{getCheckoutErrorMessage('whatsapp_invalid')}
+			</p>
+		{:else}
+			<p class="field-hint" id="whatsapp-hint">Untuk konfirmasi pesanan oleh kasir.</p>
+		{/if}
+	</div>
 </div>
 
 <!-- STEP 2: PICKUP SLOT -->
-<div class="field pickup-field motion-arrive">
+<div class="field pickup-field">
 	<label for="pickup-time">Jam ambil <span>WITA</span></label>
 	<div class="pickup-control">
 		<svg
@@ -113,23 +159,43 @@
 </div>
 
 <!-- CATATAN -->
-<div class="field motion-arrive">
-	<label for="cust-note">Catatan pesanan <span class="label-pill">opsional</span></label>
-	<input
-		id="cust-note"
-		bind:value={note}
-		type="text"
-		maxlength="120"
-		aria-invalid={noteTooLong}
-		aria-describedby={noteTooLong ? 'note-limit' : undefined}
-		placeholder="Misalnya, pisahkan kantong"
-		class="form-control"
-	/>
-	{#if noteTooLong}
-		<p class="field-error" id="note-limit" role="alert">
-			Persingkat catatan pesanan hingga {noteLimit} karakter.
-		</p>
-	{:else if note.length >= Math.max(0, noteLimit - 20)}
-		<p class="field-hint">{note.trim().length}/{noteLimit} karakter</p>
-	{/if}
-</div>
+{#if !editingNote && !note}
+	<button type="button" class="add-note tap-scale" onclick={openNote}>
+		<svg
+			width="18"
+			height="18"
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			stroke-width="2"
+			stroke-linecap="round"
+			aria-hidden="true"
+		>
+			<path d="M5 12h14M12 5v14" />
+		</svg>
+		Tambah catatan
+	</button>
+{:else}
+	<div class="field">
+		<label for="cust-note">Catatan pesanan <span class="label-pill">opsional</span></label>
+		<input
+			id="cust-note"
+			bind:this={noteInput}
+			onfocus={() => (editingNote = true)}
+			bind:value={note}
+			type="text"
+			maxlength="120"
+			aria-invalid={noteTooLong}
+			aria-describedby={noteTooLong ? 'note-limit' : undefined}
+			placeholder="Misalnya, pisahkan kantong"
+			class="form-control"
+		/>
+		{#if noteTooLong}
+			<p class="field-error" id="note-limit" role="alert">
+				Persingkat catatan pesanan hingga {noteLimit} karakter.
+			</p>
+		{:else if note.length >= Math.max(0, noteLimit - 20)}
+			<p class="field-hint">{note.trim().length}/{noteLimit} karakter</p>
+		{/if}
+	</div>
+{/if}

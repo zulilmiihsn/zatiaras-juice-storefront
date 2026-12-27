@@ -40,7 +40,7 @@
 	<section aria-labelledby="ringkas">
 		<h2 class="font-editorial" tabindex="-1" id="ringkas">Singkatnya</h2>
 		<ul>
-			<li>Untuk pesanan biasa, kami hanya meminta nama atau panggilan.</li>
+			<li>Untuk pesanan biasa, isi nama atau panggilan. Nomor WhatsApp bersifat opsional.</li>
 			<li>
 				Untuk Pesan Rame-Rame, outlet menerima nomor WhatsApp dan jadwal ambil untuk mengonfirmasi
 				pesanan. Kami tidak meminta email, alamat rumah, atau data rekening dan kartu.
@@ -56,7 +56,9 @@
 		<p>Saat kamu menekan tombol pesan, server pesanan mencatat:</p>
 		<ul>
 			<li>Nama atau panggilan yang kamu isi.</li>
-			<li>Khusus Pesan Rame-Rame, nomor WhatsApp dan jadwal ambil.</li>
+			<li>
+				Nomor WhatsApp jika kamu mengisinya. Pesan Rame-Rame memerlukan nomor dan jadwal ambil.
+			</li>
 			<li>Outlet tujuan, menu, jumlah, dan pilihan ukuran, gula, serta es.</li>
 			<li>Total harga, kode unik, dan nominal QRIS yang harus dibayar.</li>
 			<li>Perkiraan waktu ambil, dan catatan pesanan jika kamu mengisinya.</li>
@@ -68,6 +70,7 @@
 		<h2 class="font-editorial" tabindex="-1" id="penggunaan">Untuk apa data dipakai</h2>
 		<ul>
 			<li>Menampilkan pesananmu kepada kasir outlet yang kamu pilih.</li>
+			<li>Menghubungimu lewat WhatsApp jika ada yang perlu dikonfirmasi terkait pesananmu.</li>
 			<li>Mencocokkan uang QRIS yang masuk dengan pesananmu lewat nominal dan kode unik.</li>
 			<li>Menampilkan status pesanan di halaman pesanan.</li>
 			<li>Menangani kendala, pembatalan, dan pengembalian dana yang berkaitan dengan pesanan.</li>
@@ -92,8 +95,8 @@
 		</ul>
 		<p>
 			Halaman status pesanan bisa dibuka oleh siapa pun yang mengetahui kode pesananmu. Halaman itu
-			menampilkan outlet, status, nominal, dan waktu ambil, tetapi tidak menampilkan nama dan
-			catatan. Jangan membagikan kode pesanan kepada orang yang tidak perlu tahu.
+			menampilkan outlet, status, nominal, dan waktu ambil. Nama, nomor WhatsApp, dan catatan tidak
+			tampil untuk umum. Jangan membagikan kode pesanan kepada orang yang tidak perlu tahu.
 		</p>
 	</section>
 	<section aria-labelledby="masa-simpan">
@@ -129,10 +132,10 @@
 			<li>Isian formulir feedback.</li>
 		</ul>
 		<p>
-			Saat Pesan Rame-Rame dikirim, tab ini juga menyimpan salinan sementara supaya pesanan bisa
-			dicek kembali kalau koneksi terputus. Salinan sementara dihapus setelah halaman pesanan
-			terbuka. Data lainnya bertahan sampai kamu menghapus data situs dari pengaturan browser.
-			Jangan memakai perangkat bersama untuk memasukkan data pribadi.
+			Saat pesanan dikirim, tab ini juga menyimpan salinan sementara, termasuk nomor WhatsApp jika
+			diisi, supaya pesanan bisa dicek kembali kalau koneksi terputus. Salinan sementara dihapus
+			setelah halaman pesanan terbuka. Data lainnya bertahan sampai kamu menghapus data situs dari
+			pengaturan browser. Jangan memakai perangkat bersama untuk memasukkan data pribadi.
 		</p>
 	</section>
 	<section aria-labelledby="lokasi">

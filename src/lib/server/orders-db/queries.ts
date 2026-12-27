@@ -60,6 +60,8 @@ export async function listAwaiting(
 		.all<Row>();
 	return (results ?? []).map((row): StoredOrder => {
 		const order = fromRow(row);
+		if (row.customer_whatsapp && !row.pickup_at && order.channel !== 'KIOSK')
+			order.whatsapp = row.customer_whatsapp;
 		if (row.state === 'AWAITING_CASHIER') order.expiresAt = expiresAt(row);
 		if (!row.pickup_at || !row.group_whatsapp) return order;
 		const retry = row.state === 'PENDING_PAYMENT';
@@ -73,6 +75,21 @@ export async function listAwaiting(
 			}
 		};
 	});
+}
+
+// Kontak hanya untuk antrean kasir outlet terkait. Jangan salin ke struk atau status publik.
+export async function listActiveContacts(db: D1Database, outletId: string, now = Date.now()) {
+	const { results } = await db
+		.prepare(
+			`SELECT id, outlet_id AS outletId, COALESCE(customer_whatsapp, group_whatsapp) AS whatsapp
+		 FROM orders WHERE outlet_id = ? AND payment_mode <> 'KIOSK_QRIS'
+		 AND state IN ('CONFIRMED', 'PREPARING', 'READY') AND updated_at >= ?
+		 AND (customer_whatsapp IS NOT NULL OR group_whatsapp IS NOT NULL)
+		 ORDER BY updated_at DESC LIMIT ?`
+		)
+		.bind(outletId, now - 24 * 60 * 60_000, POS_QUEUE_LIMIT)
+		.all<{ id: string; outletId: string; whatsapp: string }>();
+	return results ?? [];
 }
 
 // Gilir update status yang tertunda supaya satu pesanan lama tidak menahan yang sesudahnya.

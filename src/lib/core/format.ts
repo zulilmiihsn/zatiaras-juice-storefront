@@ -53,7 +53,7 @@ export function normalizeWaNumber(raw: string): string {
 	return d;
 }
 
-export function groupWhatsapp(raw: unknown): string {
+export function orderWhatsapp(raw: unknown): string {
 	if (
 		typeof raw !== 'string' ||
 		raw.length > 32 ||

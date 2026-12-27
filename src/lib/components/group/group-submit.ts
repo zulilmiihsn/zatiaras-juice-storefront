@@ -1,7 +1,7 @@
 import type { OutletId } from '$lib/core/contracts';
 import { posImagePath, posLineId } from '$lib/core/live-menu';
 import { menuSections } from '$lib/core/menu-sections';
-import { groupWhatsapp } from '$lib/core/format';
+import { orderWhatsapp } from '$lib/core/format';
 import { MAX_GROUP_LINES, MAX_GROUP_QTY } from '$lib/group/limits';
 import { submitGroup } from '$lib/group/logic';
 import { MAX_PICKUP_DELAY_MS, formatPickup, pickupTimestamp } from '$lib/group/schedule';
@@ -49,7 +49,7 @@ export function validateGroupDetails(input: {
 	lines: GroupLine[];
 }): { error: string } | { details: { name: string; whatsapp: string; pickupAt: number } } {
 	const cleanName = input.name.trim();
-	const phone = groupWhatsapp(input.whatsapp);
+	const phone = orderWhatsapp(input.whatsapp);
 	const pickupAt = pickupTimestamp(input.pickupDate, input.pickupTime);
 	const now = Date.now();
 	if (

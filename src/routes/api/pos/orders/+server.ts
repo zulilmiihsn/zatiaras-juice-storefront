@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { OUTLETS } from '$lib/core/outlets';
-import { listAwaiting, listReconciliation } from '$lib/server/orders-db';
+import { listAwaiting, listReconciliation, listActiveContacts } from '$lib/server/orders-db';
 import type { ServerEnv } from '$lib/server/secrets';
 import { posAuthorized } from '../_auth';
 
@@ -14,9 +14,12 @@ export const GET: RequestHandler = async ({ request, url, platform }) => {
 	if (!OUTLETS.some((o) => o.id === outlet))
 		return json({ error: 'unknown_outlet' }, { status: 400 });
 	const orders = await listAwaiting(env.DB, outlet, Date.now());
-	const reconcile = await listReconciliation(env.DB, outlet);
+	const [reconcile, contacts] = await Promise.all([
+		listReconciliation(env.DB, outlet),
+		listActiveContacts(env.DB, outlet)
+	]);
 	return json(
-		{ outletId: outlet, orders, reconcile },
+		{ outletId: outlet, orders, reconcile, contacts },
 		{ headers: { 'cache-control': 'no-store' } }
 	);
 };
