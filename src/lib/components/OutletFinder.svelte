@@ -1,7 +1,8 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { CITIES, OUTLETS, outletPath } from '$lib/core/outlets';
+	import { onMount, untrack } from 'svelte';
+	import { CITIES, OUTLETS, getOutlet, outletPath } from '$lib/core/outlets';
 	import { readRememberedOutlet } from '$lib/location/suggest';
+	import { cart } from '$lib/stores/cart.svelte';
 	import CitySelect from './outlet-finder/CitySelect.svelte';
 	import FinderCard from './outlet-finder/FinderCard.svelte';
 	import FinderMapCard from './outlet-finder/FinderMapCard.svelte';
@@ -109,6 +110,16 @@
 		requestAnimationFrame(syncScroll);
 	});
 
+	// Ikuti outlet awal, termasuk bila GPS memperbaruinya, sampai pengunjung memilih sendiri di sini.
+	let followed = '';
+	$effect(() => {
+		const guess = getOutlet(cart.outletId);
+		const next = readRememberedOutlet().outlet ?? guess;
+		if (!next || untrack(() => outletId) !== followed) return;
+		cityId = next.cityId;
+		outletId = followed = next.id;
+	});
+
 	onMount(() => {
 		mounted = true;
 		const mq = matchMedia('(max-width: 720px)');
@@ -117,11 +128,6 @@
 		};
 		syncMq();
 		mq.addEventListener('change', syncMq);
-		const remembered = readRememberedOutlet().outlet;
-		if (remembered) {
-			cityId = remembered.cityId;
-			outletId = remembered.id;
-		}
 		const onPointerDown = () => {
 			programmaticUntil = 0;
 		};

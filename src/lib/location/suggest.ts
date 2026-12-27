@@ -1,5 +1,5 @@
 // Lokasi pintar: yang diingat > saran IP > manual > geo browser (hanya jika diminta).
-// IP tidak pernah lock outlet. Browser geo hanya setelah klik "Gunakan Lokasi Saya".
+// IP hanya outlet awal pengunjung baru, tidak pernah mengunci pilihan. Browser geo hanya setelah klik "Gunakan Lokasi Saya".
 import { browser } from '$app/environment';
 import type { CityInfo, LocationSource, Outlet } from '$lib/core/contracts';
 import { OUTLETS, getCity, getOutlet, suggestCityFromLabel } from '$lib/core/outlets';
@@ -38,6 +38,23 @@ export function rememberOutlet(id: string, source: LocationSource = 'manual'): v
 	} catch {
 		/* abaikan */
 	}
+}
+
+// Prioritas: override QA ?simcity= > IP Cloudflare. Bukan pengunci outlet.
+export function resolveSuggestedCityId(
+	searchParams: URLSearchParams,
+	cfCity: string | null | undefined,
+	cfRegion: string | null | undefined
+): string | null {
+	try {
+		const q = searchParams.get('simcity');
+		if (q && getCity(q)) return q;
+	} catch {
+		/* abaikan */
+	}
+	return (
+		suggestCityFromLabel(cfCity ?? null)?.id ?? suggestCityFromLabel(cfRegion ?? null)?.id ?? null
+	);
 }
 
 // Cloudflare cf object (city/region/country/lat/long) -> suggestion kota saja.
@@ -107,4 +124,29 @@ export function nearestCityFromCoords(lat: number, lon: number): CityInfo | unde
 	}
 	if (!best || best.d > 500) return undefined;
 	return getCity(best.cityId);
+}
+
+/** Kota terdekat dari GPS. Browser meminta izin, kecuali izinnya sudah pernah diberikan. */
+export function locateCity(): Promise<CityInfo | 'denied' | 'outside'> {
+	return new Promise((resolve) => {
+		if (!navigator.geolocation) return resolve('denied');
+		navigator.geolocation.getCurrentPosition(
+			({ coords }) =>
+				resolve(nearestCityFromCoords(coords.latitude, coords.longitude) ?? 'outside'),
+			() => resolve('denied'),
+			{ timeout: 10000, maximumAge: 300000 }
+		);
+	});
+}
+
+/** Kota dari GPS tanpa memunculkan permintaan izin: hanya bila izinnya sudah pernah diberikan. */
+export async function locateCityQuietly(): Promise<CityInfo | undefined> {
+	try {
+		const { state } = await navigator.permissions.query({ name: 'geolocation' });
+		if (state !== 'granted') return;
+	} catch {
+		return;
+	}
+	const found = await locateCity();
+	return typeof found === 'string' ? undefined : found;
 }

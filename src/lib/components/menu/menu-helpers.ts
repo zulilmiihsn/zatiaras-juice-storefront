@@ -4,7 +4,6 @@ import type { MenuCard } from '$lib/core/menu-sections';
 import type { AddOn, OutletId } from '$lib/core/contracts';
 import type { CategorySlug } from '$lib/data/menu';
 import type { DrinkExtras, ItemOptions } from '$lib/core/options';
-import { getCity, suggestCityFromLabel } from '$lib/core/outlets';
 import { cart } from '$lib/stores/cart.svelte';
 import type { RevalidationResult } from '$lib/stores/cart-logic';
 import { liveMenu } from '$lib/stores/live-menu.svelte';
@@ -105,23 +104,6 @@ export function isSheetItemStillValid(
 }
 
 // Saran kota just-in-time (hint di dalam selector, bukan interupsi global).
-// Prioritas: override QA ?simcity= > IP Cloudflare. Bukan pengunci outlet.
-export function resolveSuggestedCityId(
-	searchParams: URLSearchParams,
-	cfCity: string | null | undefined,
-	cfRegion: string | null | undefined
-): string | null {
-	try {
-		const q = searchParams.get('simcity');
-		if (q && getCity(q)) return q;
-	} catch {
-		/* abaikan */
-	}
-	return (
-		suggestCityFromLabel(cfCity ?? null)?.id ?? suggestCityFromLabel(cfRegion ?? null)?.id ?? null
-	);
-}
-
 export function addMenuSheetItemToCart(
 	item: MenuSheetItem,
 	activeOutlet: OutletId,

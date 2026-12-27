@@ -5,11 +5,7 @@
 	import OutletMap from '$lib/components/OutletMap.svelte';
 	import { canonical, breadcrumbJsonLd, jsonLdTag } from '$lib/seo';
 	import { CITIES, OUTLETS, getCity, getOutletsByCity, outletPath } from '$lib/core/outlets';
-	import {
-		nearestCityFromCoords,
-		readRememberedOutlet,
-		suggestFromCf
-	} from '$lib/location/suggest';
+	import { locateCity, readRememberedOutlet, suggestFromCf } from '$lib/location/suggest';
 	import OutletAccordionItem from './OutletAccordionItem.svelte';
 	import './locations-base.css';
 	import './locations-items.css';
@@ -57,26 +53,18 @@
 		selectedId = id;
 	}
 
-	function useMyLocation(): void {
-		if (!navigator.geolocation) {
-			geoState = 'denied';
-			return;
-		}
+	async function useMyLocation(): Promise<void> {
 		const request = ++locationRequest;
 		geoState = 'asking';
-		navigator.geolocation.getCurrentPosition(
-			(pos) => {
-				// Pilihan manual yang lebih baru mengalahkan permintaan GPS yang belum selesai.
-				if (request !== locationRequest) return;
-				const found = nearestCityFromCoords(pos.coords.latitude, pos.coords.longitude);
-				if (found) chooseCity(found.id);
-				geoState = found ? 'done' : 'outside';
-			},
-			() => {
-				if (request === locationRequest) geoState = 'denied';
-			},
-			{ timeout: 10000, maximumAge: 300000 }
-		);
+		const found = await locateCity();
+		// Pilihan manual yang lebih baru mengalahkan permintaan GPS yang belum selesai.
+		if (request !== locationRequest) return;
+		if (typeof found === 'string') {
+			geoState = found;
+			return;
+		}
+		chooseCity(found.id);
+		geoState = 'done';
 	}
 
 	const ldCrumb = jsonLdTag(

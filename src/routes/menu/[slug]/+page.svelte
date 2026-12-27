@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { canonical, productOffer } from '$lib/seo';
 	import { cart } from '$lib/stores/cart.svelte';
@@ -122,6 +123,12 @@
 		addedMessage = '';
 		limitReached = false;
 	}
+
+	// Tebakan outlet bisa diperbarui GPS setelah halaman tampil.
+	$effect(() => {
+		const guess = cart.outletId;
+		if (!cart.outletChosen && guess !== untrack(() => outlet)) untrack(() => pickOutlet(guess));
+	});
 
 	function add(): void {
 		if (!canOrder) return;
@@ -272,6 +279,7 @@
 	selectedId={outlet}
 	onselect={(id) => {
 		selectorOpen = false;
+		if (!cart.outletChosen) cart.setOutlet(id);
 		pickOutlet(id);
 	}}
 	onclose={() => (selectorOpen = false)}
