@@ -135,3 +135,23 @@
 		scroll-margin-bottom: calc(8rem + env(safe-area-inset-bottom));
 	}
 }
+
+.cart-page .receipt-status.checking::before {
+	content: '';
+	width: 1rem;
+	height: 1rem;
+	margin-right: 0.6rem;
+	border-radius: 50%;
+	border: 2px solid rgb(255 251 244 / 30%);
+	border-top-color: currentColor;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.cart-page .receipt-status.checking::before {
+		animation: cart-check 0.9s ease-in-out infinite;
+	}
+}
+@keyframes cart-check {
+	to {
+		rotate: 1turn;
+	}
+}

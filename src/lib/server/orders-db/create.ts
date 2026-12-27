@@ -58,6 +58,7 @@ export async function createOrder(
 		paymentMode?: PaymentMode;
 		identity?: CheckoutIdentity;
 		group?: GroupPickup;
+		whatsapp?: string;
 	},
 	now: number
 ): Promise<CreateResult> {
@@ -106,8 +107,8 @@ export async function createOrder(
 			const [inserted] = await db.batch([
 				db
 					.prepare(
-						`INSERT INTO orders (id, outlet_id, state, payment_mode, customer_name, pickup_note, note, total, unique_code, items_json, created_at, updated_at, checkout_key, checkout_fingerprint, group_whatsapp, pickup_at)
-						 SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+						`INSERT INTO orders (id, outlet_id, state, payment_mode, customer_name, pickup_note, note, total, unique_code, items_json, created_at, updated_at, checkout_key, checkout_fingerprint, group_whatsapp, pickup_at, customer_whatsapp)
+						 SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
 						 WHERE ? <> 'KIOSK_QRIS' OR
 						 (SELECT COUNT(*) FROM orders WHERE outlet_id = ? AND ${IN_POS_QUEUE}) < ?`
 					)
@@ -128,6 +129,7 @@ export async function createOrder(
 						o.identity?.fingerprint ?? null,
 						o.group?.whatsapp ?? null,
 						o.group?.pickupAt ?? null,
+						mode === 'KIOSK_QRIS' || o.group ? null : (o.whatsapp ?? null),
 						mode,
 						o.outletId,
 						POS_QUEUE_LIMIT

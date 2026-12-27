@@ -145,7 +145,7 @@
 /* ruang napas: scene proof yang di-pin muat di viewport dengan margin; heading tidak pernah memotong descender */
 .zh .pin {
 	padding: var(--sec-pad-y) var(--m);
-	gap: clamp(18px, 3dvh, 32px);
+	gap: clamp(18px, 3svh, 32px);
 }
 .zh .proof h2 {
 	font-size: clamp(26px, min(5.2vw, 6.2vh), 64px);

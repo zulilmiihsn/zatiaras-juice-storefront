@@ -2,7 +2,6 @@
 	.zh .order-pin {
 		--phone-halo: radial-gradient(66% 42% at 50% 58%, rgba(255, 16, 129, 0.22), transparent);
 		height: 100svh;
-		height: 100dvh;
 		min-height: 0;
 		display: flex;
 		align-items: center;
@@ -138,7 +137,7 @@
 		margin-inline: auto;
 		flex: none;
 		touch-action: pan-y;
-		--phone-scale: clamp(0.48, calc((100dvh - 340px) / var(--phone-height)), 0.74);
+		--phone-scale: clamp(0.48, calc((100svh - 340px) / var(--phone-height)), 0.74);
 	}
 	.zh .order-foot {
 		order: 6;
@@ -166,11 +165,11 @@
 		display: none;
 	}
 	.zh .phone {
-		--phone-scale: clamp(0.42, calc((100dvh - 324px) / var(--phone-height)), 0.6);
+		--phone-scale: clamp(0.42, calc((100svh - 324px) / var(--phone-height)), 0.6);
 	}
 }
 @media (max-width: 365px) {
 	.zh .phone {
-		--phone-scale: clamp(0.46, calc((100dvh - 340px) / var(--phone-height)), 0.64);
+		--phone-scale: clamp(0.46, calc((100svh - 340px) / var(--phone-height)), 0.64);
 	}
 }

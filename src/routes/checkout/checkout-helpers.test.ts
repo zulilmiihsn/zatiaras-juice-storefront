@@ -51,6 +51,12 @@ describe('checkout-helpers', () => {
 	it('validates submission rules including the 20-line limit without requiring WhatsApp', () => {
 		const juanda = getOutlet('juanda')!;
 		expect(validateCheckoutSubmission('Budi', juanda, 'now', [sampleLine])).toEqual([]);
+		expect(
+			validateCheckoutSubmission('Budi', juanda, 'now', [sampleLine], '0812 3456 7890')
+		).toEqual([]);
+		expect(validateCheckoutSubmission('Budi', juanda, 'now', [sampleLine], '123')).toContain(
+			'whatsapp_invalid'
+		);
 
 		const twenty = Array.from({ length: 20 }, (_, i) => ({
 			...sampleLine,

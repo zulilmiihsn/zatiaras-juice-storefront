@@ -26,14 +26,14 @@
 }
 .zj-outlet-finder .intro {
 	max-width: 34ch;
-	margin: clamp(0.65rem, 1.4dvh, 1rem) 0 clamp(0.9rem, 1.8dvh, 1.35rem);
+	margin: clamp(0.65rem, 1.4svh, 1rem) 0 clamp(0.9rem, 1.8svh, 1.35rem);
 	color: var(--finder-muted);
 	font-size: clamp(1rem, 1.25vw, 1.125rem);
 	line-height: 1.52;
 }
 .zj-outlet-finder .city-picker {
 	position: relative;
-	margin-bottom: clamp(0.6rem, 1.2dvh, 0.85rem);
+	margin-bottom: clamp(0.6rem, 1.2svh, 0.85rem);
 }
 .zj-outlet-finder .city-medallion,
 .zj-outlet-finder .city-chevron-badge {
@@ -80,7 +80,7 @@
 }
 .zj-outlet-finder select {
 	width: 100%;
-	min-height: clamp(48px, 5.8dvh, 52px);
+	min-height: clamp(48px, 5.8svh, 52px);
 	appearance: none;
 	padding: 0.5rem 2.9rem 0.5rem 3.15rem;
 	background: linear-gradient(180deg, #ffffff 0%, #fffaf5 100%);

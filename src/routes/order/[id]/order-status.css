@@ -5,7 +5,6 @@
 .tracking .location,
 .tracking .amount-row,
 .tracking .deadline,
-.tracking .queue-top,
 .tracking .line-title,
 .tracking .details-heading,
 .tracking .actions,
@@ -32,14 +31,6 @@
 	min-width: 0;
 	overflow-wrap: anywhere;
 }
-.tracking .auto-update {
-	color: var(--color-ink);
-	opacity: 0.68;
-	font-size: clamp(0.6875rem, 2.8vw, 0.8125rem);
-	text-align: right;
-	white-space: nowrap;
-	flex-shrink: 0;
-}
 .tracking .status-body {
 	padding: 1.25rem var(--inset) 1.5rem;
 	container-type: inline-size;
@@ -48,10 +39,13 @@
 .tracking .status-body p {
 	text-wrap: pretty;
 }
-.tracking .amount-row,
-.tracking .queue-caption {
+.tracking .amount-row {
 	font-size: 0.94rem;
 	font-weight: 750;
+}
+.tracking .queue-caption {
+	font-size: 0.9375rem;
+	font-weight: 700;
 }
 .tracking .amount,
 .tracking .queue {
@@ -66,16 +60,19 @@
 }
 .tracking .instruction,
 .tracking .address,
-.tracking .instructions p,
 .tracking .missing p {
 	font-size: 0.9375rem;
 	color: var(--color-muted);
 	line-height: 1.55;
 	margin-top: 0.85rem;
 }
+.tracking .queue-card {
+	text-align: center;
+}
 .tracking .queue {
-	font-size: min(7.5rem, 28cqi);
-	margin: 0.3rem 0 0.65rem;
+	font-size: min(8.5rem, 32cqi, calc(127cqi / var(--length)));
+	line-height: 1;
+	margin: 0.25rem 0 0;
 	color: var(--color-brand);
 }
 .tracking .address {
@@ -111,8 +108,7 @@
 .tracking .primary,
 .tracking .link,
 .tracking .refresh,
-.tracking .copy,
-.tracking summary {
+.tracking .copy {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -151,8 +147,7 @@
 .tracking .status-body .primary {
 	width: 100%;
 }
-.tracking .link,
-.tracking summary {
+.tracking .link {
 	color: var(--color-brand-dark);
 }
 .tracking .refresh {
@@ -162,37 +157,34 @@
 	opacity: 0.75;
 	cursor: wait;
 }
-.tracking .queue-top .refresh,
+.tracking .offline .refresh,
 .tracking .location .link {
 	flex: none;
 	color: var(--color-brand-dark);
 }
-.tracking .copy-feedback:not(.sr-only),
-.tracking .offline {
+.tracking .copy-feedback:not(.sr-only) {
 	margin-top: 0.85rem;
 	color: var(--color-brand-dark);
 	font-size: 0.86rem;
 	font-weight: 650;
+}
+.tracking .offline {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem 1rem;
+	margin: 0.85rem var(--inset) 0;
+	color: var(--color-brand-dark);
+	font-size: 0.86rem;
+	font-weight: 650;
+}
+.tracking .offline p {
+	margin: 0;
 }
 .tracking .qr {
 	display: block;
 	width: min(100%, 15.5rem);
 	height: auto;
 	margin: 1rem auto 0;
-}
-.tracking .instructions {
-	margin-top: 0.5rem;
-}
-.tracking summary {
-	cursor: pointer;
-	list-style: none;
-}
-.tracking summary::-webkit-details-marker {
-	display: none;
-}
-.tracking .instructions[open] svg {
-	rotate: 180deg;
-}
-.tracking .instructions p {
-	margin-top: 0;
 }

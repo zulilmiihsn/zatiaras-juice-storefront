@@ -7,6 +7,7 @@ import { beginCheckout, finishCheckout } from '$lib/stores/pending-checkout';
 export interface CheckoutPayload {
 	outletId: OutletId;
 	name: string;
+	whatsapp?: string;
 	pickupChoiceId: string;
 	pickupAt?: number;
 	note: string;
@@ -17,11 +18,12 @@ export function validateCheckoutSubmission(
 	name: string,
 	live: Outlet,
 	slotId: string,
-	lines: Line[]
+	lines: Line[],
+	whatsapp = ''
 ): string[] {
 	const errors = validateCheckout({
 		name,
-		whatsapp: '',
+		whatsapp,
 		outlet: live,
 		pickupSlotId: slotId,
 		paymentMode: 'CASHIER',
@@ -49,6 +51,7 @@ export function saveServerCheckoutOrder(params: {
 	const draft = createDraft({
 		outletId: params.outletId,
 		name: params.name,
+		// Kontak untuk kasir cukup di server. Riwayat pada perangkat hanya memerlukan nama.
 		whatsapp: '',
 		slotId: params.slotId,
 		lines: params.lines,
@@ -101,6 +104,8 @@ export function getCheckoutErrorMessage(code: string): string {
 			return 'Maksimal 20 pilihan menu per pesanan.';
 		case 'name_required':
 			return 'Nama pemesan wajib diisi.';
+		case 'whatsapp_invalid':
+			return 'Periksa nomor WhatsApp. Gunakan awalan 08 atau +628.';
 		case 'slot_required':
 			return 'Silakan pilih perkiraan waktu ambil.';
 		case 'cart_empty':
@@ -149,6 +154,7 @@ export async function postCheckoutOrder(payload: CheckoutPayload): Promise<Submi
 				e?.error === 'add_on_unavailable';
 			const message =
 				e?.error === 'note_too_long' ||
+				e?.error === 'whatsapp_invalid' ||
 				e?.error === 'add_on_unavailable' ||
 				e?.error === 'too_many_lines'
 					? getCheckoutErrorMessage(e.error)

@@ -6,6 +6,7 @@ interface PendingCheckout {
 	key: string;
 	outletId: string;
 	name: string;
+	whatsapp?: string;
 	note: string;
 	pickupChoiceId: string;
 	pickupAt?: number;
@@ -23,6 +24,7 @@ export function readPendingCheckout(): PendingCheckout | null {
 		)
 			return null;
 		if (saved.pickupAt !== undefined && !Number.isSafeInteger(saved.pickupAt)) return null;
+		if (saved.whatsapp !== undefined && typeof saved.whatsapp !== 'string') return null;
 		return saved;
 	} catch {
 		return null;
@@ -33,6 +35,7 @@ export function readPendingCheckout(): PendingCheckout | null {
 export function beginCheckout(input: {
 	outletId: string;
 	name: string;
+	whatsapp?: string;
 	note: string;
 	pickupChoiceId: string;
 	pickupAt?: number;
@@ -44,6 +47,7 @@ export function beginCheckout(input: {
 	if (
 		pending?.outletId === details.outletId &&
 		pending.name === details.name &&
+		pending.whatsapp === details.whatsapp &&
 		pending.pickupChoiceId === details.pickupChoiceId &&
 		pending.pickupAt === details.pickupAt &&
 		pending.note === details.note &&

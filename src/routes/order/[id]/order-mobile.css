@@ -72,12 +72,10 @@
 	.tracking .status-body {
 		padding-block: 0.875rem 1.25rem;
 	}
-	.tracking .queue-top .refresh,
 	.tracking .location .link {
 		font-size: 0.8125rem;
 	}
-	.tracking .amount-row,
-	.tracking .queue-caption {
+	.tracking .amount-row {
 		font-size: 0.9375rem;
 	}
 	.tracking .amount-row .copy {
@@ -91,10 +89,6 @@
 	.tracking .amount {
 		margin-top: 0.15rem;
 		font-size: min(3.4rem, calc(135cqi / (var(--digits) + 3.6)));
-	}
-	.tracking .queue {
-		font-size: min(5rem, 24cqi);
-		margin: 0.2rem 0 0.7rem;
 	}
 	.tracking .status-body p:not(.amount, .queue, .queue-caption, .pickup-name, .pass-id),
 	.tracking .address {

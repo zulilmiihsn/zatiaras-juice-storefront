@@ -52,7 +52,7 @@
 	min-width: 0;
 }
 .zj-outlet-finder .outlet-name {
-	font: 800 clamp(1.08rem, min(1.6vw, 2.1dvh), 1.32rem)/1.1 var(--display, var(--font-display));
+	font: 800 clamp(1.08rem, min(1.6vw, 2.1svh), 1.32rem)/1.1 var(--display, var(--font-display));
 	letter-spacing: -0.02em;
 	color: color-mix(in srgb, var(--finder-ink) 84%, transparent);
 	transition: color 200ms var(--finder-ease);

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import OrderAlerts from './OrderAlerts.svelte';
 	import type { Order } from '$lib/core/contracts';
 	import { flavourFor } from '$lib/data/flavours';
 	import JuiceStillLife from '$lib/components/JuiceStillLife.svelte';
@@ -7,6 +8,7 @@
 
 	interface Props {
 		order: Order;
+		unavailable: boolean;
 		qrImage: string | undefined;
 		stage: number;
 		kiosk: boolean;
@@ -20,6 +22,7 @@
 
 	let {
 		order,
+		unavailable,
 		qrImage,
 		stage,
 		kiosk,
@@ -85,49 +88,52 @@
 
 	<!-- Kepala: outlet, lalu satu judul yang menjawab "sekarang aku harus apa" -->
 	<header class="headline">
-		<h1 class="font-editorial" aria-live="polite" aria-atomic="true">
-			{#key checkingPayment ? 'checking' : order.state}<span class="state-title motion-title">
-					{#if order.state === 'PENDING_APPROVAL'}
-						Menunggu <span>persetujuan</span>
-					{:else if order.state === 'REJECTED'}
-						Pesanan <span>ditolak</span>
-					{:else if reviewExpired}
-						Jadwal ambil <span>terlewat</span>
-					{:else if activePayment}
-						{#if kiosk}
-							Bayar di <span>kasir</span>
-						{:else if cashierWait}
-							Menunggu <span>konfirmasi</span>
-						{:else if order.state === 'AWAITING_CASHIER' && !qrImage}
-							QRIS belum <span>tersedia</span>
+		<div class="min-w-0">
+			<h1 class="font-editorial" aria-live="polite" aria-atomic="true">
+				{#key checkingPayment ? 'checking' : order.state}<span class="state-title motion-title">
+						{#if order.state === 'PENDING_APPROVAL'}
+							Menunggu <span>persetujuan</span>
+						{:else if order.state === 'REJECTED'}
+							Pesanan <span>ditolak</span>
+						{:else if reviewExpired}
+							Jadwal ambil <span>terlewat</span>
+						{:else if activePayment}
+							{#if kiosk}
+								Bayar di <span>kasir</span>
+							{:else if cashierWait}
+								Menunggu <span>konfirmasi</span>
+							{:else if order.state === 'AWAITING_CASHIER' && !qrImage}
+								QRIS belum <span>tersedia</span>
+							{:else}
+								Bayar dengan <span>QRIS</span>
+							{/if}
+						{:else if checkingPayment}
+							Mengecek <span>pembayaran</span>
+						{:else if expired}
+							Waktu bayar <span>habis</span>
+						{:else if order.state === 'PAID'}
+							Pembayaran <span>diterima</span>
+						{:else if order.state === 'CONFIRMED'}
+							Pesanan <span>diterima</span>
+						{:else if stage === 1}
+							Sedang <span>dibuat</span>
+						{:else if order.state === 'READY'}
+							Siap diambil <span>sekarang</span>
+						{:else if order.state === 'COMPLETED'}
+							Terima <span>kasih!</span>
+						{:else if order.state === 'CANCELLED'}
+							Pesanan <span>dibatalkan</span>
+						{:else if order.state === 'REFUND_PENDING'}
+							Pengembalian dana <span>diproses</span>
+						{:else if order.state === 'REFUNDED'}
+							Dana <span>dikembalikan</span>
 						{:else}
-							Bayar dengan <span>QRIS</span>
+							Ada kendala <span>pesanan</span>
 						{/if}
-					{:else if checkingPayment}
-						Mengecek <span>pembayaran</span>
-					{:else if expired}
-						Waktu bayar <span>habis</span>
-					{:else if order.state === 'PAID'}
-						Pembayaran <span>diterima</span>
-					{:else if order.state === 'CONFIRMED'}
-						Pesanan <span>diterima</span>
-					{:else if stage === 1}
-						Sedang <span>dibuat</span>
-					{:else if order.state === 'READY'}
-						Siap diambil <span>sekarang</span>
-					{:else if order.state === 'COMPLETED'}
-						Terima <span>kasih!</span>
-					{:else if order.state === 'CANCELLED'}
-						Pesanan <span>dibatalkan</span>
-					{:else if order.state === 'REFUND_PENDING'}
-						Pengembalian dana <span>diproses</span>
-					{:else if order.state === 'REFUNDED'}
-						Dana <span>dikembalikan</span>
-					{:else}
-						Ada kendala <span>pesanan</span>
-					{/if}
-				</span>{/key}
-		</h1>
+					</span>{/key}
+			</h1>
+			{#key order.id}<OrderAlerts state={unavailable ? undefined : order.state} />{/key}
+		</div>
 		{#key expired || checkingPayment ? 'time' : stage}
 			<div class="art" aria-hidden="true">
 				{#if stage === 2}

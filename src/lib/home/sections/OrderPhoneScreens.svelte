@@ -226,6 +226,7 @@
 						/></svg
 					>
 					<strong>Juanda, Samarinda</strong>
+					<span class="oticket-act">Rute &#8599;</span>
 				</div>
 				<div class="oticket-body pickup">
 					<span class="queue-cap">Nomor antrean</span>
@@ -240,7 +241,6 @@
 						>
 						<span>Tunjukkan ke kasir</span>
 					</div>
-					<span class="oticket-route">Buka rute ke outlet ↗</span>
 				</div>
 				<div class="oticket-items">
 					<strong>1× Jus Alpukat</strong>

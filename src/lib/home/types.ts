@@ -106,6 +106,7 @@ export interface Shim {
 	onDestroy(fn: () => void): void;
 	onPaint?: () => void;
 	onSplashEnd?: () => void;
+	onContextLost?: () => void;
 	destroy?(): void;
 }
 

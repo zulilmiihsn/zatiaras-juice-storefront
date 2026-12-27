@@ -98,11 +98,7 @@
 
 <div
 	class="cart-page page-wash overflow-x-clip pt-4 pb-8 sm:pt-7 sm:pb-12"
-	class:has-checkout-dock={!cart.empty &&
-		gate.open &&
-		!needsConfirmation &&
-		!liveMenu.isLoading(cart.outletId) &&
-		!liveMenu.refreshFailedFor(cart.outletId)}
+	class:has-checkout-dock={!cart.empty}
 >
 	<div class="mx-auto max-w-6xl px-4 sm:px-6">
 		<!-- HEADER -->

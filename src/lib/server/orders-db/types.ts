@@ -26,6 +26,7 @@ export function staffCanMove(from: OrderState, to: OrderState): boolean {
 }
 
 export interface StoredOrder {
+	whatsapp?: string;
 	channel?: 'KIOSK';
 	expiresAt?: number;
 	group?: GroupPickup & { retryPayment?: boolean };
@@ -50,6 +51,7 @@ export interface Row {
 	payment_mode: PaymentMode;
 	gateway_qr_url: string | null;
 	group_whatsapp: string | null;
+	customer_whatsapp: string | null;
 	pickup_at: number | null;
 	payment_started_at: number | null;
 	outlet_id: string;

@@ -181,7 +181,8 @@ export function setupCupMotion(root: HTMLElement, data: HomeData, sh: PageShim):
 			cup3d.place(cx + spx * 14, cy + bob + spy * 8, h * Math.max(show, 0.0001), rot, op);
 		}
 		if (!has3d || !root.classList.contains('gl3d')) {
-			if (op !== lastOpacity) fx.style.opacity = String(op);
+			// Bandingkan dengan DOM: selama cup 3D tampil, opacity foto tidak ikut diperbarui.
+			if (fx.style.opacity !== String(op)) fx.style.opacity = String(op);
 			const transform = `translate3d(${cx - IW / 2 + spx * 14}px,${cy - IH / 2 + bob + spy * 8}px,0) rotate(${rot}deg) scale(${Math.max(sc, 0.0001)})`;
 			if (transform !== lastTransform && op > 0) {
 				fx.style.transform = transform;

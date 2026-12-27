@@ -102,6 +102,7 @@ async function fingerprint(body: OrderRequest): Promise<string> {
 				])
 			: null,
 		...(body.group !== undefined ? [[body.group?.whatsapp, body.group?.pickupAt]] : []),
+		...(body.whatsapp !== undefined ? [['whatsapp', body.whatsapp]] : []),
 		...(body.pickupAt !== undefined ? [['pickupAt', body.pickupAt]] : [])
 	]);
 	const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
@@ -214,6 +215,7 @@ export const POST: RequestHandler = async ({ request, platform, cookies }) => {
 			paymentMode,
 			outletId,
 			name: priced.name,
+			whatsapp: priced.whatsapp,
 			group: priced.group,
 			pickupNote: priced.pickupNote,
 			note: priced.note,

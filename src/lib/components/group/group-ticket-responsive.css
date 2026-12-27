@@ -5,6 +5,14 @@
 	}
 }
 @media (prefers-reduced-motion: no-preference) {
+	.group-ticket-aside .summary {
+		transition: max-block-size 360ms var(--ease);
+	}
+	.group-ticket-aside .ticket-fold {
+		transition:
+			grid-template-rows 360ms var(--ease),
+			opacity 200ms ease-out;
+	}
 	.group-ticket-aside .cup-count .motion-pop {
 		display: inline-block;
 	}
@@ -32,8 +40,7 @@
 		max-block-size: calc(100dvh - 6.5rem);
 	}
 	.group-ticket-aside .form-heading,
-	.group-ticket-aside .ticket-empty,
-	.group-ticket-aside .customer {
+	.group-ticket-aside .ticket-empty {
 		flex: none;
 	}
 	.group-ticket-aside:has(.error) .ticket-checkout {

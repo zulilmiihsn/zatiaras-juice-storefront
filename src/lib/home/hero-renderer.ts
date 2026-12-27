@@ -1,7 +1,7 @@
 import type { NetworkNavigator, PageShim, SplashPalette } from './types.ts';
 
 /* Layout, gesture, dan timing slide tetap di halaman. Hanya renderer yang memegang context WebGL. */
-export function startHeroRenderer(shim: PageShim): void {
+export function startHeroRenderer(shim: PageShim, restarts = 1): void {
 	const state = window.ZJ;
 	const nav = navigator as NetworkNavigator;
 	if (
@@ -14,7 +14,7 @@ export function startHeroRenderer(shim: PageShim): void {
 
 	// Beri frame pertama untuk HTML dan foto sebelum memulai pipeline grafis.
 	if (document.readyState !== 'complete') {
-		shim.addEventListener('load', () => startHeroRenderer(shim), { once: true });
+		shim.addEventListener('load', () => startHeroRenderer(shim, restarts), { once: true });
 		return;
 	}
 	const cup = shim.root.querySelector<HTMLCanvasElement>('#cup3d');
@@ -215,6 +215,16 @@ export function startHeroRenderer(shim: PageShim): void {
 			case 'failed':
 				stop();
 				break;
+			case 'lost': {
+				stop();
+				if (!restarts) break;
+				// Canvas yang sudah diserahkan ke worker tidak bisa dipakai ulang; foto tampil sampai yang baru siap.
+				const fresh = cup.cloneNode() as HTMLCanvasElement;
+				fresh.removeAttribute('style');
+				cup.replaceWith(fresh);
+				startHeroRenderer(shim, restarts - 1);
+				break;
+			}
 		}
 	};
 }

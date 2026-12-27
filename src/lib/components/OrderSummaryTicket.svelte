@@ -116,12 +116,30 @@
 	.ticket-cart .ticket-footer :global(p) {
 		color: inherit;
 	}
+	.ticket-cart :global(.receipt-notice) {
+		font-size: 0.875rem;
+		line-height: 1.3;
+	}
+	.ticket-cart :global(.price-placeholder) {
+		display: inline-block;
+		width: 4.5em;
+		height: 0.7em;
+		vertical-align: middle;
+		border-radius: 0.25em;
+		background: rgb(255 251 244 / 20%);
+	}
 	.ticket-cart :global(.receipt-status) {
-		border-radius: 0.85rem;
-		padding: 0.75rem 0.9rem;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 50px;
+		text-align: center;
+		border-radius: 2rem;
+		padding: 0.4rem 0.9rem;
 		background: rgb(255 251 244 / 8%);
 		font-size: 0.875rem;
 	}
+
 	.ticket-status :global(.code) {
 		display: flex;
 		align-items: center;
@@ -155,11 +173,12 @@
 		.ticket-cart .ticket-footer {
 			animation: separate 0.55s ease-out 0.12s backwards;
 		}
-		.ticket-cart :global(.receipt-total span) {
+		.ticket-cart :global(.receipt-total span:not(.price-placeholder)) {
 			display: block;
 			animation: total-in 260ms cubic-bezier(0.2, 0.7, 0.25, 1);
 		}
 	}
+
 	@keyframes ticket-in {
 		from {
 			opacity: 0;
@@ -180,13 +199,14 @@
 	@media (max-width: 767px) {
 		:global(.has-checkout-dock) .ticket-cart {
 			mask: none;
+			animation: none;
 			position: fixed;
 			inset: auto 0 0;
 			z-index: 25;
 			border-radius: 0;
 			padding: 0.65rem 1rem calc(0.7rem + env(safe-area-inset-bottom));
 			display: grid;
-			grid-template-columns: auto 1fr;
+			grid-template-columns: 1fr auto;
 			gap: 0.55rem 1rem;
 			align-items: center;
 			box-shadow: 0 -4px 24px rgb(36 26 32 / 12%);
@@ -205,13 +225,27 @@
 		:global(.has-checkout-dock) .ticket-cart :global(.receipt-total) {
 			margin: 0;
 			text-align: right;
+			min-height: 1.1em;
 			font-size: 1.45rem;
 		}
 		:global(.has-checkout-dock) .ticket-cart .ticket-footer {
 			grid-column: 1 / -1;
+			/* Setinggi tombolnya, supaya dok tidak melompat saat statusnya berganti. */
+			justify-content: center;
+			min-height: 50px;
 			margin: 0;
 			padding: 0;
 			border: 0;
+		}
+		:global(.has-checkout-dock) .ticket-footer:has(:global(.receipt-notice)) {
+			display: grid;
+			grid-template-columns: 1fr auto;
+			align-items: center;
+			gap: 0.75rem;
+		}
+		:global(.has-checkout-dock) .ticket-footer :global(.receipt-notice + button) {
+			font-size: 0.9375rem;
+			padding-inline: 0.85rem;
 		}
 	}
 	@media (max-width: 820px) {

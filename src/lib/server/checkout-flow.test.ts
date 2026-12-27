@@ -5,7 +5,7 @@ import { POST as postOrder } from '../../routes/api/orders/+server';
 import { GET as getPosOrders } from '../../routes/api/pos/orders/+server';
 import { POST as postPosState } from '../../routes/api/pos/orders/[id]/state/+server';
 import { d1 } from './d1-fixture';
-import { getPublicOrder, listAwaiting } from './orders-db';
+import { getPublicOrder, listAwaiting, listActiveContacts, moveState } from './orders-db';
 import { clearMenuCache } from './pos-menu';
 
 beforeEach(() => {
@@ -35,7 +35,7 @@ it.each(['now', 'custom'])(
 		);
 		vi.stubGlobal('fetch', posFetch);
 		const scheduled = pickupTimestamp(witaDate(Date.now()), '12:00');
-		const send = (qty: number, pickupAt = scheduled) =>
+		const send = (qty: number, pickupAt = scheduled, whatsapp?: string) =>
 			postOrder({
 				platform,
 				request: new Request('http://localhost/api/orders', {
@@ -44,6 +44,7 @@ it.each(['now', 'custom'])(
 					body: JSON.stringify({
 						outletId: 'juanda',
 						name: 'Pelanggan Uji',
+						whatsapp,
 						pickupChoiceId,
 						...(pickupChoiceId === 'custom' ? { pickupAt } : {}),
 						items: [{ slug: 'jus-alpukat', qty }]
@@ -59,6 +60,7 @@ it.each(['now', 'custom'])(
 			expect(retry.status).toBe(200);
 			expect(await retry.json()).toEqual(await first.json());
 			expect((await send(2)).status).toBe(409);
+			expect((await send(1, scheduled, '081234567890')).status).toBe(409);
 			if (pickupChoiceId === 'custom') expect((await send(1, scheduled + 60_000)).status).toBe(409);
 			expect(posFetch).toHaveBeenCalledTimes(1);
 		} finally {
@@ -177,6 +179,7 @@ it('mengalirkan harga menu Juanda ke checkout, antrean POS, dan status pickup', 
 				body: JSON.stringify({
 					outletId: 'juanda',
 					name: 'Pelanggan Uji',
+					whatsapp: '081234567890',
 					pickupChoiceId: 'now',
 					items: [{ slug: 'jus-alpukat', qty: 2 }]
 				})
@@ -221,6 +224,12 @@ it('mengalirkan harga menu Juanda ke checkout, antrean POS, dan status pickup', 
 			state: 'READY',
 			queueNumber: 12
 		});
+		expect(await listActiveContacts(platform.env.DB, 'juanda')).toEqual([
+			{ id, outletId: 'juanda', whatsapp: '6281234567890' }
+		]);
+		expect(await listActiveContacts(platform.env.DB, 'merah-delima')).toEqual([]);
+		expect(await moveState(platform.env.DB, id, 'juanda', 'COMPLETED', Date.now())).toBe('ok');
+		expect(await listActiveContacts(platform.env.DB, 'juanda')).toEqual([]);
 		await Promise.all(tasks);
 		expect(notified).toEqual([id, id, id]);
 	} finally {

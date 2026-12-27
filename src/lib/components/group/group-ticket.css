@@ -40,7 +40,7 @@
 	font-weight: 700;
 }
 .group-ticket-aside .summary-toggle svg {
-	transition: rotate 200ms ease;
+	transition: rotate 320ms var(--ease);
 }
 .group-ticket-aside .summary-toggle svg.turned {
 	rotate: 180deg;
@@ -104,8 +104,15 @@
 .group-ticket-aside .summary.expanded {
 	max-block-size: min(55svh, 32rem);
 }
-.group-ticket-aside .customer[hidden] {
-	display: none;
+.group-ticket-aside .ticket-fold {
+	display: grid;
+	grid-template-rows: minmax(0, 1fr);
+	overflow: clip;
+	flex: none;
+}
+.group-ticket-aside .ticket-fold[inert] {
+	grid-template-rows: minmax(0, 0fr);
+	opacity: 0;
 }
 .group-ticket-aside .summary li {
 	justify-content: flex-start;

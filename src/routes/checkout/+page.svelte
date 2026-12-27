@@ -19,7 +19,7 @@
 		witaTime
 	} from '$lib/group/schedule';
 	import { checkoutLines } from '$lib/stores/cart-logic';
-	import { orderNoteLimit } from '$lib/core/format';
+	import { orderNoteLimit, orderWhatsapp } from '$lib/core/format';
 	import { canonical } from '$lib/seo';
 	import JuiceStillLife from '$lib/components/JuiceStillLife.svelte';
 	import ArrowIcon from '$lib/components/ArrowIcon.svelte';
@@ -34,6 +34,8 @@
 
 	let name = $state('');
 	let nameInput = $state<HTMLInputElement>();
+	let whatsapp = $state('');
+	let whatsappInput = $state<HTMLInputElement>();
 	const previewLimit = 3;
 	let expanded = $state(false);
 	const visibleLines = $derived(expanded ? cart.lines : cart.lines.slice(0, previewLimit));
@@ -44,7 +46,9 @@
 	const customPickup = $derived(pickupId === 'custom');
 	let note = $state('');
 	let errors = $state<string[]>([]);
-	const otherErrors = $derived(errors.filter((code) => code !== 'name_required'));
+	const otherErrors = $derived(
+		errors.filter((code) => code !== 'name_required' && code !== 'whatsapp_invalid')
+	);
 	let isSubmitting = $state(false);
 	let sendError = $state('');
 	let reviewCart = $state(false);
@@ -87,6 +91,7 @@
 			pending.lines === JSON.stringify(checkoutLines(cart.lines))
 		) {
 			name = pending.name;
+			whatsapp = pending.whatsapp ?? '';
 			note = pending.note;
 			pickupId = pending.pickupChoiceId;
 			pickupAt = pending.pickupAt ?? NaN;
@@ -118,11 +123,12 @@
 		pickupError = '';
 		const slotId = `${base.id}-${pickupId}`;
 
-		errors = validateCheckoutSubmission(name.trim(), base, slotId, cart.lines);
+		errors = validateCheckoutSubmission(name.trim(), base, slotId, cart.lines, whatsapp);
 		if (customPickup && !Number.isFinite(pickupAt))
 			pickupError = pickupWindow ? 'Pilih jam ambil.' : pickupClosed;
 		if (errors.length > 0 || noteTooLong || pickupError) {
 			if (errors.includes('name_required')) nameInput?.focus();
+			else if (errors.includes('whatsapp_invalid')) whatsappInput?.focus();
 			else if (pickupError) pickupTimeInput?.focus();
 			isSubmitting = false;
 			return;
@@ -131,6 +137,7 @@
 		const result = await postCheckoutOrder({
 			outletId: base.id,
 			name: name.trim(),
+			...(whatsapp.trim() ? { whatsapp: orderWhatsapp(whatsapp) } : {}),
 			pickupChoiceId: pickupId,
 			...(customPickup ? { pickupAt } : {}),
 			note,
@@ -222,9 +229,14 @@
 					<CheckoutFormFields
 						bind:name
 						bind:nameInput
+						bind:whatsapp
+						bind:whatsappInput
 						bind:pickupTimeInput
 						bind:note
 						nameError={errors.includes('name_required')}
+						whatsappError={errors.includes('whatsapp_invalid')}
+						onClearWhatsappError={() =>
+							(errors = errors.filter((code) => code !== 'whatsapp_invalid'))}
 						onClearNameError={() => (errors = errors.filter((code) => code !== 'name_required'))}
 						{pickupWindow}
 						{pickupAt}

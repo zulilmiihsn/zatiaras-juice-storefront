@@ -41,6 +41,18 @@ export default async function startCup3d(shim: Shim, assets: HomeAssets): Promis
 		if ('remove' in canvas) canvas.remove();
 		throw e;
 	}
+	// iOS bisa mencabut context WebGL saat memori sempit. Tanpa ini cup hilang karena fotonya tetap tersembunyi.
+	canvas.addEventListener('webglcontextlost', () => {
+		if (shim.dead) return;
+		if (shim.state) return shim.onContextLost?.();
+		ready = false;
+		animator.cancel();
+		delete ZJ.cup3d;
+		shim.root?.classList.remove('gl3d');
+		if ('style' in canvas) canvas.style.visibility = 'hidden';
+		ZJ.syncHeroCup?.(true);
+		ZJ.wakeCup?.();
+	});
 	const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 	renderer.setPixelRatio(Math.min(1.5, ZJ.pixelRatio ?? window.devicePixelRatio));
 	renderer.setClearColor(0x000000, 0);

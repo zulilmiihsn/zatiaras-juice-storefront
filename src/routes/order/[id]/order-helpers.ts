@@ -69,18 +69,22 @@ export function fromPublicOrder(p: PublicOrder, local?: Order): Order {
 	};
 }
 
+export type PublicOrderResult =
+	{ kind: 'ok'; order: PublicOrder } | { kind: 'missing' } | { kind: 'offline' };
+
 export async function fetchPublicOrder(
 	id: string,
 	signal: AbortSignal
-): Promise<PublicOrder | null> {
+): Promise<PublicOrderResult> {
 	try {
 		const res = await fetch(`/api/orders/${encodeURIComponent(id)}`, {
 			cache: 'no-store',
 			signal: AbortSignal.any([signal, AbortSignal.timeout(8000)])
 		});
-		return res.ok ? ((await res.json()) as PublicOrder) : null;
+		if (!res.ok) return { kind: res.status === 404 ? 'missing' : 'offline' };
+		return { kind: 'ok', order: (await res.json()) as PublicOrder };
 	} catch {
-		return null; // offline: tampilkan yang terakhir diketahui
+		return { kind: 'offline' }; // offline: tampilkan yang terakhir diketahui
 	}
 }
 

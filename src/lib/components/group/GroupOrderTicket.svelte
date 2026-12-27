@@ -58,6 +58,8 @@
 		onsubmit,
 		onsavedraft
 	}: Props = $props();
+
+	const expanded = $derived(summaryExpanded && cups > 0);
 </script>
 
 <aside id="data-pemesan" class="group-ticket-aside" aria-labelledby="grp-data">
@@ -84,7 +86,7 @@
 				<ul
 					id="group-summary"
 					class="summary"
-					class:expanded={summaryExpanded}
+					class:expanded
 					aria-label="Menu pilihan"
 					tabindex="0"
 				>
@@ -134,53 +136,55 @@
 			{:else}
 				<p class="ticket-empty">Menu pilihanmu akan muncul di sini.</p>
 			{/if}
-			<div class="customer" hidden={summaryExpanded && cups > 0}>
-				{#if menuReady && needsReview && !pending}
-					<p class="error" role="status">
-						Hapus menu yang sudah tidak tersedia untuk mengirim pesanan.
-					</p>
-				{/if}
-				<fieldset class="schedule" disabled={pending}>
-					<legend class="sr-only">Jadwal ambil</legend>
-					<div>
-						<label for="grp-date">Tanggal ambil</label>
-						<input
-							id="grp-date"
-							type="date"
-							min={earliestDate}
-							max={latestDate}
-							bind:value={pickupDate}
-							required
-						/>
-					</div>
-					<div>
-						<label for="grp-time">Jam (WITA)</label>
-						<input id="grp-time" type="time" bind:value={pickupTime} required />
-					</div>
-				</fieldset>
-				<label for="grp-name">Nama atau instansi</label>
-				<input
-					id="grp-name"
-					type="text"
-					autocomplete="name"
-					bind:value={name}
-					required
-					disabled={pending}
-					maxlength="40"
-				/>
-				<label for="grp-wa">Nomor WhatsApp</label>
-				<input
-					id="grp-wa"
-					type="tel"
-					autocomplete="tel"
-					inputmode="tel"
-					bind:value={whatsapp}
-					required
-					disabled={pending}
-					maxlength="24"
-					placeholder="08…"
-				/>
-				{#if error}<p class="error" role="alert">{error}</p>{/if}
+			<div class="ticket-fold" inert={expanded}>
+				<div class="customer">
+					{#if menuReady && needsReview && !pending}
+						<p class="error" role="status">
+							Hapus menu yang sudah tidak tersedia untuk mengirim pesanan.
+						</p>
+					{/if}
+					<fieldset class="schedule" disabled={pending}>
+						<legend class="sr-only">Jadwal ambil</legend>
+						<div>
+							<label for="grp-date">Tanggal ambil</label>
+							<input
+								id="grp-date"
+								type="date"
+								min={earliestDate}
+								max={latestDate}
+								bind:value={pickupDate}
+								required
+							/>
+						</div>
+						<div>
+							<label for="grp-time">Jam (WITA)</label>
+							<input id="grp-time" type="time" bind:value={pickupTime} required />
+						</div>
+					</fieldset>
+					<label for="grp-name">Nama atau instansi</label>
+					<input
+						id="grp-name"
+						type="text"
+						autocomplete="name"
+						bind:value={name}
+						required
+						disabled={pending}
+						maxlength="40"
+					/>
+					<label for="grp-wa">Nomor WhatsApp</label>
+					<input
+						id="grp-wa"
+						type="tel"
+						autocomplete="tel"
+						inputmode="tel"
+						bind:value={whatsapp}
+						required
+						disabled={pending}
+						maxlength="24"
+						placeholder="08…"
+					/>
+					{#if error}<p class="error" role="alert">{error}</p>{/if}
+				</div>
 			</div>
 			{#snippet footer()}
 				<div class="total">
@@ -197,7 +201,7 @@
 						{#if cups}Tambah {rupiah(remaining)} lagi.{/if}
 					</p>
 				{/if}
-				{#if summaryExpanded && cups > 0}
+				{#if expanded}
 					<button type="button" class="save tap-scale" onclick={() => (summaryExpanded = false)}>
 						Lanjut isi data <ArrowIcon class="size-4" />
 					</button>
@@ -222,14 +226,16 @@
 						{sending ? 'Mengirim pesanan…' : pending ? 'Cek kiriman' : 'Kirim pesanan'}
 						{#if !sending}<ArrowIcon class="size-4" />{/if}
 					</button>
-					{#if !pending}
+				{/if}
+				{#if !pending}
+					<div class="ticket-fold" inert={expanded}>
 						<button
 							type="button"
 							class="draft tap-scale"
 							disabled={!cups || sending}
 							onclick={onsavedraft}>Simpan draf</button
 						>
-					{/if}
+					</div>
 				{/if}
 			{/snippet}
 		</OrderSummaryTicket>
