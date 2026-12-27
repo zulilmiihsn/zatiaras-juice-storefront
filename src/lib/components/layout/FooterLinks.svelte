@@ -2,6 +2,39 @@
 	import { CITIES, OUTLETS } from '$lib/core/outlets';
 	import { guidePath, MENU_GUIDES } from '$lib/data/menu-guides';
 	import ArrowIcon from '$lib/components/ArrowIcon.svelte';
+
+	// Ikon disimpan sebagai daftar path agar bisa dirender tanpa {@html}
+	const SERVICE_LINKS = [
+		{
+			href: '/menu',
+			label: 'Menu Lengkap',
+			paths: ['M4 6h16M4 12h16M4 18h10']
+		},
+		{
+			href: '/menu',
+			label: 'Pesan Sekarang',
+			paths: ['M6 7h12l1 13H5L6 7Z', 'M9 7a3 3 0 0 1 6 0']
+		},
+		{
+			href: '/track',
+			label: 'Lacak Status',
+			paths: ['M21 8 12 3 3 8v8l9 5 9-5V8Z', 'm3 8 9 5 9-5M12 13v8']
+		},
+		{
+			href: '/group',
+			label: 'Pesan Rame-Rame',
+			paths: [
+				'M5.5 8a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0',
+				'M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6',
+				'M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20c0-3-2-5.5-5-6'
+			]
+		},
+		{
+			href: '/feedback',
+			label: 'Feedback',
+			paths: ['M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 21l2-5.3A8.5 8.5 0 1 1 21 11.5Z']
+		}
+	];
 </script>
 
 <!-- Outlets -->
@@ -70,100 +103,34 @@
 		Bantuan & Layanan
 	</h3>
 	<ul class="mt-2.5 space-y-0.5 sm:mt-3 lg:mt-2 lg:space-y-0">
-		<li>
-			<a
-				class="inline-flex min-h-8 items-center gap-1.5 text-[0.8125rem] text-white/95 underline-offset-4 hover:underline focus-visible:outline-white sm:min-h-9 sm:gap-2 sm:text-sm sm:text-white"
-				href="/menu"
-				><svg
-					class="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" /></svg
-				>Menu Lengkap</a
-			>
-		</li>
-		{#each MENU_GUIDES as guide (guide.slug)}
+		{#each SERVICE_LINKS as link (link.label)}
 			<li>
 				<a
-					class="inline-flex min-h-8 items-center text-[0.8125rem] text-white underline-offset-4 hover:underline sm:text-sm"
-					href={guidePath(guide)}>{guide.name}</a
+					class="inline-flex min-h-8 items-center gap-1.5 text-[0.8125rem] text-white/95 underline-offset-4 hover:underline focus-visible:outline-white sm:min-h-9 sm:gap-2 sm:text-sm sm:text-white"
+					href={link.href}
+					><svg
+						class="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+						>{#each link.paths as d (d)}<path {d} />{/each}</svg
+					>{link.label}</a
 				>
 			</li>
+			{#if link.label === 'Menu Lengkap'}
+				{#each MENU_GUIDES as guide (guide.slug)}
+					<li>
+						<a
+							class="inline-flex min-h-8 items-center text-[0.8125rem] text-white underline-offset-4 hover:underline sm:text-sm"
+							href={guidePath(guide)}>{guide.name}</a
+						>
+					</li>
+				{/each}
+			{/if}
 		{/each}
-		<li>
-			<a
-				class="inline-flex min-h-8 items-center gap-1.5 text-[0.8125rem] text-white/95 underline-offset-4 hover:underline focus-visible:outline-white sm:min-h-9 sm:gap-2 sm:text-sm sm:text-white"
-				href="/menu"
-				><svg
-					class="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					aria-hidden="true"><path d="M6 7h12l1 13H5L6 7Z" /><path d="M9 7a3 3 0 0 1 6 0" /></svg
-				>Pesan Sekarang</a
-			>
-		</li>
-		<li>
-			<a
-				class="inline-flex min-h-8 items-center gap-1.5 text-[0.8125rem] text-white/95 underline-offset-4 hover:underline focus-visible:outline-white sm:min-h-9 sm:gap-2 sm:text-sm sm:text-white"
-				href="/track"
-				><svg
-					class="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					aria-hidden="true"
-					><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z" /><path d="m3 8 9 5 9-5M12 13v8" /></svg
-				>Lacak Status</a
-			>
-		</li>
-		<li>
-			<a
-				class="inline-flex min-h-8 items-center gap-1.5 text-[0.8125rem] text-white/95 underline-offset-4 hover:underline focus-visible:outline-white sm:min-h-9 sm:gap-2 sm:text-sm sm:text-white"
-				href="/group"
-				><svg
-					class="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					aria-hidden="true"
-					><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6" /><path
-						d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20c0-3-2-5.5-5-6"
-					/></svg
-				>Pesan Rame-Rame</a
-			>
-		</li>
-		<li>
-			<a
-				class="inline-flex min-h-8 items-center gap-1.5 text-[0.8125rem] text-white/95 underline-offset-4 hover:underline focus-visible:outline-white sm:min-h-9 sm:gap-2 sm:text-sm sm:text-white"
-				href="/feedback"
-				><svg
-					class="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					aria-hidden="true"
-					><path
-						d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 21l2-5.3A8.5 8.5 0 1 1 21 11.5Z"
-					/></svg
-				>Feedback</a
-			>
-		</li>
 	</ul>
 </nav>

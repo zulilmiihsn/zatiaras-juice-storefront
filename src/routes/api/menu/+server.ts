@@ -4,7 +4,7 @@ import { MENU } from '$lib/data/menu';
 import { isValidOutletId } from '$lib/core/outlets';
 import { resolveMenu } from '$lib/server/pos-binding';
 import { getLiveMenu } from '$lib/server/pos-menu';
-import type { ServerEnv } from '$lib/server/secrets';
+import { serverEnv } from '$lib/server/secrets';
 
 // Harga dan ketersediaan hidup per outlet untuk tampilan keranjang. Sumbernya POS (lewat cache server).
 // live=false berarti POS belum tersambung atau tak terjangkau: tampilan memakai data statis dan
@@ -12,7 +12,7 @@ import type { ServerEnv } from '$lib/server/secrets';
 export const GET: RequestHandler = async ({ url, platform }) => {
 	const outlet = url.searchParams.get('outlet') ?? '';
 	if (!isValidOutletId(outlet)) return json({ error: 'outlet_invalid' }, { status: 400 });
-	const env = platform?.env as unknown as ServerEnv | undefined;
+	const env = serverEnv(platform);
 	const refresh = url.searchParams.get('refresh') === '1';
 	let revision: string | undefined;
 	const rooms = platform?.env?.ORDER_EVENTS;

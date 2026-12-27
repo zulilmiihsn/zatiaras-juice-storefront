@@ -1,6 +1,6 @@
 # Zatiaras Web V1 — Owned Digital Storefront
 
-**Cut-off:** 2026-09-28
+**Cut-off:** 2026-12-27
 **Scope:** Multi-city V1 — Samarinda (Juanda, Wahid Hasyim 1) · Berau (Merah Delima) · Balikpapan (Kutilang)
 **Status:** Multi-city architecture implemented; all four outlets have verified addresses and pins.
 
@@ -51,7 +51,7 @@ bun run build
 
 QA screenshots: `bun run dev --port 5199` (satu shell), lalu `node scripts/shots.mjs`
 di shell lain. Memakai `playwright-core` + chromium bawaan Playwright yang sudah
-terinstal; hasil ke `scratch/shots/`.
+terinstal; hasil ke `scratch/shots/`. `scratch/` hanya lokal dan tidak di-track git.
 
 CI (`.github/workflows/ci.yml`) runs lint, check, test and build on pull requests and on
 pushes to `main`/`development`.
@@ -74,7 +74,7 @@ Outlet addresses, hours, phones and Maps pins live in `src/lib/core/outlets.ts`
 Still open:
 
 - Web orders for Wahid Hasyim 1 stay closed until its POS branch is mapped.
-- No outlet has a static QRIS image configured (`qrisImage`), so checkout stays gated.
+- Juanda has a static QRIS image (`qrisImage`) and accepts online orders; outlets without one stay closed for checkout.
 - Outlet availability (`AVAILABILITY_VERIFIED=false`).
 - Payment provider, group threshold, slot capacity.
 

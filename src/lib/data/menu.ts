@@ -1,5 +1,5 @@
 // Nama hero resmi dari Brand Identity Guidelines. Harga ikut data operasional final.
-// ADR 2026-09-25: harga/availability resolve lewat outlet (OutletMenuOffering).
+// ADR 2026-09-25: harga/availability resolve lewat outlet, bukan global.
 import type { Availability, OutletId } from '$lib/core/contracts';
 import { MENU } from './menu-items';
 

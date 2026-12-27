@@ -9,18 +9,18 @@
 		whatsapp: string;
 		whatsappInput?: HTMLInputElement;
 		whatsappError: boolean;
-		onClearWhatsappError: () => void;
+		onclearwhatsapperror: () => void;
 		pickupTimeInput?: HTMLInputElement;
 		note: string;
 		nameError: boolean;
-		onClearNameError: () => void;
+		onclearnameerror: () => void;
 		pickupWindow: { earliest: number; latest: number } | null;
 		pickupAt: number;
 		pickupRange: string;
 		pickupError: string;
 		pickupClosed: string;
 		customPickup: boolean;
-		onPickupInput: (value: string) => void;
+		onpickupinput: (value: string) => void;
 		noteLimit: number;
 		noteTooLong: boolean;
 	}
@@ -31,18 +31,18 @@
 		whatsapp = $bindable(''),
 		whatsappInput = $bindable(),
 		whatsappError,
-		onClearWhatsappError,
+		onclearwhatsapperror,
 		pickupTimeInput = $bindable(),
 		note = $bindable(''),
 		nameError,
-		onClearNameError,
+		onclearnameerror,
 		pickupWindow,
 		pickupAt,
 		pickupRange,
 		pickupError,
 		pickupClosed,
 		customPickup,
-		onPickupInput,
+		onpickupinput,
 		noteLimit,
 		noteTooLong
 	}: Props = $props();
@@ -65,7 +65,7 @@
 			id="cust-name"
 			bind:this={nameInput}
 			bind:value={name}
-			oninput={onClearNameError}
+			oninput={onclearnameerror}
 			type="text"
 			autocomplete="given-name"
 			maxlength="40"
@@ -88,7 +88,7 @@
 			id="cust-whatsapp"
 			bind:this={whatsappInput}
 			bind:value={whatsapp}
-			oninput={onClearWhatsappError}
+			oninput={onclearwhatsapperror}
 			type="tel"
 			inputmode="tel"
 			autocomplete="tel"
@@ -143,7 +143,7 @@
 					// Browser tanpa time picker tetap bisa mengedit field ini.
 				}
 			}}
-			oninput={(event) => onPickupInput(event.currentTarget.value)}
+			oninput={(event) => onpickupinput(event.currentTarget.value)}
 			required={customPickup}
 			aria-invalid={!!pickupError}
 			aria-describedby={pickupError || !pickupWindow ? 'pickup-error' : undefined}

@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Lembar pilihan cup: ukuran, manis, es, jumlah. Harga total selalu terlihat.
-	// Pilihan terakhir diingat di perangkat supaya pesan berikutnya cukup satu ketukan.
+	// Pilihan kembali ke default setiap item baru dibuka; tidak disimpan di perangkat.
 	import {
 		DEFAULT_OPTIONS,
 		addOnTotal,

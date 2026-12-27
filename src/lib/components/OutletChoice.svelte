@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Outlet } from '$lib/core/contracts';
+	import PinIcon from './PinIcon.svelte';
 	let { outlet, onclick }: { outlet: Outlet; onclick: () => void } = $props();
 </script>
 
@@ -11,18 +12,7 @@
 	aria-label={`Ganti outlet, saat ini ${outlet.name}`}
 >
 	<span class="pin shrink-0 text-brand" aria-hidden="true">
-		<svg
-			viewBox="0 0 24 24"
-			class="size-[1.2rem]"
-			fill="none"
-			stroke="currentColor"
-			stroke-width="2.1"
-			><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z" /><circle
-				cx="12"
-				cy="10"
-				r="2.5"
-			/></svg
-		>
+		<PinIcon class="size-[1.2rem]" strokeWidth={2.1} />
 	</span>
 	{#key outlet.id}
 		<span class="outlet-name min-w-0 truncate">{outlet.name}, {outlet.city}</span>

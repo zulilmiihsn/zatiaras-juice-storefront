@@ -6,10 +6,6 @@ export function normalizeTrackCode(raw: string): string {
 	return raw.trim().replace(/^#/, '').trim().toUpperCase();
 }
 
-export function isCompleteTrackCode(code: string): boolean {
-	return /^ZT-[A-Z2-9]{6}$/.test(code);
-}
-
 export function hasActiveOrders(orders: Order[]): boolean {
 	return orders.some((o) => o.paymentMode && !FINAL_ORDER_STATES.includes(o.state));
 }

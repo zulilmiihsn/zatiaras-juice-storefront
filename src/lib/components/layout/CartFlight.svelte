@@ -4,11 +4,11 @@
 	let {
 		flight,
 		durationMs,
-		onDone
+		ondone
 	}: {
 		flight: { slug: string; path: string } | undefined;
 		durationMs: number;
-		onDone: () => void;
+		ondone: () => void;
 	} = $props();
 </script>
 
@@ -20,7 +20,7 @@
 			style:offset-path={flight.path}
 			style:animation-duration={`${durationMs}ms`}
 			onanimationend={(event) => {
-				if (event.target === event.currentTarget) onDone();
+				if (event.target === event.currentTarget) ondone();
 			}}
 		>
 			<ProductThumb compact illustrated slug={flight.slug} class="size-full" />

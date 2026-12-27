@@ -4,6 +4,8 @@ import { canAcceptWebOrders, getOutlet } from './outlets';
 import {
 	ICE,
 	MAX_ADD_ONS,
+	MAX_LINE_QTY,
+	MAX_ORDER_LINES,
 	MAX_ITEM_NOTE,
 	addOnTotal,
 	SWEETNESS,
@@ -133,7 +135,7 @@ export function priceOrder(
 	const contact = orderWhatsapp(req.whatsapp);
 	if (req.whatsapp !== undefined && (group !== undefined || channel === 'KIOSK' || !contact))
 		return fail('whatsapp_invalid');
-	if (req.items.length > (group ? MAX_GROUP_LINES : 20)) return fail('too_many_lines');
+	if (req.items.length > (group ? MAX_GROUP_LINES : MAX_ORDER_LINES)) return fail('too_many_lines');
 	const choice = PICKUP_CHOICES.find((c) => c.id === req.pickupChoiceId);
 	let pickupNote: string;
 	let scheduled: GroupPickup | undefined;
@@ -189,7 +191,7 @@ export function priceOrder(
 	for (const it of req.items) {
 		if (!it || typeof it !== 'object') return fail('bad_request');
 		const qty = it.qty;
-		if (!Number.isInteger(qty) || qty < 1 || qty > (group ? MAX_GROUP_QTY : 20))
+		if (!Number.isInteger(qty) || qty < 1 || qty > (group ? MAX_GROUP_QTY : MAX_LINE_QTY))
 			return fail('bad_request');
 		if (
 			(group || channel === 'KIOSK') &&

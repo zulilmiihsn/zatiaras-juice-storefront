@@ -13,7 +13,7 @@
 		'Kenali Zatiaras Juice, dari buah di etalase sampai jus di tanganmu. Temukan outlet kami di Samarinda, Berau, dan Balikpapan.';
 	const ldCrumb = jsonLdTag(
 		breadcrumbJsonLd([
-			{ name: 'Home', url: canonical('/') },
+			{ name: 'Beranda', url: canonical('/') },
 			{ name: 'Tentang Kami', url: canonical('/about') }
 		])
 	);

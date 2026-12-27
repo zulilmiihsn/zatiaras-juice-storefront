@@ -1,65 +1,34 @@
 <script lang="ts">
-	import type { Order, Outlet } from '$lib/core/contracts';
 	import { rupiah } from '$lib/core/format';
 	import ArrowIcon from '$lib/components/ArrowIcon.svelte';
 	import OrderPaymentBody from './OrderPaymentBody.svelte';
 	import PickupPassDialog from './PickupPassDialog.svelte';
+	import type { OrderView } from './order-helpers';
 
 	interface Props {
-		order: Order;
-		outlet: Outlet | undefined;
-		outletName: string;
-		stage: number;
-		kiosk: boolean;
-		cashierWait: boolean;
-		activePayment: boolean;
-		checkingPayment: boolean;
-		expired: boolean;
-		reviewExpired: boolean;
-		payTotal: number;
-		amountDigits: number;
-		qrImage: string | undefined;
-		qrFailed: boolean;
-		deadline: string | null;
-		timeLeft: string;
-		queueLabel: string | null;
-		pickupName: string;
-		reorderUrl: string;
-		help: string | null;
-		routeUrl: string | undefined;
+		view: OrderView;
 		amountCopied: boolean;
-		onCopyAmount: () => void;
-		onQrError: () => void;
-		onQrRetry: () => void;
+		oncopyamount: () => void;
 	}
 
-	let {
+	const { view, amountCopied, oncopyamount }: Props = $props();
+	const {
 		order,
 		outlet,
 		outletName,
 		stage,
 		kiosk,
-		cashierWait,
 		activePayment,
 		checkingPayment,
 		expired,
 		reviewExpired,
-		payTotal,
-		amountDigits,
-		qrImage,
-		qrFailed,
 		deadline,
-		timeLeft,
 		queueLabel,
 		pickupName,
 		reorderUrl,
 		help,
-		routeUrl,
-		amountCopied,
-		onCopyAmount,
-		onQrError,
-		onQrRetry
-	}: Props = $props();
+		routeUrl
+	} = $derived(view);
 
 	let pickupDialog = $state<HTMLDialogElement>();
 </script>
@@ -96,21 +65,7 @@
 				<a class="primary tap-scale" href={reorderUrl}>Pesan lagi <ArrowIcon class="size-5" /></a>
 			</div>
 		{:else if activePayment}
-			<OrderPaymentBody
-				{order}
-				{kiosk}
-				{cashierWait}
-				{payTotal}
-				{amountDigits}
-				{qrImage}
-				{qrFailed}
-				{deadline}
-				{timeLeft}
-				{amountCopied}
-				{onCopyAmount}
-				{onQrError}
-				{onQrRetry}
-			/>
+			<OrderPaymentBody {view} {amountCopied} {oncopyamount} />
 			{@render askOutlet()}
 		{:else if checkingPayment}
 			<div class="expiry">

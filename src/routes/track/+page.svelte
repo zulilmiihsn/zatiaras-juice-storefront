@@ -7,12 +7,8 @@
 	import { listOrders } from '$lib/stores/orders';
 	import { canonical, breadcrumbJsonLd, jsonLdTag } from '$lib/seo';
 	import type { Order } from '$lib/core/contracts';
-	import {
-		hasActiveOrders,
-		isCompleteTrackCode,
-		normalizeTrackCode,
-		refreshActiveOrders
-	} from './track-helpers';
+	import { isOrderCode } from '$lib/core/order-code';
+	import { hasActiveOrders, normalizeTrackCode, refreshActiveOrders } from './track-helpers';
 	import TrackHero from './TrackHero.svelte';
 	import TrackHistory from './TrackHistory.svelte';
 
@@ -22,7 +18,7 @@
 
 	let id = $state('');
 	const code = $derived(normalizeTrackCode(id));
-	const complete = $derived(isCompleteTrackCode(code));
+	const complete = $derived(isOrderCode(code));
 	let input = $state<HTMLInputElement>();
 	let searchError = $state('');
 	let searching = $state(false);
@@ -74,7 +70,7 @@
 
 	const ldCrumb = jsonLdTag(
 		breadcrumbJsonLd([
-			{ name: 'Home', url: canonical('/') },
+			{ name: 'Beranda', url: canonical('/') },
 			{ name: 'Lacak', url: canonical('/track') }
 		])
 	);
@@ -97,8 +93,8 @@
 			{searchError}
 			{searching}
 			{loadingHistory}
-			onClearError={() => (searchError = '')}
-			onSubmit={() => void handleSearch()}
+			onclearerror={() => (searchError = '')}
+			onsubmit={() => void handleSearch()}
 		/>
 
 		<TrackHistory
@@ -106,7 +102,7 @@
 			{loadingHistory}
 			{refreshing}
 			{refreshIncomplete}
-			onRefresh={refreshOrders}
+			onrefresh={refreshOrders}
 		/>
 	</div>
 </div>

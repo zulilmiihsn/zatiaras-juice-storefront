@@ -11,7 +11,7 @@ const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 export default defineConfig(
 	includeIgnoreFile(gitignorePath),
 	// Non-app sources: skill packs, scratch experiments, frozen planning pack.
-	// Mirrors .prettierignore so `pnpm lint` only gates application code.
+	// Mirrors .prettierignore so `bun run lint` only gates application code.
 	{
 		ignores: [
 			'.claude/**',

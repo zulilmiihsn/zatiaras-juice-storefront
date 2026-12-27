@@ -8,7 +8,13 @@
 	import { liveMenu } from '$lib/stores/live-menu.svelte';
 	import { canAcceptWebOrders, getOutlet, isValidOutletId } from '$lib/core/outlets';
 	import type { AddOn, OutletId } from '$lib/core/contracts';
-	import { DEFAULT_OPTIONS, addOnTotal, jumboEligible, type ItemOptions } from '$lib/core/options';
+	import {
+		CART_LIMIT_MESSAGE,
+		DEFAULT_OPTIONS,
+		addOnTotal,
+		jumboEligible,
+		type ItemOptions
+	} from '$lib/core/options';
 	import DrinkOptions from '$lib/components/DrinkOptions.svelte';
 	import OutletChoice from '$lib/components/OutletChoice.svelte';
 	import { rupiah } from '$lib/core/format';
@@ -18,13 +24,12 @@
 	import CartRevalidationDialog from '$lib/components/CartRevalidationDialog.svelte';
 	import { revalidateForOutlet } from '$lib/stores/cart-logic';
 	import {
-		EMPTY_REVALIDATION,
 		addProductDetailToCart,
 		buildProductBreadcrumbJsonLd,
 		buildProductJsonLd,
-		getProductStatusBadge,
 		hasInvalidAddOns
 	} from './product-helpers';
+	import { EMPTY_REVALIDATION, getMenuStatusBadge } from '$lib/components/menu/menu-helpers';
 	import './product-page.css';
 
 	const { data } = $props();
@@ -41,6 +46,7 @@
 	let addOns = $state<AddOn[]>([]);
 	let extrasChanged = $state(false);
 	let addedMessage = $state('');
+	let limitReached = $state(false);
 	let confirmOutletSwitch = $state(false);
 
 	$effect(() => liveMenu.watch(outlet));
@@ -75,7 +81,7 @@
 			activeOutletInfo &&
 			canAcceptWebOrders(activeOutletInfo)
 	);
-	const badge = $derived(getProductStatusBadge(liveMenu.verified(outlet), currentStatus));
+	const badge = $derived(getMenuStatusBadge(liveMenu.verified(outlet), currentStatus));
 	const flavour = $derived(flavourFor(item.slug));
 	const basePrice = $derived(liveMenu.priceFor(item, outlet));
 	const jumboPrice = $derived(liveMenu.jumboPriceFor(item, outlet));
@@ -114,6 +120,7 @@
 		}
 		outlet = id as OutletId;
 		addedMessage = '';
+		limitReached = false;
 	}
 
 	function add(): void {
@@ -126,7 +133,7 @@
 	}
 
 	function addToCart(): void {
-		addedMessage = addProductDetailToCart({
+		const message = addProductDetailToCart({
 			item,
 			outlet,
 			opts,
@@ -139,6 +146,8 @@
 			qty,
 			currentStatus
 		});
+		addedMessage = message ?? '';
+		limitReached = message === null;
 	}
 
 	function confirmSwitchAndAdd(): void {
@@ -251,6 +260,9 @@
 				</div>
 			{/if}
 			<div class="sr-only" role="status">{addedMessage}</div>
+			{#if limitReached}
+				<p role="alert" class="mt-3 text-sm font-semibold text-brand-dark">{CART_LIMIT_MESSAGE}</p>
+			{/if}
 		</div>
 	</div>
 </div>
@@ -267,7 +279,6 @@
 
 {#if confirmOutletSwitch}
 	<CartRevalidationDialog
-		open={true}
 		fromOutletId={cart.outletId}
 		toOutletId={outlet}
 		preview={outletPreview}

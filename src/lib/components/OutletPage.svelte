@@ -21,7 +21,7 @@
 	import './outlet-page/outlet-page-base.css';
 	import './outlet-page/outlet-page-motion.css';
 
-	let { outlet, onOrder }: { outlet: Outlet; onOrder: () => void } = $props();
+	let { outlet, onorder }: { outlet: Outlet; onorder: () => void } = $props();
 
 	const city = $derived(getCity(outlet.cityId)?.name ?? outlet.city);
 	const online = $derived(canAcceptWebOrders(outlet));
@@ -160,7 +160,7 @@
 			{interactive}
 			{mapsUrl}
 			bind:route
-			{onOrder}
+			{onorder}
 		/>
 	</article>
 	{#if online}

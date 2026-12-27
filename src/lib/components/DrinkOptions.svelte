@@ -3,6 +3,7 @@
 		ICE,
 		ICE_LABEL,
 		MAX_ITEM_NOTE,
+		MAX_LINE_QTY,
 		SIZES,
 		SIZE_LABEL,
 		SWEETNESS,
@@ -103,7 +104,7 @@
 
 <!-- BAWAH: jumlah + tombol tambah, satu baris -->
 <div class="purchase">
-	<QuantityStepper value={qty} min={1} max={20} label="Jumlah" onchange={adjust} />
+	<QuantityStepper value={qty} min={1} max={MAX_LINE_QTY} label="Jumlah" onchange={adjust} />
 	<button type="button" class="add tap-scale" data-add-to-cart onclick={onadd}>
 		Tambah · {#key unit * qty}<span class="motion-pop inline-block">{rupiah(unit * qty)}</span
 			>{/key}

@@ -35,7 +35,7 @@ export function buildMenuHref(activeOutlet: OutletId, slug = ''): string {
 export function buildMenuBreadcrumbJsonLd(): string {
 	return jsonLdTag(
 		breadcrumbJsonLd([
-			{ name: 'Home', url: canonical('/') },
+			{ name: 'Beranda', url: canonical('/') },
 			{ name: 'Menu', url: canonical('/menu') }
 		])
 	);
@@ -129,9 +129,9 @@ export function addMenuSheetItemToCart(
 	qty: number,
 	unit: number,
 	extras: DrinkExtras
-): void {
+): boolean {
 	cart.setOutlet(activeOutlet);
-	cart.add({
+	return cart.add({
 		...extras,
 		menuItemId: item.slug,
 		posProductId: item.posProductId,

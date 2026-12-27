@@ -10,7 +10,7 @@
 	import OutletSelector from '$lib/components/OutletSelector.svelte';
 	import CartRevalidationDialog from '$lib/components/CartRevalidationDialog.svelte';
 	import ItemOptionsSheet from '$lib/components/ItemOptionsSheet.svelte';
-	import type { DrinkExtras, ItemOptions } from '$lib/core/options';
+	import { CART_LIMIT_MESSAGE, type DrinkExtras, type ItemOptions } from '$lib/core/options';
 	import type { OutletId } from '$lib/core/contracts';
 	import { revalidateForOutlet } from '$lib/stores/cart-logic';
 	import MenuHero from '$lib/components/menu/MenuHero.svelte';
@@ -155,7 +155,10 @@
 		const item = sheetItem;
 		sheetItem = null;
 		if (!item || !canOrderHere || item.outletId !== activeOutlet) return;
-		addMenuSheetItemToCart(item, activeOutlet, opts, qty, unit, extras);
+		if (!addMenuSheetItemToCart(item, activeOutlet, opts, qty, unit, extras)) {
+			showToast(CART_LIMIT_MESSAGE);
+			return;
+		}
 		lastAddedSlug = item.slug;
 		showToast(`${qty} × ${item.name}`, true);
 	}
@@ -209,7 +212,6 @@
 		/>
 		{#if pendingOutletId}
 			<CartRevalidationDialog
-				open={true}
 				fromOutletId={cart.outletId}
 				toOutletId={pendingOutletId}
 				preview={outletPreview}

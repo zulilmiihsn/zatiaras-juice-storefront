@@ -1,98 +1,46 @@
 <script lang="ts">
-	import type { Order, Outlet } from '$lib/core/contracts';
+	import { onDestroy } from 'svelte';
 	import ArrowIcon from '$lib/components/ArrowIcon.svelte';
 	import OrderSummaryTicket from '$lib/components/OrderSummaryTicket.svelte';
 	import OrderStatusBody from './OrderStatusBody.svelte';
 	import OrderDetailsSection from './OrderDetailsSection.svelte';
 	import OrderCopyButton from './OrderCopyButton.svelte';
+	import PinIcon from '$lib/components/PinIcon.svelte';
 	import RefreshStatusButton from './RefreshStatusButton.svelte';
+	import type { OrderView } from './order-helpers';
 
 	interface Props {
-		order: Order;
-		outlet: Outlet | undefined;
-		outletName: string;
-		stage: number;
-		kiosk: boolean;
-		cashierWait: boolean;
-		activePayment: boolean;
-		checkingPayment: boolean;
-		expired: boolean;
-		reviewExpired: boolean;
-		payTotal: number;
-		amountDigits: number;
-		cups: number;
-		qrImage: string | undefined;
-		qrFailed: boolean;
-		deadline: string | null;
-		timeLeft: string;
-		queueLabel: string | null;
-		pickupName: string;
-		reorderUrl: string;
-		help: string | null;
-		routeUrl: string | undefined;
-		copyStatus: 'amount' | 'code' | 'failed' | null;
-		unavailable: boolean;
+		view: OrderView;
 		offline: boolean;
 		refreshing: boolean;
-		onCopy: (kind: 'amount' | 'code') => void;
-		onQrError: () => void;
-		onQrRetry: () => void;
-		onManualRefresh: () => void;
+		onrefresh: () => void;
 	}
 
-	let {
-		order,
-		outlet,
-		outletName,
-		stage,
-		kiosk,
-		cashierWait,
-		activePayment,
-		checkingPayment,
-		expired,
-		reviewExpired,
-		payTotal,
-		amountDigits,
-		cups,
-		qrImage,
-		qrFailed,
-		deadline,
-		timeLeft,
-		queueLabel,
-		pickupName,
-		reorderUrl,
-		help,
-		routeUrl,
-		copyStatus,
-		unavailable,
-		offline,
-		refreshing,
-		onCopy,
-		onQrError,
-		onQrRetry,
-		onManualRefresh
-	}: Props = $props();
+	const { view, offline, refreshing, onrefresh }: Props = $props();
+	const { order, outlet, outletName, stage, routeUrl, unavailable } = $derived(view);
+
+	let copyStatus = $state<'amount' | 'code' | 'failed' | null>(null);
+	let copyTimer: ReturnType<typeof setTimeout> | undefined;
+
+	async function copy(kind: 'amount' | 'code') {
+		try {
+			await navigator.clipboard.writeText(kind === 'amount' ? String(view.payTotal) : order.id);
+			copyStatus = kind;
+		} catch {
+			copyStatus = 'failed';
+		}
+		clearTimeout(copyTimer);
+		copyTimer = setTimeout(() => (copyStatus = null), 2500);
+	}
+
+	onDestroy(() => clearTimeout(copyTimer));
 </script>
 
 <div class="order-panel">
 	<OrderSummaryTicket variant="status" label="Status pesanan">
 		<div class="status-summary" class:queue-ticket={stage === 1 || stage === 2}>
 			<div class="location">
-				<svg
-					viewBox="0 0 24 24"
-					width="20"
-					height="20"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2"
-					aria-hidden="true"
-				>
-					<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z" /><circle
-						cx="12"
-						cy="10"
-						r="2.5"
-					/>
-				</svg>
+				<PinIcon class="size-5" />
 				<strong>{outletName}{outlet?.city ? `, ${outlet.city}` : ''}</strong>
 				{#if routeUrl && (stage === 1 || stage === 2)}
 					<a
@@ -107,35 +55,13 @@
 				{/if}
 			</div>
 			<OrderStatusBody
-				{order}
-				{outlet}
-				{outletName}
-				{stage}
-				{kiosk}
-				{cashierWait}
-				{activePayment}
-				{checkingPayment}
-				{expired}
-				{reviewExpired}
-				{payTotal}
-				{amountDigits}
-				{qrImage}
-				{qrFailed}
-				{deadline}
-				{timeLeft}
-				{queueLabel}
-				{pickupName}
-				{reorderUrl}
-				{help}
-				{routeUrl}
+				{view}
 				amountCopied={copyStatus === 'amount'}
-				onCopyAmount={() => onCopy('amount')}
-				{onQrError}
-				{onQrRetry}
+				oncopyamount={() => copy('amount')}
 			/>
 		</div>
 		{#if order.items.length}
-			<OrderDetailsSection {order} {cups} {kiosk} {payTotal} />
+			<OrderDetailsSection {order} kiosk={view.kiosk} payTotal={view.payTotal} />
 		{/if}
 		{#if (stage === 1 || stage === 2) && outlet && !outlet.address.startsWith('VERIFY')}
 			<div class="address">
@@ -153,7 +79,7 @@
 					copied={copyStatus === 'code'}
 					idleLabel="Salin"
 					ariaLabel={copyStatus === 'code' ? 'Kode tersalin' : 'Salin kode pesanan'}
-					onclick={() => onCopy('code')}
+					onclick={() => copy('code')}
 				/>
 			</div>
 		{/snippet}
@@ -167,7 +93,7 @@
 		<div class="offline">
 			<p role="status">Menampilkan status terakhir. Periksa koneksi internet.</p>
 			{#if offline}
-				<RefreshStatusButton {refreshing} onclick={onManualRefresh} />
+				<RefreshStatusButton {refreshing} onclick={onrefresh} />
 			{/if}
 		</div>
 	{/if}

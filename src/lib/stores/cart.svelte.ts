@@ -28,13 +28,7 @@ function loadLines(): Line[] {
 	try {
 		if (cartExpired(localStorage.getItem(SAVED_AT_KEY), Date.now())) return [];
 		const saved: Line[] = JSON.parse(localStorage.getItem(CART_KEY) ?? '[]');
-		return Array.isArray(saved)
-			? saved.map((line) =>
-					line.outletId === 'mt-haryono'
-						? { ...line, outletId: 'kutilang', posProductId: undefined }
-						: line
-				)
-			: [];
+		return Array.isArray(saved) ? saved : [];
 	} catch {
 		return [];
 	}
@@ -124,15 +118,16 @@ export const cart = {
 		save();
 		return result;
 	},
-	add(next: Line): void {
+	/** False bila ditolak: beda outlet atau melewati batas pesanan. */
+	add(next: Line): boolean {
 		const r = addPure(lines, liveMenu.withoutDrinkOptions(next));
-		if (r !== lines) {
-			lines = r;
-			outletId = next.outletId;
-			rememberOutlet(next.outletId, 'manual');
-			save();
-			lastAddition = { slug: next.menuItemId };
-		}
+		if (r === lines) return false;
+		lines = r;
+		outletId = next.outletId;
+		rememberOutlet(next.outletId, 'manual');
+		save();
+		lastAddition = { slug: next.menuItemId };
+		return true;
 	},
 	// key = lineKey(baris); untuk baris tanpa opsi sama dengan menuItemId.
 	qty(key: string, qty: number): void {

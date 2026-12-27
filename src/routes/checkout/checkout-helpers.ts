@@ -1,5 +1,6 @@
 import type { Order, OrderItem, Outlet, OutletId, PaymentMode } from '$lib/core/contracts';
 import { validateCheckout } from '$lib/core/checkout';
+import { MAX_LINE_QTY, MAX_ORDER_LINES } from '$lib/core/options';
 import type { checkoutLines, Line } from '$lib/stores/cart-logic';
 import { createDraft, listOrders, saveOrder } from '$lib/stores/orders';
 import { beginCheckout, finishCheckout } from '$lib/stores/pending-checkout';
@@ -21,22 +22,7 @@ export function validateCheckoutSubmission(
 	lines: Line[],
 	whatsapp = ''
 ): string[] {
-	const errors = validateCheckout({
-		name,
-		whatsapp,
-		outlet: live,
-		pickupSlotId: slotId,
-		paymentMode: 'CASHIER',
-		cart: lines.map((l) => ({
-			menuItemId: l.menuItemId,
-			qty: l.qty,
-			outletId: l.outletId,
-			availability: l.availability,
-			price: l.price
-		}))
-	});
-	if (lines.length > 20) errors.push('too_many_lines');
-	return errors;
+	return validateCheckout({ name, whatsapp, outlet: live, pickupSlotId: slotId, cart: lines });
 }
 
 export function saveServerCheckoutOrder(params: {
@@ -94,32 +80,53 @@ export type SubmitCheckoutResult =
 	| { ok: false; kind: 'pickup_invalid' }
 	| { ok: false; kind: 'error'; message: string; reviewCart: boolean };
 
+const ERROR_MESSAGE: Record<string, string> = {
+	note_too_long: 'Catatan terlalu panjang. Persingkat catatan pesanan.',
+	name_required: 'Nama pemesan wajib diisi.',
+	whatsapp_invalid: 'Periksa nomor WhatsApp. Gunakan awalan 08 atau +628.',
+	slot_required: 'Silakan pilih perkiraan waktu ambil.',
+	outlet_paused: 'Outlet sedang jeda menerima pesanan saat ini.',
+	cart_empty: 'Keranjang pesanan masih kosong.',
+	single_outlet_only: 'Pesanan harus berasal dari satu outlet yang sama.',
+	outlet_mismatch: 'Pesanan harus berasal dari satu outlet yang sama.',
+	too_many_lines: `Maksimal ${MAX_ORDER_LINES} pilihan menu per pesanan.`,
+	qty_invalid: `Maksimal ${MAX_LINE_QTY} item per pilihan.`,
+	soldout_blocked: 'Ada item yang stoknya habis di outlet ini.',
+	item_sold_out: 'Ada item yang habis di outlet ini.',
+	item_unknown: 'Ada menu yang sudah tidak tersedia di outlet ini.',
+	option_invalid: 'Pilihan ukuran, gula, atau es berubah.',
+	add_on_unavailable: 'Tambahan berubah atau habis.',
+	price_changed: 'Harga menu berubah. Periksa kembali total pesanan sebelum melanjutkan.'
+};
+
+// Kesalahan yang hanya bisa diperbaiki di keranjang.
+const CART_ERRORS = new Set([
+	'single_outlet_only',
+	'outlet_mismatch',
+	'too_many_lines',
+	'qty_invalid',
+	'soldout_blocked',
+	'item_sold_out',
+	'item_unknown',
+	'option_invalid',
+	'add_on_unavailable',
+	'price_changed'
+]);
+
+export function needsCartReview(code: string | undefined): boolean {
+	return code !== undefined && CART_ERRORS.has(code);
+}
+
 export function getCheckoutErrorMessage(code: string): string {
-	switch (code) {
-		case 'note_too_long':
-			return 'Catatan terlalu panjang. Persingkat catatan pesanan.';
-		case 'add_on_unavailable':
-			return 'Tambahan berubah atau habis. Cek kembali keranjang.';
-		case 'too_many_lines':
-			return 'Maksimal 20 pilihan menu per pesanan.';
-		case 'name_required':
-			return 'Nama pemesan wajib diisi.';
-		case 'whatsapp_invalid':
-			return 'Periksa nomor WhatsApp. Gunakan awalan 08 atau +628.';
-		case 'slot_required':
-			return 'Silakan pilih perkiraan waktu ambil.';
-		case 'cart_empty':
-			return 'Keranjang pesanan masih kosong.';
-		case 'single_outlet_only':
-		case 'outlet_mismatch':
-			return 'Pesanan harus berasal dari satu outlet yang sama.';
-		case 'soldout_blocked':
-			return 'Ada item yang stoknya habis di outlet ini.';
-		case 'outlet_paused':
-			return 'Outlet sedang jeda menerima pesanan saat ini.';
-		default:
-			return 'Mohon periksa kembali data pesanan.';
-	}
+	return ERROR_MESSAGE[code] ?? 'Mohon periksa kembali data pesanan.';
+}
+
+function serverErrorMessage(code: string | undefined, status: number): string {
+	if (code && ERROR_MESSAGE[code]) return ERROR_MESSAGE[code];
+	if (status === 429) return 'Terlalu banyak pesanan sekaligus. Coba lagi sebentar lagi.';
+	if (status === 503)
+		return 'Pemesanan online sedang tidak tersedia. Coba lagi sebentar atau pesan langsung di outlet.';
+	return 'Pesanan belum bisa dikirim. Periksa data lalu coba lagi.';
 }
 
 export async function postCheckoutOrder(payload: CheckoutPayload): Promise<SubmitCheckoutResult> {
@@ -128,7 +135,9 @@ export async function postCheckoutOrder(payload: CheckoutPayload): Promise<Submi
 		const res = await fetch('/api/orders', {
 			method: 'POST',
 			headers: { 'content-type': 'application/json', 'idempotency-key': key },
-			body: JSON.stringify(payload)
+			body: JSON.stringify(payload),
+			// Kiriman ulang memakai kunci yang sama, jadi batas waktu tidak membuat pesanan ganda.
+			signal: AbortSignal.timeout(20_000)
 		});
 		if (!res.ok) {
 			const e = (await res.json().catch(() => null)) as { error?: string } | null;
@@ -148,26 +157,12 @@ export async function postCheckoutOrder(payload: CheckoutPayload): Promise<Submi
 			) {
 				return { ok: false, kind: 'pickup_invalid' };
 			}
-			const reviewCart =
-				e?.error === 'price_changed' ||
-				e?.error === 'item_sold_out' ||
-				e?.error === 'add_on_unavailable';
-			const message =
-				e?.error === 'note_too_long' ||
-				e?.error === 'whatsapp_invalid' ||
-				e?.error === 'add_on_unavailable' ||
-				e?.error === 'too_many_lines'
-					? getCheckoutErrorMessage(e.error)
-					: e?.error === 'price_changed'
-						? 'Harga menu berubah. Periksa kembali total pesanan sebelum melanjutkan.'
-						: res.status === 429
-							? 'Terlalu banyak pesanan sekaligus. Coba lagi sebentar lagi.'
-							: res.status === 503
-								? 'Pemesanan online sedang tidak tersedia. Coba lagi sebentar atau pesan langsung di outlet.'
-								: e?.error === 'item_sold_out'
-									? 'Ada item yang habis di outlet ini. Periksa keranjang.'
-									: 'Pesanan belum bisa dikirim. Periksa data lalu coba lagi.';
-			return { ok: false, kind: 'error', message, reviewCart };
+			return {
+				ok: false,
+				kind: 'error',
+				message: serverErrorMessage(e?.error, res.status),
+				reviewCart: needsCartReview(e?.error)
+			};
 		}
 		const server = (await res.json()) as ServerOrderResponse;
 		return { ok: true, key, server };

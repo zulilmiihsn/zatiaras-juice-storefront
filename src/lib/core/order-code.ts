@@ -13,3 +13,6 @@ function randomCode(prefix: 'ZT' | 'GR', existing: string[]): string {
 
 export const makeOrderCode = (existing: string[] = []) => randomCode('ZT', existing);
 export const makeGroupCode = (existing: string[] = []) => randomCode('GR', existing);
+
+// Bentuk kode pesanan ZT-XXXXXX; lihat qris.ts dan worker untuk regex yang lebih ketat.
+export const isOrderCode = (value: string) => /^ZT-[A-Z2-9]{6}$/.test(value);

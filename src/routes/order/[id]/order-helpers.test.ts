@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FINAL_ORDER_STATES } from '$lib/core/order-machine';
 import { outletRouteUrl } from '$lib/location/map';
 import type { Order, Outlet } from '$lib/core/contracts';
+import type { PublicOrder } from '$lib/server/orders-db/types';
 import { getOutlet } from '$lib/core/outlets';
 import {
 	orderWatchStatus,
@@ -9,8 +10,7 @@ import {
 	fetchPublicOrder,
 	formatTimeLeft,
 	fromPublicOrder,
-	stageForState,
-	type PublicOrder
+	stageForState
 } from './order-helpers';
 
 afterEach(() => vi.restoreAllMocks());
@@ -127,8 +127,7 @@ describe('order-helpers', () => {
 			.mockResolvedValueOnce(new Response(null, { status: 503 }))
 			.mockRejectedValueOnce(new Error('offline'));
 
-		const controller = new AbortController();
-		await expect(fetchPublicOrder('ZT-ABC234/x', controller.signal)).resolves.toEqual({
+		await expect(fetchPublicOrder('ZT-ABC234/x')).resolves.toEqual({
 			kind: 'ok',
 			order: payload
 		});
@@ -136,13 +135,13 @@ describe('order-helpers', () => {
 			'/api/orders/ZT-ABC234%2Fx',
 			expect.objectContaining({ cache: 'no-store' })
 		);
-		await expect(fetchPublicOrder('ZT-MISSING', controller.signal)).resolves.toEqual({
+		await expect(fetchPublicOrder('ZT-MISSING')).resolves.toEqual({
 			kind: 'missing'
 		});
-		await expect(fetchPublicOrder('ZT-BUSY', controller.signal)).resolves.toEqual({
+		await expect(fetchPublicOrder('ZT-BUSY')).resolves.toEqual({
 			kind: 'offline'
 		});
-		await expect(fetchPublicOrder('ZT-OFFLINE', controller.signal)).resolves.toEqual({
+		await expect(fetchPublicOrder('ZT-OFFLINE')).resolves.toEqual({
 			kind: 'offline'
 		});
 	});

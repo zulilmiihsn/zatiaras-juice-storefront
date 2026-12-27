@@ -10,4 +10,4 @@
 	}
 </script>
 
-<OutletPage {outlet} onOrder={orderHere} />
+<OutletPage {outlet} onorder={orderHere} />

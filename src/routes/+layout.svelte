@@ -184,11 +184,11 @@
 			bind:menuOpen
 			bind:headerEl
 			bind:cartButton
-			onBrandClick={(e) => scrollHomeToTop(e, flags.isHome)}
+			onbrandclick={(e) => scrollHomeToTop(e, flags.isHome)}
 		/>
 	{/if}
 
-	<CartFlight {flight} durationMs={flightMs} onDone={() => (flight = undefined)} />
+	<CartFlight {flight} durationMs={flightMs} ondone={() => (flight = undefined)} />
 
 	<main
 		id="konten"

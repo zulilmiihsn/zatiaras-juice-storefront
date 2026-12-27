@@ -81,7 +81,7 @@
 
 	const ldCrumb = jsonLdTag(
 		breadcrumbJsonLd([
-			{ name: 'Home', url: canonical('/') },
+			{ name: 'Beranda', url: canonical('/') },
 			{ name: 'Lokasi Outlet', url: canonical('/locations') }
 		])
 	);

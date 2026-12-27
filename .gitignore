@@ -25,8 +25,9 @@ vite.config.ts.timestamp-*
 # CodeGraph local index
 .codegraph/
 
-# Local offline liquid tooling and Mantaflow caches; reproducible source lives in scripts.
-/scratch/liquid2-offline/
+# Local only: experiments, QA screenshots, liquid render caches, agent skill packs.
+/scratch/
+/.opencode/
 
 # pnpm store (local cache, per machine)
 /.pnpm-store/

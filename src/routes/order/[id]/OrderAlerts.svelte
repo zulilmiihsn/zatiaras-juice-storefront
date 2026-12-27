@@ -2,10 +2,10 @@
 	import { onDestroy } from 'svelte';
 	import type { OrderState } from '$lib/core/contracts';
 	import { FINAL_ORDER_STATES } from '$lib/core/order-machine';
-	import { ringOrderBell, orderMessage } from './order-bell';
+	import { statusLabel } from '$lib/support';
+	import { createOrderAnnouncer, ringOrderBell } from './order-bell';
 
 	let { state: status }: { state: OrderState | undefined } = $props();
-	let previous: OrderState | undefined;
 	let context: AudioContext | undefined;
 	let enabled = $state(false);
 	let muted = false;
@@ -16,8 +16,6 @@
 	}
 	let audioError = $state(false);
 	let notice = $state('');
-	let pending: OrderState | undefined;
-	let delay: ReturnType<typeof setTimeout>;
 	let dismiss: ReturnType<typeof setTimeout>;
 
 	function show(message: string) {
@@ -58,35 +56,22 @@
 		enabled = false;
 	}
 
-	function announce() {
-		if (!pending || document.hidden) return;
-		clearTimeout(delay);
-		const next = pending;
-		pending = undefined;
-		show(orderMessage[next]);
+	const announcer = createOrderAnnouncer((next) => {
+		show(statusLabel(next));
 		if (context?.state === 'running') ringOrderBell(context, next === 'READY');
-	}
-
-	$effect(() => {
-		if (!status || previous === status) return;
-		// Abaikan pembacaan pertama. POS bisa langsung mengirim CONFIRMED dan PREPARING.
-		if (previous) {
-			pending = status;
-			clearTimeout(delay);
-			delay = setTimeout(announce, 350);
-		}
-		previous = status;
 	});
 
+	$effect(() => announcer.update(status));
+
 	onDestroy(() => {
-		clearTimeout(delay);
+		announcer.stop();
 		clearTimeout(dismiss);
 		closeAudio();
 	});
 </script>
 
 <svelte:window onclick={unlock} />
-<svelte:document onvisibilitychange={announce} />
+<svelte:document onvisibilitychange={announcer.flush} />
 
 {#snippet bell()}
 	<svg

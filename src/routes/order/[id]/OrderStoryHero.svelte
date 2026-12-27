@@ -1,26 +1,12 @@
 <script lang="ts">
 	import OrderAlerts from './OrderAlerts.svelte';
-	import type { Order } from '$lib/core/contracts';
 	import { flavourFor } from '$lib/data/flavours';
 	import JuiceStillLife from '$lib/components/JuiceStillLife.svelte';
 	import ProductThumb from '$lib/components/ProductThumb.svelte';
-	import { ORDER_STEPS } from './order-helpers';
+	import { ORDER_STEPS, type OrderView } from './order-helpers';
 
-	interface Props {
-		order: Order;
-		unavailable: boolean;
-		qrImage: string | undefined;
-		stage: number;
-		kiosk: boolean;
-		cashierWait: boolean;
-		activePayment: boolean;
-		checkingPayment: boolean;
-		expired: boolean;
-		reviewExpired: boolean;
-		featuredDrink: string | undefined;
-	}
-
-	let {
+	const { view }: { view: OrderView } = $props();
+	const {
 		order,
 		unavailable,
 		qrImage,
@@ -30,9 +16,9 @@
 		activePayment,
 		checkingPayment,
 		expired,
-		reviewExpired,
-		featuredDrink
-	}: Props = $props();
+		reviewExpired
+	} = $derived(view);
+	const featuredDrink = $derived(order.items[0]?.menuItemId);
 </script>
 
 <div class="story scene-host">

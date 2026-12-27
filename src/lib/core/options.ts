@@ -37,6 +37,10 @@ export const ICE_LABEL: Record<Ice, string> = {
 	NONE: 'Tanpa es'
 };
 
+// Batas server untuk satu pesanan biasa. Keranjang memakai angka yang sama.
+export const MAX_ORDER_LINES = 20;
+export const MAX_LINE_QTY = 20;
+export const CART_LIMIT_MESSAGE = `Maksimal ${MAX_ORDER_LINES} pilihan dan ${MAX_LINE_QTY} item per pilihan.`;
 export const MAX_ADD_ONS = 10;
 export const MAX_ITEM_NOTE = 120;
 export type DrinkExtras = {

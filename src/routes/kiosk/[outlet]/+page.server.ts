@@ -12,13 +12,13 @@ import {
 	kioskSecret,
 	readKioskSession
 } from '$lib/server/kiosk-session';
-import type { ServerEnv } from '$lib/server/secrets';
+import { serverEnv } from '$lib/server/secrets';
 
 export const load: PageServerLoad = async ({ params, url, platform, cookies, setHeaders }) => {
 	const outlet = getOutlet(params.outlet);
 	if (!outlet) error(404, 'Outlet tidak ditemukan.');
 	setHeaders({ 'cache-control': 'private, no-store', 'referrer-policy': 'no-referrer' });
-	const env = platform?.env as unknown as ServerEnv | undefined;
+	const env = serverEnv(platform);
 	const secret = kioskSecret(env, url);
 	const now = Date.now();
 	const tablet = url.searchParams.get('tablet') === '1';

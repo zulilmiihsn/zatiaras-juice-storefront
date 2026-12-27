@@ -7,24 +7,25 @@
 	import { liveMenu } from '$lib/stores/live-menu.svelte';
 	import { posImagePath } from '$lib/core/live-menu';
 	import type { Outlet } from '$lib/core/contracts';
-	import { lineKey, upsizeGain } from '$lib/stores/cart-logic';
-	import { optionSummary } from '$lib/core/options';
+	import { lineKey, upsizeGain, upsizeLine } from '$lib/stores/cart-logic';
+	import { MAX_LINE_QTY, optionSummary } from '$lib/core/options';
 	import { rupiah } from '$lib/core/format';
 	import { flavourFor } from '$lib/data/flavours';
 	import ArrowIcon from '$lib/components/ArrowIcon.svelte';
 	import LineExtras from '$lib/components/LineExtras.svelte';
 	import QuantityStepper from '$lib/components/QuantityStepper.svelte';
 	import ProductThumb from '$lib/components/ProductThumb.svelte';
+	import PinIcon from '$lib/components/PinIcon.svelte';
 
 	interface Props {
 		cartOutlet: Outlet | undefined;
 		cartOutletName: string;
-		onOpenSelector: () => void;
-		onUpdateQuantity: (line: (typeof cart.lines)[number], next: number) => void;
-		onUpsize: (key: string) => void;
+		onopenselector: () => void;
+		onupdatequantity: (line: (typeof cart.lines)[number], next: number) => void;
+		onupsize: (key: string) => void;
 	}
 
-	let { cartOutlet, cartOutletName, onOpenSelector, onUpdateQuantity, onUpsize }: Props = $props();
+	let { cartOutlet, cartOutletName, onopenselector, onupdatequantity, onupsize }: Props = $props();
 </script>
 
 <!-- Outlet dan daftar item -->
@@ -32,7 +33,7 @@
 	<!-- OUTLET: tempat ambil, bisa diganti -->
 	<button
 		type="button"
-		onclick={onOpenSelector}
+		onclick={onopenselector}
 		aria-haspopup="dialog"
 		class="outlet-change motion-arrive tap-scale flex min-h-16 w-full items-center gap-3 rounded-2xl bg-brand-soft/65 px-3.5 py-2.5 text-left transition-colors hover:bg-brand-soft sm:px-4"
 	>
@@ -40,18 +41,7 @@
 			class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-brand"
 			aria-hidden="true"
 		>
-			<svg
-				viewBox="0 0 24 24"
-				class="h-[18px] w-[18px]"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="2"
-				><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z" /><circle
-					cx="12"
-					cy="10"
-					r="2.5"
-				/></svg
-			>
+			<PinIcon />
 		</span>
 		<span class="min-w-0 flex-1">
 			<span class="block text-xs font-semibold text-muted">Ambil di outlet</span>
@@ -106,10 +96,10 @@
 							<p class="mt-1 text-xs font-semibold text-muted tabular-nums">
 								{rupiah(line.price)} / item
 							</p>
-							{#if upsizeGain(line) > 0}
+							{#if upsizeGain(line) > 0 && upsizeLine(cart.lines, lineKey(line)) !== cart.lines}
 								<button
 									type="button"
-									onclick={() => onUpsize(lineKey(line))}
+									onclick={() => onupsize(lineKey(line))}
 									class="tap-scale mt-2 inline-flex min-h-9 items-center rounded-full border border-brand/25 bg-brand-soft/60 px-3 text-xs font-bold text-brand-dark tabular-nums transition hover:border-brand"
 								>
 									Jadikan Jumbo +{rupiah(upsizeGain(line))}
@@ -123,9 +113,9 @@
 					<!-- STEPPER -->
 					<QuantityStepper
 						value={line.qty}
-						max={20}
+						max={MAX_LINE_QTY}
 						label={line.name}
-						onchange={(next) => onUpdateQuantity(line, next)}
+						onchange={(next) => onupdatequantity(line, next)}
 					/>
 
 					<!-- LINE TOTAL -->

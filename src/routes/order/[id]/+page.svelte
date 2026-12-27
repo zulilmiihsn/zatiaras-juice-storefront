@@ -25,7 +25,8 @@
 		fetchPublicOrder,
 		formatTimeLeft,
 		fromPublicOrder,
-		stageForState
+		stageForState,
+		type OrderView
 	} from './order-helpers';
 	import OrderStoryHero from './OrderStoryHero.svelte';
 	import OrderStatusPanel from './OrderStatusPanel.svelte';
@@ -34,11 +35,8 @@
 	const { data } = $props();
 	let order = $state<Order | undefined>(undefined);
 	let loaded = $state(false);
-	let copyStatus = $state<'amount' | 'code' | 'failed' | null>(null);
-	let copyTimer: ReturnType<typeof setTimeout> | undefined;
 	let unavailable = $state(false);
 	let offline = $state(false);
-	let qrFailed = $state(false);
 	let refreshing = $state(false);
 	let clock = $state(Date.now());
 	let qrUrl = $state<string>();
@@ -46,7 +44,7 @@
 	let reviewExpired = $state(false);
 
 	async function pollOrder(id: string, signal: AbortSignal) {
-		const result = await fetchPublicOrder(id, signal);
+		const result = await fetchPublicOrder(id);
 		if (signal.aborted || id !== data.id) return true;
 		loaded = true;
 		clock = Date.now();
@@ -62,7 +60,6 @@
 		}
 		const p = result.order;
 		unavailable = false;
-		if (qrUrl !== p.qrUrl) qrFailed = false;
 		qrUrl = p.qrUrl;
 		group = !!p.group;
 		reviewExpired = !!p.reviewExpired;
@@ -94,8 +91,6 @@
 		refreshing = false;
 		unavailable = false;
 		offline = false;
-		qrFailed = false;
-		copyStatus = null;
 		clock = Date.now();
 		qrUrl = undefined;
 		group = false;
@@ -104,7 +99,6 @@
 		const current = untrack(() => watchOrder(id, (signal) => pollOrder(id, signal)));
 		updates = current;
 		return () => {
-			clearTimeout(copyTimer);
 			updates = undefined;
 			current.close();
 		};
@@ -113,8 +107,6 @@
 	const outlet = $derived(order ? getOutlet(order.outletId) : undefined);
 	const outletName = $derived(outlet?.name ?? order?.outletId ?? '');
 	const payTotal = $derived(order?.payTotal ?? order?.total ?? 0);
-	const amountDigits = $derived(String(payTotal).length);
-	const cups = $derived(order?.items.reduce((s, it) => s + it.qty, 0) ?? 0);
 	const deadline = $derived(order?.expiresAt ? witaClock(new Date(order.expiresAt)) : null);
 	const timeUp = $derived(order?.expiresAt ? order.expiresAt <= clock : false);
 	const help = $derived(order ? waLink(order, 'butuh bantuan') : null);
@@ -132,7 +124,6 @@
 	const activePayment = $derived(stage === 0 && !timeUp);
 	const checkingPayment = $derived(stage === 0 && timeUp);
 	const expired = $derived(order?.state === 'EXPIRED');
-	const featuredDrink = $derived(order?.items[0]?.menuItemId);
 	const pickupName = $derived(order?.contact?.name?.trim() ?? '');
 	const reorderUrl = $derived(
 		group
@@ -148,6 +139,31 @@
 		unavailable ? undefined : order?.state === 'PENDING_PAYMENT' ? qrUrl : staticImage
 	);
 
+	const view = $derived<OrderView | undefined>(
+		order && {
+			order,
+			outlet,
+			outletName,
+			stage,
+			kiosk,
+			cashierWait,
+			activePayment,
+			checkingPayment,
+			expired,
+			reviewExpired,
+			payTotal,
+			qrImage,
+			deadline,
+			timeLeft,
+			queueLabel,
+			pickupName,
+			reorderUrl,
+			help,
+			routeUrl,
+			unavailable
+		}
+	);
+
 	$effect(() => {
 		if (!activePayment || !expiresAt) return;
 		const deadlineMs = expiresAt;
@@ -157,20 +173,6 @@
 		}, 1000);
 		return () => clearInterval(timer);
 	});
-
-	async function copy(kind: 'amount' | 'code') {
-		const id = data.id;
-		try {
-			await navigator.clipboard.writeText(kind === 'amount' ? String(payTotal) : id);
-			if (id !== data.id) return;
-			copyStatus = kind;
-		} catch {
-			if (id !== data.id) return;
-			copyStatus = 'failed';
-		}
-		clearTimeout(copyTimer);
-		copyTimer = setTimeout(() => (copyStatus = null), 2500);
-	}
 </script>
 
 <svelte:head>
@@ -184,7 +186,7 @@
 			<div></div>
 			<div></div>
 		</div>
-	{:else if !order}
+	{:else if !view}
 		<section class="missing">
 			<h1 class="motion-title font-editorial">
 				{offline ? 'Status belum bisa dimuat' : 'Pesanan tidak ditemukan'}
@@ -205,52 +207,8 @@
 			class:ready={stage === 2}
 			class:timeout={expired || checkingPayment}
 		>
-			<OrderStoryHero
-				{unavailable}
-				{order}
-				{qrImage}
-				{stage}
-				{kiosk}
-				{cashierWait}
-				{activePayment}
-				{checkingPayment}
-				{expired}
-				{reviewExpired}
-				{featuredDrink}
-			/>
-
-			<OrderStatusPanel
-				{order}
-				{outlet}
-				{outletName}
-				{stage}
-				{kiosk}
-				{cashierWait}
-				{activePayment}
-				{checkingPayment}
-				{expired}
-				{reviewExpired}
-				{payTotal}
-				{amountDigits}
-				{cups}
-				{qrImage}
-				{qrFailed}
-				{deadline}
-				{timeLeft}
-				{queueLabel}
-				{pickupName}
-				{reorderUrl}
-				{help}
-				{routeUrl}
-				{copyStatus}
-				{unavailable}
-				{offline}
-				{refreshing}
-				onCopy={copy}
-				onQrError={() => (qrFailed = true)}
-				onQrRetry={() => (qrFailed = false)}
-				onManualRefresh={manualRefresh}
-			/>
+			<OrderStoryHero {view} />
+			<OrderStatusPanel {view} {offline} {refreshing} onrefresh={manualRefresh} />
 		</div>
 	{/if}
 </div>

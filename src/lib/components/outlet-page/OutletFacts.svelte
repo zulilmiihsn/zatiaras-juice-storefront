@@ -12,7 +12,7 @@
 		interactive,
 		mapsUrl,
 		route = $bindable(),
-		onOrder
+		onorder
 	}: {
 		hours: string;
 		hoursUnverified: boolean;
@@ -23,7 +23,7 @@
 		interactive: boolean;
 		mapsUrl?: string;
 		route?: HTMLAnchorElement;
-		onOrder: () => void;
+		onorder: () => void;
 	} = $props();
 
 	const whatsapp = $derived(phone ? normalizeWaNumber(phone) : '');
@@ -67,7 +67,7 @@
 	{#if !online}<p class="direct">Pesan langsung di kasir.</p>{/if}
 	<div class="actions motion-arrive">
 		{#if online}
-			<button type="button" class="primary tap-scale" disabled={!interactive} onclick={onOrder}
+			<button type="button" class="primary tap-scale" disabled={!interactive} onclick={onorder}
 				>Pesan di sini <ArrowIcon class="size-5" /></button
 			>
 		{/if}

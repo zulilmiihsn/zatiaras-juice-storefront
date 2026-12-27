@@ -1,12 +1,12 @@
 import type { LayoutServerLoad } from './$types';
 import { simulationEnabled, gatewayConfig } from '$lib/server/qris';
-import type { ServerEnv } from '$lib/server/secrets';
+import { serverEnv } from '$lib/server/secrets';
 
 // Teruskan geolokasi kasar Cloudflare (kota/region) ke layout untuk SARAN saja.
 // Tidak pernah mengunci outlet. Lokal (dev): platform undefined -> null.
 export const load: LayoutServerLoad = async ({ platform, url }) => {
 	const cf = platform?.cf as { city?: string; region?: string; country?: string } | undefined;
-	const env = platform?.env as unknown as ServerEnv | undefined;
+	const env = serverEnv(platform);
 	return {
 		cfCity: cf?.city ?? null,
 		cfRegion: cf?.region ?? null,

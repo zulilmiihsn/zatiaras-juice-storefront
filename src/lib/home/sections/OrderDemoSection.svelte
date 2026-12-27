@@ -48,14 +48,8 @@
 									stroke-width="2.2"
 									stroke-linecap="round"
 									stroke-linejoin="round"
-									><rect x="4" y="4" width="6.5" height="6.5" rx="1" /><rect
-										x="13.5"
-										y="4"
-										width="6.5"
-										height="6.5"
-										rx="1"
-									/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1" /><path
-										d="M14 14h2.5v2.5M20 14v.01M14 20h.01M17 20h3v-3.5"
+									><path
+										d="M4 9V6.5A2.5 2.5 0 0 1 6.5 4H9M15 4h2.5A2.5 2.5 0 0 1 20 6.5V9M20 15v2.5a2.5 2.5 0 0 1-2.5 2.5H15M9 20H6.5A2.5 2.5 0 0 1 4 17.5V15M7.5 12h9"
 									/></svg
 								></span
 							>

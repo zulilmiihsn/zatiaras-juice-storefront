@@ -8,13 +8,9 @@
 - `Outlet { id, name, city, cityId, address, hours, load, acceptsWebOrders, verified }`.
 - Optional `Outlet.coordinates { latitude, longitude, verified, source, verifiedAt }`
   is an independent map-verification gate; legacy `verified` does not create pins.
-- `MenuItem` (global master: id, name, description, reference price, image).
-- `OutletMenuOffering { outletId, menuItemId, price, availability, isOrderable }`
-  (implemented via `priceFor`/`availabilityFor` hooks; per-outlet overrides allowed later).
-- `OutletMenuAvailability` retained where used; do not duplicate models needlessly.
-- `Order { outletId, fulfillmentMethod?: 'PICKUP', ... }` (future `'DELIVERY'` not exposed).
+- Menu price/availability resolve per outlet through `priceFor` / `availabilityFor`.
+- `Order { outletId, ... }` (V1 pickup only; future delivery not exposed).
 - `Cart` session: `{ lines, outletId }` + `lastSelectedOutlet` persistence.
-- `PickupSlot`, `Payment`, `Refund`, `SupportCase` unchanged semantically.
 - `LocationSource: remembered | ip | manual | browser-geolocation`.
 
 See `src/lib/core/contracts.ts`, `src/lib/core/outlets.ts`, `src/lib/data/menu.ts`,

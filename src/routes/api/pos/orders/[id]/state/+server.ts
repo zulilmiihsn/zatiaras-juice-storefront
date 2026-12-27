@@ -8,7 +8,8 @@ import { getLiveMenu } from '$lib/server/pos-menu';
 import { resolveMenu } from '$lib/server/pos-binding';
 import { priceOrder } from '$lib/core/order-pricing';
 import { getPublicOrder, moveState, reviewGroupOrder, STAFF_TARGETS } from '$lib/server/orders-db';
-import type { ServerEnv } from '$lib/server/secrets';
+import { serverEnv } from '$lib/server/secrets';
+import { isOrderCode } from '$lib/core/order-code';
 import { posAuthorized } from '../../../_auth';
 import { notifyCustomer, notifyPayment, notifyPos } from '$lib/server/order-events';
 
@@ -16,10 +17,10 @@ import { notifyCustomer, notifyPayment, notifyPos } from '$lib/server/order-even
 // lalu PREPARING / READY / COMPLETED mengikuti antrean POS. Body: { outletId, to, queueNumber? }.
 // queueNumber = nomor antrean harian POS; disimpan sekali agar pelanggan melihat nomor yang sama.
 export const POST: RequestHandler = async ({ request, params, platform }) => {
-	const env = platform?.env as unknown as ServerEnv | undefined;
+	const env = serverEnv(platform);
 	if (!posAuthorized(request, env)) return json({ error: 'unauthorized' }, { status: 401 });
 	if (!env?.DB) return json({ error: 'orders_unavailable' }, { status: 503 });
-	if (!/^ZT-[A-Z2-9]{6}$/.test(params.id)) return json({ error: 'not_found' }, { status: 404 });
+	if (!isOrderCode(params.id)) return json({ error: 'not_found' }, { status: 404 });
 	let body: { outletId?: unknown; to?: unknown; queueNumber?: unknown; sale?: unknown };
 	try {
 		const parsed = (await request.json()) as unknown;

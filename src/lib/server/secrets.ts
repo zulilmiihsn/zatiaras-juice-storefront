@@ -1,7 +1,7 @@
 // Rahasia server: binding dan secret Cloudflare, tanda tangan HMAC, dan pembanding rahasia.
 const enc = new TextEncoder();
 
-function hex(buf: ArrayBuffer): string {
+export function hex(buf: ArrayBuffer): string {
 	return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
@@ -14,6 +14,11 @@ export async function hmac(secret: string, msg: string): Promise<string> {
 		['sign']
 	);
 	return hex(await crypto.subtle.sign('HMAC', key, enc.encode(msg)));
+}
+
+// Satu-satunya cast dari platform Cloudflare ke ServerEnv.
+export function serverEnv(platform: App.Platform | undefined): ServerEnv | undefined {
+	return platform?.env as unknown as ServerEnv | undefined;
 }
 
 // Perbandingan waktu-tetap untuk string pendek.
