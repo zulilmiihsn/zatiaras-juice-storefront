@@ -13,7 +13,7 @@ import {
 	type RevalidationResult
 } from './cart-logic';
 import type { OutletId } from '$lib/core/contracts';
-import { isValidOutletId } from '$lib/core/outlets';
+import { getOutletsByCity, isValidOutletId } from '$lib/core/outlets';
 import { rememberOutlet } from '$lib/location/suggest';
 import { liveMenu } from './live-menu.svelte';
 
@@ -34,19 +34,23 @@ function loadLines(): Line[] {
 	}
 }
 
-function loadOutlet(): string {
-	if (!browser) return 'juanda';
+// Dipakai selama pengunjung belum pernah memilih outlet.
+let defaultOutlet = 'juanda';
+
+function savedOutlet(): string | undefined {
+	if (!browser) return;
 	try {
-		const v = localStorage.getItem(OUTLET_KEY) ?? localStorage.getItem('z-last-outlet') ?? 'juanda';
+		const v = localStorage.getItem(OUTLET_KEY) ?? localStorage.getItem('z-last-outlet');
 		if (v === 'mt-haryono') return 'kutilang';
-		return isValidOutletId(v) ? v : 'juanda';
+		return v && isValidOutletId(v) ? v : undefined;
 	} catch {
-		return 'juanda';
+		return;
 	}
 }
 
 let lines = $state<Line[]>(loadLines());
-let outletId = $state<string>(loadOutlet());
+let outletId = $state<string>(savedOutlet() ?? defaultOutlet);
+let outletChosen = $state(savedOutlet() !== undefined);
 let lastAddition = $state.raw<{ slug: string }>();
 
 // False bila penyimpanan browser diblokir atau penuh: keranjang tetap hidup di memori tab ini.
@@ -54,6 +58,7 @@ let stored = true;
 
 function save(): void {
 	if (!browser) return;
+	outletChosen = true;
 	try {
 		localStorage.setItem(CART_KEY, JSON.stringify(lines));
 		localStorage.setItem(OUTLET_KEY, outletId);
@@ -69,7 +74,9 @@ function save(): void {
 function sync(): void {
 	if (!stored) return;
 	lines = loadLines();
-	outletId = loadOutlet();
+	const saved = savedOutlet();
+	outletId = saved ?? defaultOutlet;
+	outletChosen = saved !== undefined;
 }
 
 // Tab yang dibekukan browser bisa melewatkan event storage, jadi periksa juga saat dibuka lagi.
@@ -95,19 +102,28 @@ export const cart = {
 	get outletId(): string {
 		return outletId;
 	},
+	/** False selama outlet masih tebakan, bukan pilihan pengunjung. */
+	get outletChosen(): boolean {
+		return outletChosen;
+	},
 	get subtotal(): number {
 		return subPure(lines);
 	},
 	get empty(): boolean {
 		return lines.length === 0;
 	},
+	/** Outlet awal dari perkiraan kota. Outlet yang tersimpan selalu menang; saran tidak disimpan. */
+	suggestCity(cityId: string | null): void {
+		const suggested = cityId ? getOutletsByCity(cityId)[0] : undefined;
+		if (!browser || !suggested) return;
+		defaultOutlet = suggested.id;
+		if (!outletChosen) outletId = defaultOutlet;
+	},
 	setOutlet(id: string): void {
-		if (id !== outletId) {
-			lines = [];
-			outletId = id;
-			rememberOutlet(id, 'manual');
-			save();
-		}
+		if (id !== outletId) lines = [];
+		outletId = id;
+		rememberOutlet(id, 'manual');
+		save();
 	},
 	// Pindah outlet dengan revalidasi: kembalikan hasil agar UI bisa tampilkan warning.
 	switchOutletWithRevalidation(id: OutletId, live?: LiveOutletResolver): RevalidationResult {

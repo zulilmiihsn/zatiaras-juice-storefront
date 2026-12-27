@@ -7,6 +7,7 @@
 	import { MENU_VERIFIED } from '$lib/data/menu';
 	import { liveMenu } from '$lib/stores/live-menu.svelte';
 	import { getOutlet } from '$lib/core/outlets';
+	import { locateCityQuietly, resolveSuggestedCityId } from '$lib/location/suggest';
 	import MobileNav from '$lib/components/MobileNav.svelte';
 	import LayoutHead from '$lib/components/layout/LayoutHead.svelte';
 	import InternalHeader from '$lib/components/layout/InternalHeader.svelte';
@@ -22,7 +23,12 @@
 		scrollHomeToTop
 	} from '$lib/components/layout/layout-transitions';
 
-	let { children } = $props();
+	let { children, data } = $props();
+
+	// Sebelum halaman anak membaca outlet keranjang.
+	untrack(() =>
+		cart.suggestCity(resolveSuggestedCityId(page.url.searchParams, data.cfCity, data.cfRegion))
+	);
 
 	let menuOpen = $state(false);
 	let collapse = $state(0);
@@ -106,6 +112,10 @@
 			localStorage.removeItem('z-analytics'); // sisa pencatatan lama yang sudah dihapus
 		} catch {
 			// Penyimpanan diblokir browser: tidak ada yang perlu dibersihkan.
+		}
+		// GPS lebih tepat daripada IP, yang sering membaca Samarinda sebagai Balikpapan.
+		if (!cart.outletChosen) {
+			void locateCityQuietly().then((city) => cart.suggestCity(city?.id ?? null));
 		}
 		cacheHeroTarget();
 		bottomCtaBlocked = isBottomCtaBlocked(flags.isHome, cachedHeroH);

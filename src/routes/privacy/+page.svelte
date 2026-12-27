@@ -150,7 +150,13 @@
 			>. Jika kamu membuka petunjuk arah, lokasi outlet diteruskan ke Google Maps.
 		</p>
 		<p>
-			Tombol “Gunakan Lokasi Saya” meminta izin browser setelah kamu menekannya. Koordinat dipakai
+			Jika kamu belum pernah memilih outlet, website memakai perkiraan kota dari alamat IP untuk
+			menampilkan outlet awal. Perkiraan ini bisa keliru, tidak disimpan, dan bisa kamu ganti kapan
+			saja.
+		</p>
+		<p>
+			Tombol “Gunakan Lokasi Saya” meminta izin browser setelah kamu menekannya. Jika izin sudah
+			pernah kamu berikan dan kamu belum memilih outlet, lokasi dipakai langsung. Koordinat dipakai
 			sementara di perangkatmu untuk menyarankan kota, tidak disimpan, dan tidak dikirim ke server
 			kami atau ke penyedia peta. Jika izin ditolak, pilihan kota dan outlet manual tetap tersedia.
 		</p>
@@ -171,7 +177,7 @@
 	</section>
 
 	<p class="updated">
-		Terakhir diperbarui 16 Desember 2026. Jika cara kami memakai data berubah, halaman ini
+		Terakhir diperbarui 27 Desember 2026. Jika cara kami memakai data berubah, halaman ini
 		diperbarui lebih dulu sebelum perubahan itu berlaku.
 	</p>
 

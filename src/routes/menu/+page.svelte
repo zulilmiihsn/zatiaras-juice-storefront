@@ -13,6 +13,7 @@
 	import { CART_LIMIT_MESSAGE, type DrinkExtras, type ItemOptions } from '$lib/core/options';
 	import type { OutletId } from '$lib/core/contracts';
 	import { revalidateForOutlet } from '$lib/stores/cart-logic';
+	import { resolveSuggestedCityId } from '$lib/location/suggest';
 	import MenuHero from '$lib/components/menu/MenuHero.svelte';
 	import MenuToolsBar from '$lib/components/menu/MenuToolsBar.svelte';
 	import MenuCatalog from '$lib/components/menu/MenuCatalog.svelte';
@@ -24,7 +25,6 @@
 		buildMenuBreadcrumbJsonLd,
 		buildSheetItem,
 		isSheetItemStillValid,
-		resolveSuggestedCityId,
 		type MenuSheetItem
 	} from '$lib/components/menu/menu-helpers';
 
@@ -120,8 +120,18 @@
 		}
 	});
 
+	// Tebakan outlet bisa diperbarui GPS setelah halaman tampil.
+	$effect(() => {
+		if (!cart.outletChosen) activeOutlet = cart.outletId as OutletId;
+	});
+
 	function handleOutletChange(targetOutlet: string) {
-		if (activeOutlet === targetOutlet || !isValidOutletId(targetOutlet)) return;
+		if (!isValidOutletId(targetOutlet)) return;
+		if (activeOutlet === targetOutlet) {
+			// Memilih outlet tebakan berarti membenarkannya.
+			if (!cart.outletChosen) cart.setOutlet(targetOutlet);
+			return;
+		}
 		if (!cart.empty && cart.outletId !== targetOutlet) {
 			pendingOutletId = targetOutlet as OutletId;
 			return;
