@@ -17,6 +17,7 @@
 	import ArrowIcon from './ArrowIcon.svelte';
 	import OutletPhoto from './OutletPhoto.svelte';
 	import OutletMap from './OutletMap.svelte';
+	import { preloadMapLibre } from './outlet-map/map-engine';
 	import OutletFacts from './outlet-page/OutletFacts.svelte';
 	import './outlet-page/outlet-page-base.css';
 	import './outlet-page/outlet-page-motion.css';
@@ -82,6 +83,12 @@
 	let interactive = $state(false);
 	onMount(() => {
 		interactive = true;
+		// Setelah halaman santai, kecuali pengunjung menghemat data.
+		const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
+		if (!point || connection?.saveData) return;
+		// Safari belum punya requestIdleCallback.
+		const timer = setTimeout(() => void preloadMapLibre(), 2000);
+		return () => clearTimeout(timer);
 	});
 </script>
 
@@ -92,6 +99,7 @@
 	<meta property="og:title" content={title} />
 	<meta property="og:description" content={description} />
 	<meta property="og:url" content={url} />
+	<link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin="anonymous" />
 	{@html ldBusiness}
 	{@html ldCrumb}
 </svelte:head>
