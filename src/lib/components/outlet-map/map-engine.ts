@@ -30,14 +30,28 @@ export interface InitMapResult {
 	startupTimer: ReturnType<typeof setTimeout>;
 }
 
-export async function initOutletLibreMap(
-	params: InitMapParams
-): Promise<InitMapResult | { kind: 'aborted' } | { kind: 'deferred' }> {
-	const [engine, worker] = await Promise.all([
+function loadMapLibre() {
+	return Promise.all([
 		import('maplibre-gl'),
 		import('maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'),
 		import('maplibre-gl/dist/maplibre-gl.css')
 	]);
+}
+
+/** Unduh mesin peta lebih dulu supaya "Lihat peta" tinggal memuat ubin. */
+export async function preloadMapLibre(): Promise<void> {
+	try {
+		const [, worker] = await loadMapLibre();
+		await fetch(worker.default);
+	} catch {
+		// Tidak apa-apa: peta mencoba lagi saat dibuka dan menampilkan kesalahannya sendiri.
+	}
+}
+
+export async function initOutletLibreMap(
+	params: InitMapParams
+): Promise<InitMapResult | { kind: 'aborted' } | { kind: 'deferred' }> {
+	const [engine, worker] = await loadMapLibre();
 	if (params.isDisposed()) return { kind: 'aborted' };
 	engine.setWorkerUrl(worker.default);
 	// Jika pengunjung sudah scroll melewati #outlet selagi MapLibre diunduh/di-parse,
