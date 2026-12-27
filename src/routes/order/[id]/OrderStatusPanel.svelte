@@ -2,10 +2,10 @@
 	import type { Order, Outlet } from '$lib/core/contracts';
 	import ArrowIcon from '$lib/components/ArrowIcon.svelte';
 	import OrderSummaryTicket from '$lib/components/OrderSummaryTicket.svelte';
-	import { FINAL_ORDER_STATES } from '$lib/core/order-machine';
 	import OrderStatusBody from './OrderStatusBody.svelte';
 	import OrderDetailsSection from './OrderDetailsSection.svelte';
 	import OrderCopyButton from './OrderCopyButton.svelte';
+	import RefreshStatusButton from './RefreshStatusButton.svelte';
 
 	interface Props {
 		order: Order;
@@ -32,8 +32,8 @@
 		routeUrl: string | undefined;
 		copyStatus: 'amount' | 'code' | 'failed' | null;
 		unavailable: boolean;
+		offline: boolean;
 		refreshing: boolean;
-		checked: boolean;
 		onCopy: (kind: 'amount' | 'code') => void;
 		onQrError: () => void;
 		onQrRetry: () => void;
@@ -65,8 +65,8 @@
 		routeUrl,
 		copyStatus,
 		unavailable,
+		offline,
 		refreshing,
-		checked,
 		onCopy,
 		onQrError,
 		onQrRetry,
@@ -76,7 +76,7 @@
 
 <div class="order-panel">
 	<OrderSummaryTicket variant="status" label="Status pesanan">
-		<div class="status-summary">
+		<div class="status-summary" class:queue-ticket={stage === 1 || stage === 2}>
 			<div class="location">
 				<svg
 					viewBox="0 0 24 24"
@@ -94,12 +94,16 @@
 					/>
 				</svg>
 				<strong>{outletName}{outlet?.city ? `, ${outlet.city}` : ''}</strong>
-				{#if routeUrl && stage === 1}
-					<a href={routeUrl} target="_blank" rel="noopener noreferrer" class="link tap-scale">
+				{#if routeUrl && (stage === 1 || stage === 2)}
+					<a
+						aria-label="Rute ke outlet"
+						href={routeUrl}
+						target="_blank"
+						rel="noopener noreferrer"
+						class="directions link tap-scale"
+					>
 						Rute <ArrowIcon direction="up-right" class="size-4" />
 					</a>
-				{:else if !FINAL_ORDER_STATES.includes(order.state) && !unavailable}
-					<span class="auto-update">Status diperbarui otomatis</span>
 				{/if}
 			</div>
 			<OrderStatusBody
@@ -125,12 +129,9 @@
 				{help}
 				{routeUrl}
 				amountCopied={copyStatus === 'amount'}
-				{refreshing}
-				{checked}
 				onCopyAmount={() => onCopy('amount')}
 				{onQrError}
 				{onQrRetry}
-				{onManualRefresh}
 			/>
 		</div>
 		{#if order.items.length}
@@ -163,6 +164,11 @@
 			tersalin{:else if copyStatus === 'amount'}Nominal tersalin{/if}
 	</p>
 	{#if unavailable}
-		<p role="status" class="offline">Menampilkan status terakhir. Periksa koneksi internet.</p>
+		<div class="offline">
+			<p role="status">Menampilkan status terakhir. Periksa koneksi internet.</p>
+			{#if offline}
+				<RefreshStatusButton {refreshing} onclick={onManualRefresh} />
+			{/if}
+		</div>
 	{/if}
 </div>

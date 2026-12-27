@@ -119,8 +119,7 @@
 		color: var(--color-ink);
 	}
 	.tracking .link:hover,
-	.tracking .refresh:hover,
-	.tracking summary:hover {
+	.tracking .refresh:hover {
 		text-decoration: underline;
 		text-underline-offset: 0.25em;
 	}

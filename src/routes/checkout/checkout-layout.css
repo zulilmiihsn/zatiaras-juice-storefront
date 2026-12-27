@@ -10,6 +10,7 @@
 }
 .checkout .back,
 .checkout .expand,
+.checkout .add-note,
 .checkout .primary,
 .checkout .location,
 .checkout .receipt-heading {
@@ -25,6 +26,19 @@
 	font-weight: 750;
 	border-radius: 0.4rem;
 }
+.checkout .add-note {
+	min-height: 44px;
+	width: fit-content;
+	margin-block: -0.45rem;
+	font-size: 0.9rem;
+	font-weight: 750;
+	color: var(--color-brand-dark);
+	border-radius: 0.5rem;
+}
+.checkout .add-note:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 3px;
+}
 .checkout .checkout-grid {
 	display: grid;
 	grid-template-columns: minmax(0, 1.15fr) minmax(22rem, 1fr);
@@ -34,7 +48,13 @@
 }
 .checkout .pickup {
 	display: grid;
-	gap: clamp(1.15rem, 3.4dvh, 1.85rem);
+	gap: clamp(1rem, 2.5dvh, 1.5rem);
+}
+.checkout .contact-fields {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+	gap: 1rem;
+	min-width: 0;
 }
 .checkout .pickup-heading {
 	display: grid;

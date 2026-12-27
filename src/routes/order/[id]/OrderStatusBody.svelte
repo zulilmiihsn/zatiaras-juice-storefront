@@ -4,7 +4,6 @@
 	import ArrowIcon from '$lib/components/ArrowIcon.svelte';
 	import OrderPaymentBody from './OrderPaymentBody.svelte';
 	import PickupPassDialog from './PickupPassDialog.svelte';
-	import RefreshStatusButton from './RefreshStatusButton.svelte';
 
 	interface Props {
 		order: Order;
@@ -29,12 +28,9 @@
 		help: string | null;
 		routeUrl: string | undefined;
 		amountCopied: boolean;
-		refreshing: boolean;
-		checked: boolean;
 		onCopyAmount: () => void;
 		onQrError: () => void;
 		onQrRetry: () => void;
-		onManualRefresh: () => void;
 	}
 
 	let {
@@ -60,16 +56,25 @@
 		help,
 		routeUrl,
 		amountCopied,
-		refreshing,
-		checked,
 		onCopyAmount,
 		onQrError,
-		onQrRetry,
-		onManualRefresh
+		onQrRetry
 	}: Props = $props();
 
 	let pickupDialog = $state<HTMLDialogElement>();
 </script>
+
+<!-- Kiosk tidak perlu WA: pemesannya sudah ada di depan kasir. -->
+{#snippet askOutlet()}
+	{#if help && !kiosk}
+		<div class="ask-help">
+			<p>Ada kendala?</p>
+			<a class="link tap-scale" href={help} target="_blank" rel="noopener noreferrer">
+				Hubungi outlet <ArrowIcon direction="up-right" class="size-4" />
+			</a>
+		</div>
+	{/if}
+{/snippet}
 
 {#key order.state}
 	<div class="status-body">
@@ -79,6 +84,7 @@
 				<p>Outlet sedang mengecek pesananmu. Pembayaran tersedia setelah disetujui.</p>
 				{#if !order.items.length}<p>Total {rupiah(order.total)}</p>{/if}
 			</div>
+			{@render askOutlet()}
 		{:else if order.state === 'REJECTED' || reviewExpired}
 			<div class="expiry">
 				<h2 class="font-editorial">Coba jadwal lain</h2>
@@ -92,7 +98,6 @@
 		{:else if activePayment}
 			<OrderPaymentBody
 				{order}
-				{outlet}
 				{kiosk}
 				{cashierWait}
 				{payTotal}
@@ -106,11 +111,13 @@
 				{onQrError}
 				{onQrRetry}
 			/>
+			{@render askOutlet()}
 		{:else if checkingPayment}
 			<div class="expiry">
 				<p>Waktu bayar sudah habis. Tunggu hasil pengecekan sebelum memesan lagi.</p>
 				<p class="instruction">Sudah bayar? Simpan bukti pembayaran.</p>
 			</div>
+			{@render askOutlet()}
 		{:else if expired}
 			<div class="expiry">
 				<h2 class="font-editorial">Belum bayar?</h2>
@@ -140,36 +147,18 @@
 					{/if}
 				</div>
 			</div>
-		{:else if stage === 1}
-			<!-- DIBUAT: nomor antrean POS, sama dengan yang dilihat kasir -->
-			{#if queueLabel}
-				<div class="queue-top">
-					<p class="queue-caption">Nomor antrean</p>
-					{#if routeUrl}<RefreshStatusButton
-							{refreshing}
-							{checked}
-							onclick={onManualRefresh}
-						/>{/if}
-				</div>
-				<p data-testid="queue-number" class="queue font-editorial" aria-live="polite">
-					{queueLabel}
-				</p>
-			{/if}
+		{:else if stage === 1 && !queueLabel}
 			<div class="waiting">
 				<span class="activity" aria-hidden="true"><i></i><i></i><i></i></span>
-				<p>
-					{queueLabel
-						? 'Sebut nomor antrean ini saat mengambil pesanan.'
-						: 'Menunggu nomor antrean dari kasir.'}
-				</p>
+				<p>Menunggu nomor antrean dari kasir.</p>
 			</div>
-			{#if !queueLabel && routeUrl}<RefreshStatusButton
-					{refreshing}
-					{checked}
-					onclick={onManualRefresh}
-				/>{/if}
-		{:else if stage === 2}
-			<div class="pickup-pass" style:--length={queueLabel?.length ?? 3}>
+		{:else if stage === 1 || stage === 2}
+			<!-- DIBUAT: nomor antrean POS, sama dengan yang dilihat kasir -->
+			<div
+				class="queue-card"
+				class:pickup-pass={stage === 2}
+				style:--length={queueLabel?.length ?? 3}
+			>
 				{#if queueLabel}
 					<p class="queue-caption">Nomor antrean</p>
 					<p data-testid="queue-number" class="queue font-editorial" aria-live="polite">
@@ -181,45 +170,39 @@
 				{:else}
 					<p>Sebut nama pemesan di kasir.</p>
 				{/if}
-				<button
-					type="button"
-					class="primary tap-scale"
-					aria-haspopup="dialog"
-					onclick={() => pickupDialog?.showModal()}
-				>
-					<svg
-						width="18"
-						height="18"
-						viewBox="0 0 24 24"
-						stroke="currentColor"
-						stroke-linecap="round"
-						stroke-width="2.25"
-						fill="none"
-						aria-hidden="true"
+				{#if stage === 2}
+					<button
+						type="button"
+						class="primary tap-scale"
+						aria-haspopup="dialog"
+						onclick={() => pickupDialog?.showModal()}
 					>
-						<path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5" />
-					</svg>
-					Tunjukkan ke kasir
-				</button>
+						<svg
+							width="18"
+							height="18"
+							viewBox="0 0 24 24"
+							stroke="currentColor"
+							stroke-linecap="round"
+							stroke-width="2.25"
+							fill="none"
+							aria-hidden="true"
+						>
+							<path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5" />
+						</svg>
+						Tunjukkan ke kasir
+					</button>
+				{/if}
 			</div>
-			{#if routeUrl}
-				<a
-					class="directions link tap-scale"
-					href={routeUrl}
-					target="_blank"
-					rel="noopener noreferrer"
-				>
-					Buka rute ke outlet <ArrowIcon direction="up-right" class="size-4" />
-				</a>
+			{#if stage === 2}
+				<PickupPassDialog
+					bind:dialog={pickupDialog}
+					{outletName}
+					outletCity={outlet?.city}
+					{queueLabel}
+					{pickupName}
+					orderId={order.id}
+				/>
 			{/if}
-			<PickupPassDialog
-				bind:dialog={pickupDialog}
-				{outletName}
-				outletCity={outlet?.city}
-				{queueLabel}
-				{pickupName}
-				orderId={order.id}
-			/>
 		{:else if stage === 3}
 			<p>Pesanan sudah diambil. Selamat menikmati!</p>
 			<a href="/menu" class="primary tap-scale">Pesan lagi <ArrowIcon class="size-5" /></a>

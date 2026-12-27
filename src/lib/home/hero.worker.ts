@@ -50,7 +50,8 @@ const host: Shim = {
 	requestAnimationFrame: (fn: FrameRequestCallback) => worker.requestAnimationFrame?.(fn) ?? 0,
 	onDestroy() {},
 	onPaint: () => send('painted'),
-	onSplashEnd: () => send('finished')
+	onSplashEnd: () => send('finished'),
+	onContextLost: () => send('lost')
 };
 worker.onmessage = ({ data: msg }) => {
 	switch (msg.type) {

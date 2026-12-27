@@ -17,6 +17,12 @@
 	}
 
 	let { cartOutlet, gate, needsConfirmation, onReviewChanges, onOpenSelector }: Props = $props();
+
+	const checking = $derived(liveMenu.isLoading(cart.outletId));
+	const failed = $derived(liveMenu.refreshFailedFor(cart.outletId));
+	const showTotal = $derived(
+		MENU_VERIFIED && liveMenu.verified(cart.outletId) && !failed && !needsConfirmation
+	);
 </script>
 
 <!-- Ringkasan pesanan tetap terlihat saat daftar item digulir di desktop -->
@@ -25,43 +31,47 @@
 	aria-label="Ringkasan pesanan"
 >
 	<OrderSummaryTicket variant="cart">
-		<div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+		<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 md:justify-between">
 			<h2 class="font-editorial text-xl font-extrabold">Total</h2>
 			{#key cart.count}<span class="receipt-count motion-pop tabular-nums">{cart.count} item</span
 				>{/key}
 		</div>
 
-		{#if MENU_VERIFIED && liveMenu.verified(cart.outletId)}
-			<p
-				class="receipt-total font-editorial font-extrabold tabular-nums"
-				aria-live="polite"
-				aria-atomic="true"
-			>
+		<p
+			class="receipt-total font-editorial font-extrabold tabular-nums"
+			aria-live="polite"
+			aria-atomic="true"
+		>
+			{#if checking}
+				<span class="price-placeholder" aria-hidden="true"></span>
+			{:else if showTotal}
 				{#key cart.subtotal}<span> {rupiah(cart.subtotal)}</span>{/key}
-			</p>
-		{/if}
+			{:else}
+				<span aria-label="Total belum tersedia">&mdash;</span>
+			{/if}
+		</p>
 
 		{#snippet footer()}
-			{#if liveMenu.isLoading(cart.outletId)}
-				<p role="status" class="text-sm text-muted">Memeriksa harga dan ketersediaan…</p>
-			{:else if liveMenu.refreshFailedFor(cart.outletId)}
-				<p role="status" class="text-sm text-muted">Harga terbaru belum bisa dimuat.</p>
+			{#if checking}
+				<p role="status" class="receipt-status checking">Memeriksa harga dan stok…</p>
+			{:else if failed}
+				<p role="status" class="receipt-notice">Harga belum tersedia.</p>
 				<button
 					type="button"
 					class="cart-primary tap-scale w-full"
-					onclick={() => liveMenu.ensure(cart.outletId, true)}>Periksa ulang menu</button
+					onclick={() => liveMenu.ensure(cart.outletId, true)}>Coba lagi</button
 				>
 			{:else if needsConfirmation && cartOutlet}
-				<p role="status" class="text-sm text-muted">Harga atau ketersediaan produk berubah.</p>
+				<p role="status" class="receipt-notice">Harga atau stok berubah.</p>
 				<button type="button" class="cart-primary tap-scale w-full" onclick={onReviewChanges}
-					>Periksa perubahan</button
+					>Tinjau perubahan</button
 				>
 			{:else if gate.open}
 				<a href="/checkout" class="cart-primary tap-scale w-full gap-2">
 					Lanjut checkout <ArrowIcon class="size-4 shrink-0" />
 				</a>
 			{:else if gate.reason === 'outlet_closed'}
-				<p role="status" class="text-sm text-muted">Outlet ini belum menerima pesanan online.</p>
+				<p role="status" class="receipt-notice">Outlet belum menerima pesanan online.</p>
 				<button
 					type="button"
 					aria-haspopup="dialog"

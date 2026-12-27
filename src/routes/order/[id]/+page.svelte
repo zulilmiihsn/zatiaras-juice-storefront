@@ -37,24 +37,30 @@
 	let copyStatus = $state<'amount' | 'code' | 'failed' | null>(null);
 	let copyTimer: ReturnType<typeof setTimeout> | undefined;
 	let unavailable = $state(false);
+	let offline = $state(false);
 	let qrFailed = $state(false);
 	let refreshing = $state(false);
-	let checked = $state(false);
-	let checkTimer: ReturnType<typeof setTimeout> | undefined;
 	let clock = $state(Date.now());
 	let qrUrl = $state<string>();
 	let group = $state(false);
 	let reviewExpired = $state(false);
 
 	async function pollOrder(id: string, signal: AbortSignal) {
-		const p = await fetchPublicOrder(id, signal);
+		const result = await fetchPublicOrder(id, signal);
 		if (signal.aborted || id !== data.id) return true;
 		loaded = true;
 		clock = Date.now();
-		if (!p || p.id !== id) {
+		offline = result.kind === 'offline';
+		if (result.kind === 'missing') {
+			order = undefined;
+			unavailable = false;
+			return true;
+		}
+		if (result.kind !== 'ok' || result.order.id !== id) {
 			unavailable = true;
 			return false;
 		}
+		const p = result.order;
 		unavailable = false;
 		if (qrUrl !== p.qrUrl) qrFailed = false;
 		qrUrl = p.qrUrl;
@@ -75,14 +81,8 @@
 		const current = updates;
 		if (!current) return;
 		refreshing = true;
-		checked = false;
-		clearTimeout(checkTimer);
 		try {
 			await current.refresh();
-			if (updates === current && order && !unavailable) {
-				checked = true;
-				checkTimer = setTimeout(() => (checked = false), 1800);
-			}
 		} finally {
 			if (updates === current) refreshing = false;
 		}
@@ -91,9 +91,9 @@
 	$effect(() => {
 		const id = data.id;
 		loaded = false;
-		checked = false;
 		refreshing = false;
 		unavailable = false;
+		offline = false;
 		qrFailed = false;
 		copyStatus = null;
 		clock = Date.now();
@@ -105,7 +105,6 @@
 		updates = current;
 		return () => {
 			clearTimeout(copyTimer);
-			clearTimeout(checkTimer);
 			updates = undefined;
 			current.close();
 		};
@@ -187,11 +186,15 @@
 		</div>
 	{:else if !order}
 		<section class="missing">
-			<h1 class="motion-title font-editorial">Pesanan tidak ditemukan</h1>
-			<p>Periksa kode pesanan atau coba lagi.</p>
+			<h1 class="motion-title font-editorial">
+				{offline ? 'Status belum bisa dimuat' : 'Pesanan tidak ditemukan'}
+			</h1>
+			<p>{offline ? 'Periksa koneksi lalu coba lagi.' : 'Periksa kembali kode pesananmu.'}</p>
 			<div class="actions">
 				<a href="/track" class="primary tap-scale">Cari kode lain</a>
-				<RefreshStatusButton {refreshing} {checked} onclick={manualRefresh} />
+				{#if offline}
+					<RefreshStatusButton {refreshing} onclick={manualRefresh} />
+				{/if}
 				<a class="link tap-scale" href="/menu">Ke menu</a>
 			</div>
 		</section>
@@ -203,6 +206,7 @@
 			class:timeout={expired || checkingPayment}
 		>
 			<OrderStoryHero
+				{unavailable}
 				{order}
 				{qrImage}
 				{stage}
@@ -240,8 +244,8 @@
 				{routeUrl}
 				{copyStatus}
 				{unavailable}
+				{offline}
 				{refreshing}
-				{checked}
 				onCopy={copy}
 				onQrError={() => (qrFailed = true)}
 				onQrRetry={() => (qrFailed = false)}

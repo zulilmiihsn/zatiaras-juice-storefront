@@ -124,16 +124,27 @@ describe('order-helpers', () => {
 			.spyOn(globalThis, 'fetch')
 			.mockResolvedValueOnce(new Response(JSON.stringify(payload), { status: 200 }))
 			.mockResolvedValueOnce(new Response(null, { status: 404 }))
+			.mockResolvedValueOnce(new Response(null, { status: 503 }))
 			.mockRejectedValueOnce(new Error('offline'));
 
 		const controller = new AbortController();
-		await expect(fetchPublicOrder('ZT-ABC234/x', controller.signal)).resolves.toEqual(payload);
+		await expect(fetchPublicOrder('ZT-ABC234/x', controller.signal)).resolves.toEqual({
+			kind: 'ok',
+			order: payload
+		});
 		expect(fetchSpy).toHaveBeenCalledWith(
 			'/api/orders/ZT-ABC234%2Fx',
 			expect.objectContaining({ cache: 'no-store' })
 		);
-		await expect(fetchPublicOrder('ZT-MISSING', controller.signal)).resolves.toBeNull();
-		await expect(fetchPublicOrder('ZT-OFFLINE', controller.signal)).resolves.toBeNull();
+		await expect(fetchPublicOrder('ZT-MISSING', controller.signal)).resolves.toEqual({
+			kind: 'missing'
+		});
+		await expect(fetchPublicOrder('ZT-BUSY', controller.signal)).resolves.toEqual({
+			kind: 'offline'
+		});
+		await expect(fetchPublicOrder('ZT-OFFLINE', controller.signal)).resolves.toEqual({
+			kind: 'offline'
+		});
 	});
 
 	it('computes Google Maps route URLs and formats countdown timers', () => {

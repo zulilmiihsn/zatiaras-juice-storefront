@@ -16,7 +16,7 @@
 	position: relative;
 	flex: 1;
 	isolation: isolate;
-	min-height: clamp(22rem, 68dvh, 38rem);
+	min-height: clamp(22rem, 68svh, 38rem);
 	overflow: hidden;
 	border-radius: 1.32rem;
 	--outlet-map-surface: var(--finder-cream);

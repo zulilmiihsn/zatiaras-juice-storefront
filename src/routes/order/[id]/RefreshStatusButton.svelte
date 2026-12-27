@@ -1,11 +1,10 @@
 <script lang="ts">
 	interface Props {
 		refreshing: boolean;
-		checked: boolean;
 		onclick: () => void;
 	}
 
-	let { refreshing, checked, onclick }: Props = $props();
+	let { refreshing, onclick }: Props = $props();
 </script>
 
 <button
@@ -28,5 +27,5 @@
 	>
 		<path d="M3 4v6h6M3.5 10a9 9 0 1 1 1 7" />
 	</svg>
-	<span>{refreshing ? 'Memeriksa…' : checked ? 'Baru dicek' : 'Cek status'}</span>
+	<span>{refreshing ? 'Memeriksa…' : 'Coba lagi'}</span>
 </button>

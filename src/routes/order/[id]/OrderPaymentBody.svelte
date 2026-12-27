@@ -1,11 +1,10 @@
 <script lang="ts">
-	import type { Order, Outlet } from '$lib/core/contracts';
+	import type { Order } from '$lib/core/contracts';
 	import { rupiah } from '$lib/core/format';
 	import OrderCopyButton from './OrderCopyButton.svelte';
 
 	interface Props {
 		order: Order;
-		outlet: Outlet | undefined;
 		kiosk: boolean;
 		cashierWait: boolean;
 		payTotal: number;
@@ -22,7 +21,6 @@
 
 	let {
 		order,
-		outlet,
 		kiosk,
 		cashierWait,
 		payTotal,
@@ -53,34 +51,8 @@
 	</p>
 {:else if !cashierWait && qrImage && !qrFailed}
 	<img class="qr" src={qrImage} alt={'QRIS pembayaran ' + order.id} onerror={onQrError} />
-	{#if order.state === 'AWAITING_CASHIER' && outlet}
-		<p class="instruction">
-			Masukkan tepat {rupiah(payTotal)}, termasuk kode unik {rupiah(order.uniqueCode ?? 0)}. Kasir {outlet.name}
-			akan mencocokkan pembayaran.
-		</p>
+	{#if order.state === 'AWAITING_CASHIER'}
 		<a class="primary tap-scale" href={qrImage} download> Simpan gambar QRIS </a>
-		<details class="instructions">
-			<summary>
-				Cara bayar dari galeri
-				<svg
-					width="16"
-					height="16"
-					viewBox="0 0 20 20"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2.4"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					aria-hidden="true"
-				>
-					<path d="m5 8 5 5 5-5" />
-				</svg>
-			</summary>
-			<p>
-				Buka pemindai QRIS di aplikasi bank atau dompet digital. Pilih gambar dari galeri dan bayar
-				tepat {rupiah(payTotal)}.
-			</p>
-		</details>
 	{:else}
 		<p class="instruction">Pindai QRIS dengan aplikasi bank atau dompet digital.</p>
 	{/if}

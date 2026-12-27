@@ -38,7 +38,7 @@
 	--s-s: 14px;
 	--m: clamp(16px, 2.5vw, 32px);
 	--gap: clamp(64px, 7vw, 96px);
-	--sec-pad-y: clamp(3rem, 6dvh, 4.5rem);
+	--sec-pad-y: clamp(3rem, 6svh, 4.5rem);
 	--content-gap: clamp(32px, 3vw, 48px);
 	--measure: 1152px;
 	--ease: cubic-bezier(0.2, 0.7, 0.1, 1);

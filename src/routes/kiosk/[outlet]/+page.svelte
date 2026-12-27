@@ -85,7 +85,6 @@
 							<strong class="queue-number font-editorial">{data.order.queueLabel}</strong>
 							<p>Kode pesanan {data.order.id}</p>
 						</div>
-						<p>Sebut nomor antrean ini saat mengambil pesanan.</p>
 					{:else}
 						<h1 class="font-editorial">Bayar di <span>kasir</span></h1>
 						<div class="pass">
