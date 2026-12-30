@@ -1,7 +1,7 @@
 import type { Order, OrderItem, Outlet, OutletId, PaymentMode } from '$lib/core/contracts';
 import { validateCheckout } from '$lib/core/checkout';
 import { MAX_LINE_QTY, MAX_ORDER_LINES } from '$lib/core/options';
-import type { checkoutLines, Line } from '$lib/stores/cart-logic';
+import { checkoutLines, type Line } from '$lib/stores/cart-logic';
 import { createDraft, listOrders, saveOrder } from '$lib/stores/orders';
 import { beginCheckout, finishCheckout } from '$lib/stores/pending-checkout';
 
@@ -13,6 +13,55 @@ export interface CheckoutPayload {
 	pickupAt?: number;
 	note: string;
 	items: ReturnType<typeof checkoutLines>;
+}
+
+export interface CheckoutSubmissionSnapshot {
+	cartRevision: string;
+	outletId: OutletId;
+	slotId: string;
+	name: string;
+	pickupLabel: string;
+	note: string;
+	lines: Line[];
+	payload: CheckoutPayload;
+}
+
+export function buildCheckoutSubmissionSnapshot(params: {
+	cartRevision: string;
+	outletId: OutletId;
+	slotId: string;
+	name: string;
+	whatsapp?: string;
+	pickupChoiceId: string;
+	pickupAt?: number;
+	pickupLabel: string;
+	note: string;
+	lines: readonly Line[];
+}): CheckoutSubmissionSnapshot {
+	const lines = params.lines.map((line) => ({
+		...line,
+		...(line.addOns ? { addOns: line.addOns.map((extra) => ({ ...extra })) } : {})
+	}));
+	const name = params.name.trim();
+	const payload: CheckoutPayload = {
+		outletId: params.outletId,
+		name,
+		...(params.whatsapp ? { whatsapp: params.whatsapp } : {}),
+		pickupChoiceId: params.pickupChoiceId,
+		...(params.pickupAt !== undefined ? { pickupAt: params.pickupAt } : {}),
+		note: params.note,
+		items: checkoutLines(lines)
+	};
+	return {
+		cartRevision: params.cartRevision,
+		outletId: params.outletId,
+		slotId: params.slotId,
+		name,
+		pickupLabel: params.pickupLabel,
+		note: params.note,
+		lines,
+		payload
+	};
 }
 
 export function validateCheckoutSubmission(
@@ -80,6 +129,12 @@ export type SubmitCheckoutResult =
 	| { ok: false; kind: 'pickup_invalid' }
 	| { ok: false; kind: 'error'; message: string; reviewCart: boolean };
 
+export const CHECKOUT_STORAGE_ERROR_MESSAGE =
+	'Penyimpanan browser sedang bermasalah. Kosongkan ruang browser atau pakai tab normal, lalu kirim ulang.';
+
+export const CHECKOUT_INVALID_RESPONSE_MESSAGE =
+	'Respons server pesanan tidak dapat dibaca. Periksa status pesanan sebelum mencoba lagi.';
+
 const ERROR_MESSAGE: Record<string, string> = {
 	note_too_long: 'Catatan terlalu panjang. Persingkat catatan pesanan.',
 	name_required: 'Nama pemesan wajib diisi.',
@@ -130,40 +185,63 @@ function serverErrorMessage(code: string | undefined, status: number): string {
 }
 
 export async function postCheckoutOrder(payload: CheckoutPayload): Promise<SubmitCheckoutResult> {
+	let key: string;
 	try {
-		const key = beginCheckout(payload);
-		const res = await fetch('/api/orders', {
+		key = beginCheckout(payload);
+	} catch {
+		return {
+			ok: false,
+			kind: 'error',
+			reviewCart: false,
+			message: CHECKOUT_STORAGE_ERROR_MESSAGE
+		};
+	}
+
+	let res: Response;
+	try {
+		res = await fetch('/api/orders', {
 			method: 'POST',
 			headers: { 'content-type': 'application/json', 'idempotency-key': key },
 			body: JSON.stringify(payload),
 			// Kiriman ulang memakai kunci yang sama, jadi batas waktu tidak membuat pesanan ganda.
 			signal: AbortSignal.timeout(20_000)
 		});
-		if (!res.ok) {
-			const e = (await res.json().catch(() => null)) as { error?: string } | null;
-			if (e?.error === 'payment_expired') {
-				finishCheckout(key);
-				return {
-					ok: false,
-					kind: 'error',
-					reviewCart: false,
-					message: 'Pembayaran sebelumnya kedaluwarsa. Kirim ulang untuk membuat pesanan baru.'
-				};
-			}
-			if (
-				e?.error === 'pickup_invalid' ||
-				e?.error === 'pickup_outside_hours' ||
-				e?.error === 'pickup_closed'
-			) {
-				return { ok: false, kind: 'pickup_invalid' };
-			}
+	} catch {
+		return {
+			ok: false,
+			kind: 'error',
+			reviewCart: false,
+			message: 'Tidak ada koneksi ke server pesanan. Periksa internet lalu coba lagi.'
+		};
+	}
+
+	if (!res.ok) {
+		const e = (await res.json().catch(() => null)) as { error?: string } | null;
+		if (e?.error === 'payment_expired') {
+			finishCheckout(key);
 			return {
 				ok: false,
 				kind: 'error',
-				message: serverErrorMessage(e?.error, res.status),
-				reviewCart: needsCartReview(e?.error)
+				reviewCart: false,
+				message: 'Pembayaran sebelumnya kedaluwarsa. Kirim ulang untuk membuat pesanan baru.'
 			};
 		}
+		if (
+			e?.error === 'pickup_invalid' ||
+			e?.error === 'pickup_outside_hours' ||
+			e?.error === 'pickup_closed'
+		) {
+			return { ok: false, kind: 'pickup_invalid' };
+		}
+		return {
+			ok: false,
+			kind: 'error',
+			message: serverErrorMessage(e?.error, res.status),
+			reviewCart: needsCartReview(e?.error)
+		};
+	}
+
+	try {
 		const server = (await res.json()) as ServerOrderResponse;
 		return { ok: true, key, server };
 	} catch {
@@ -171,7 +249,7 @@ export async function postCheckoutOrder(payload: CheckoutPayload): Promise<Submi
 			ok: false,
 			kind: 'error',
 			reviewCart: false,
-			message: 'Tidak ada koneksi ke server pesanan. Periksa internet lalu coba lagi.'
+			message: CHECKOUT_INVALID_RESPONSE_MESSAGE
 		};
 	}
 }

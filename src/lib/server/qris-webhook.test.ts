@@ -70,6 +70,7 @@ it.each([false, true])(
 			if (url === 'https://pos.test/api/public/menu?outlet=kutilang')
 				return Response.json({
 					ok: true,
+					stockMode: 'ignored',
 					outletId: 'kutilang',
 					items: [{ id: 'juice', name: 'Jus Uji', price: 10000, available: true }]
 				});

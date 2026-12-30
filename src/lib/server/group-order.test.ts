@@ -62,6 +62,7 @@ describe('group-order (SQL sungguhan)', () => {
 		vi.stubGlobal('fetch', async () =>
 			Response.json({
 				ok: true,
+				stockMode: 'ignored',
 				outletId: 'juanda',
 				items: [{ id: 'juice', name: 'Jus Uji', price, available: true }]
 			})
@@ -203,14 +204,24 @@ describe('group-order (SQL sungguhan)', () => {
 				})
 			} as unknown as Parameters<typeof postPosState>[0]);
 		let webOrderIntake = false;
-		vi.stubGlobal('fetch', async () =>
-			Response.json({
-				ok: true,
-				outletId: 'juanda',
+		let stock = true;
+		const checks: { reservation?: unknown; heldIds: string[] }[] = [];
+		const outlet = { ok: true, outletId: 'juanda' };
+		vi.stubGlobal('fetch', async (url: string | URL, init?: RequestInit) => {
+			if (new URL(url).pathname === '/api/public/web-orders/stock') {
+				const check = JSON.parse(String(init?.body));
+				checks.push(check);
+				if (check.reservation) vi.setSystemTime(Date.now() + 60000);
+				const reservedOrderId = check.reservation?.orderId;
+				return Response.json({ ...outlet, available: stock, reservedOrderId });
+			}
+			return Response.json({
+				...outlet,
+				stockMode: 'tracked',
 				webOrderIntake,
 				items: [{ id: 'juice', name: 'Jus Uji', price: 10000, available: true }]
-			})
-		);
+			});
+		});
 		try {
 			for (const group of [false, true]) {
 				const denied = await submit('kutilang', group);
@@ -219,9 +230,11 @@ describe('group-order (SQL sungguhan)', () => {
 			}
 			expect(await (await submit('juanda')).json()).toEqual({ error: 'ordering_closed' });
 			webOrderIntake = true;
-			expect(await (await submit('juanda', false, '123')).json()).toEqual({
-				error: 'whatsapp_invalid'
-			});
+			stock = false;
+			expect(await (await submit('juanda')).json()).toEqual({ error: 'item_sold_out' });
+			stock = true;
+			const invalid = await submit('juanda', false, '123');
+			expect(await invalid.json()).toEqual({ error: 'whatsapp_invalid' });
 			const pickup = (await (await submit('juanda', false, '0812-3456-7890')).json()) as {
 				id: string;
 				uniqueCode: number;
@@ -241,6 +254,8 @@ describe('group-order (SQL sungguhan)', () => {
 			);
 			expect(await listAwaiting(db, 'kutilang', Date.now())).toEqual([]);
 			const group = (await (await submit('juanda', true)).json()) as { id: string };
+			expect(checks.at(-1)?.reservation).toBeUndefined();
+			expect(checks.at(-1)?.heldIds).toEqual([pickup.id]);
 			expect(group).toMatchObject({
 				state: 'PENDING_APPROVAL',
 				paymentMode: 'CASHIER',
@@ -249,6 +264,10 @@ describe('group-order (SQL sungguhan)', () => {
 			webOrderIntake = false;
 			expect((await approve(group.id)).status).toBe(409);
 			webOrderIntake = true;
+			stock = false;
+			expect((await approve(group.id)).status).toBe(409);
+			expect((await getPublicOrder(db, group.id))?.state).toBe('PENDING_APPROVAL');
+			stock = true;
 			image.mockReturnValueOnce(undefined);
 			expect((await approve(group.id)).status).toBe(503);
 			expect(await getPublicOrder(db, group.id)).toMatchObject({
@@ -258,14 +277,16 @@ describe('group-order (SQL sungguhan)', () => {
 			expect((await approve(group.id)).status).toBe(200);
 			const approved = await getPublicOrder(db, group.id);
 			expect(approved?.state).toBe('AWAITING_CASHIER');
+			const expected = { orderId: group.id, expiresAt: approved?.expiresAt };
+			expect(checks.at(-1)?.reservation).toMatchObject(expected);
+			const count = checks.length;
+			expect((await approve(group.id)).status).toBe(200);
+			expect(checks).toHaveLength(count);
 			expect(approved?.uniqueCode).toBeGreaterThan(0);
 			expect(approved?.payTotal).toBe(200000 + approved!.uniqueCode);
+			const awaiting = { id: group.id, expiresAt: approved?.expiresAt, group: expect.any(Object) };
 			expect(await listAwaiting(db, 'juanda', Date.now())).toContainEqual(
-				expect.objectContaining({
-					id: group.id,
-					expiresAt: approved?.expiresAt,
-					group: expect.any(Object)
-				})
+				expect.objectContaining(awaiting)
 			);
 		} finally {
 			image.mockRestore();

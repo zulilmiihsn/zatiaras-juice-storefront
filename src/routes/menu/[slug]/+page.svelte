@@ -1,21 +1,13 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { page } from '$app/state';
-	import { canonical, productOffer } from '$lib/seo';
+	import { canonical } from '$lib/seo';
 	import { cart } from '$lib/stores/cart.svelte';
 	import { MENU_VERIFIED } from '$lib/data/menu';
-	import { posImagePath } from '$lib/core/live-menu';
-	import { hasQrisOrSim } from '$lib/core/checkout-gate';
 	import { liveMenu } from '$lib/stores/live-menu.svelte';
-	import { canAcceptWebOrders, getOutlet, isValidOutletId } from '$lib/core/outlets';
+	import { getOutlet, isValidOutletId } from '$lib/core/outlets';
 	import type { AddOn, OutletId } from '$lib/core/contracts';
-	import {
-		CART_LIMIT_MESSAGE,
-		DEFAULT_OPTIONS,
-		addOnTotal,
-		jumboEligible,
-		type ItemOptions
-	} from '$lib/core/options';
+	import { CART_LIMIT_MESSAGE, DEFAULT_OPTIONS, type ItemOptions } from '$lib/core/options';
 	import DrinkOptions from '$lib/components/DrinkOptions.svelte';
 	import OutletChoice from '$lib/components/OutletChoice.svelte';
 	import { rupiah } from '$lib/core/format';
@@ -24,13 +16,20 @@
 	import OutletSelector from '$lib/components/OutletSelector.svelte';
 	import CartRevalidationDialog from '$lib/components/CartRevalidationDialog.svelte';
 	import { revalidateForOutlet } from '$lib/stores/cart-logic';
+	import ArrowIcon from '$lib/components/ArrowIcon.svelte';
 	import {
-		addProductDetailToCart,
+		attemptProductAdd,
 		buildProductBreadcrumbJsonLd,
-		buildProductJsonLd,
-		hasInvalidAddOns
+		buildProductLiveState,
+		buildProductSeoJsonLd,
+		confirmProductSwitchAndAdd,
+		deriveProductView,
+		hasInvalidAddOns,
+		productChangeNotice,
+		validateProductAddSnapshot,
+		type ProductAddSnapshot
 	} from './product-helpers';
-	import { EMPTY_REVALIDATION, getMenuStatusBadge } from '$lib/components/menu/menu-helpers';
+	import { EMPTY_REVALIDATION } from '$lib/components/menu/menu-helpers';
 	import './product-page.css';
 
 	const { data } = $props();
@@ -45,71 +44,53 @@
 	let qty = $state(1);
 	let note = $state('');
 	let addOns = $state<AddOn[]>([]);
-	let extrasChanged = $state(false);
+	let changeNotice = $state('');
 	let addedMessage = $state('');
 	let limitReached = $state(false);
-	let confirmOutletSwitch = $state(false);
+	let pendingAdd = $state<ProductAddSnapshot | null>(null);
+	let switchNotice = $state('');
+	const confirmOutletSwitch = $derived(pendingAdd !== null);
 
 	$effect(() => liveMenu.watch(outlet));
 	$effect(() => {
-		if (!canJumbo && opts.size !== 'REG') opts.size = 'REG';
+		if (!view.canJumbo && opts.size !== 'REG') opts.size = 'REG';
 	});
 
 	const activeOutletInfo = $derived(getOutlet(outlet));
 	const url = $derived(canonical(`/menu/${item.slug}`));
-	const displayName = $derived(liveMenu.nameFor(item, outlet));
-	const product = $derived.by(() => {
-		const id = liveMenu.productIdFor(item, outlet);
-		return liveMenu.catalogFor(outlet)?.find((row) => row.id === id);
-	});
-	const productImage = $derived(posImagePath(product?.imageKey));
+	const view = $derived(deriveProductView(item, outlet, activeOutletInfo, opts, addOns));
+	const flavour = $derived(flavourFor(item.slug));
 
 	$effect(() => {
-		if (hasInvalidAddOns(addOns, product)) {
+		if (hasInvalidAddOns(addOns, view.product)) {
 			addOns = [];
-			extrasChanged = true;
+			changeNotice = 'Tambahan berubah. Periksa lagi pilihanmu.';
 			addedMessage = '';
-			confirmOutletSwitch = false;
+			pendingAdd = null;
+			switchNotice = '';
 		}
 	});
 
-	const currentStatus = $derived(liveMenu.availabilityFor(item, outlet));
-	const isSoldOut = $derived(liveMenu.verified(outlet) && currentStatus === 'SOLD_OUT');
-	const canOrder = $derived(
-		MENU_VERIFIED &&
-			liveMenu.verified(outlet) &&
-			!isSoldOut &&
-			activeOutletInfo &&
-			canAcceptWebOrders(activeOutletInfo)
-	);
-	const badge = $derived(getMenuStatusBadge(liveMenu.verified(outlet), currentStatus));
-	const flavour = $derived(flavourFor(item.slug));
-	const basePrice = $derived(liveMenu.priceFor(item, outlet));
-	const jumboPrice = $derived(liveMenu.jumboPriceFor(item, outlet));
-	const canJumbo = $derived(jumboEligible(item.category) && jumboPrice !== null);
-	const drinkPrice = $derived(
-		canJumbo && opts.size === 'JUMBO' ? (jumboPrice ?? basePrice) : basePrice
-	);
-	const unitPrice = $derived(drinkPrice + addOnTotal(addOns));
 	const outletPreview = $derived(
 		confirmOutletSwitch
 			? revalidateForOutlet(cart.lines, outlet, liveMenu.resolverFor(outlet))
 			: EMPTY_REVALIDATION
 	);
-	const checkoutOnline = $derived(
-		!!activeOutletInfo &&
-			canAcceptWebOrders(activeOutletInfo) &&
-			(page.data.qrisGateway || hasQrisOrSim(activeOutletInfo, page.data.qrisSim))
-	);
-	const posOffer = $derived(
-		product && liveMenu.verified(outlet) ? { price: basePrice, available: !isSoldOut } : data.offer
-	);
-	const ldOffer = $derived(
-		posOffer && productOffer(posOffer.price, posOffer.available, checkoutOnline)
-	);
 	// Google menolak Product tanpa offers, jadi tanpa harga POS datanya tidak dikirim.
 	const ldProduct = $derived(
-		MENU_VERIFIED && ldOffer ? buildProductJsonLd(item, url, productImage, ldOffer) : null
+		buildProductSeoJsonLd({
+			item,
+			url,
+			imagePath: view.productImage,
+			outletInfo: activeOutletInfo,
+			outletVerified: view.verified,
+			product: view.product,
+			basePrice: view.basePrice,
+			isSoldOut: view.isSoldOut,
+			fallbackOffer: data.offer,
+			qrisGateway: Boolean(page.data.qrisGateway),
+			qrisSim: Boolean(page.data.qrisSim)
+		})
 	);
 	const ldCrumb = $derived(buildProductBreadcrumbJsonLd(item.name, url));
 
@@ -117,11 +98,13 @@
 		if (!isValidOutletId(id)) return;
 		if (id !== outlet && addOns.length) {
 			addOns = [];
-			extrasChanged = true;
+			changeNotice = 'Tambahan berubah. Periksa lagi pilihanmu.';
 		}
 		outlet = id as OutletId;
 		addedMessage = '';
 		limitReached = false;
+		pendingAdd = null;
+		switchNotice = '';
 	}
 
 	// Tebakan outlet bisa diperbarui GPS setelah halaman tampil.
@@ -130,37 +113,61 @@
 		if (!cart.outletChosen && guess !== untrack(() => outlet)) untrack(() => pickOutlet(guess));
 	});
 
-	function add(): void {
-		if (!canOrder) return;
-		if (!cart.empty && cart.outletId !== outlet) {
-			confirmOutletSwitch = true;
-			return;
+	const addParams = $derived({
+		item,
+		outlet,
+		opts,
+		canJumbo: view.canJumbo,
+		addOns,
+		note,
+		unitPrice: view.unitPrice,
+		basePrice: view.basePrice,
+		jumboPrice: view.jumboPrice,
+		qty,
+		currentStatus: view.currentStatus
+	});
+	const liveState = $derived(buildProductLiveState(addParams, view.canOrder, view.product));
+
+	$effect(() => {
+		if (!pendingAdd) return;
+		const check = validateProductAddSnapshot(pendingAdd, liveState);
+		if (!check.ok) {
+			pendingAdd = null;
+			switchNotice = '';
+			changeNotice = productChangeNotice(check.reason);
 		}
-		addToCart();
+	});
+
+	function applyAddOutcome(res: { outcome: string; message?: string }): void {
+		addedMessage = res.outcome === 'added' ? (res.message ?? '') : '';
+		limitReached = res.outcome === 'limit-reached';
+		changeNotice =
+			res.outcome === 'sold-out' || res.outcome === 'changed'
+				? productChangeNotice(res.outcome)
+				: '';
 	}
 
-	function addToCart(): void {
-		const message = addProductDetailToCart({
-			item,
-			outlet,
-			opts,
-			canJumbo,
-			addOns,
-			note,
-			unitPrice,
-			basePrice,
-			jumboPrice,
-			qty,
-			currentStatus
-		});
-		addedMessage = message ?? '';
-		limitReached = message === null;
+	function add(): void {
+		const res = attemptProductAdd(addParams, view.canOrder);
+		if (res.outcome === 'confirm') {
+			pendingAdd = res.snapshot;
+			switchNotice = '';
+			return;
+		}
+		applyAddOutcome(res);
 	}
 
 	function confirmSwitchAndAdd(): void {
-		cart.switchOutletWithRevalidation(outlet, liveMenu.resolverFor(outlet));
-		confirmOutletSwitch = false;
-		addToCart();
+		if (!pendingAdd) return;
+		const res = confirmProductSwitchAndAdd(pendingAdd, liveState, addParams);
+		if (res.outcome === 'cart-changed') {
+			pendingAdd = { ...pendingAdd, cartRevision: res.cartRevision };
+			switchNotice = 'Keranjang diperbarui di tab lain. Periksa ulang sebelum pindah outlet.';
+			return;
+		}
+		pendingAdd = null;
+		switchNotice = '';
+		applyAddOutcome(res);
 	}
 </script>
 
@@ -178,17 +185,7 @@
 			class="tap-scale inline-flex min-h-11 items-center gap-2 text-sm font-bold text-ink hover:text-brand-dark"
 			href="/menu"
 		>
-			<svg
-				width="18"
-				height="18"
-				viewBox="0 0 24 24"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="2.2"
-				stroke-linecap="round"
-				stroke-linejoin="round"
-				aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7" /></svg
-			>
+			<ArrowIcon class="size-4 rotate-180" />
 			Menu
 		</a>
 		{#if activeOutletInfo}
@@ -200,26 +197,28 @@
 		<div class="visual group" data-drink={item.slug} style:--tone={flavour.tone}>
 			<ProductThumb
 				showcase
-				imageSrc={productImage}
+				imageSrc={view.productImage}
 				slug={item.slug}
-				name={displayName}
-				alt={displayName}
-				dim={isSoldOut}
+				name={view.displayName}
+				alt={view.displayName}
+				dim={view.isSoldOut}
 				class="size-full"
 			/>
-			{#if badge && !isSoldOut}
+			{#if view.badge && !view.isSoldOut}
 				<span
-					class="absolute top-4 left-4 rounded-full border px-3 py-1 text-sm font-bold {badge.class}"
-					>{badge.label}</span
+					class="absolute top-4 left-4 rounded-full border px-3 py-1 text-sm font-bold {view.badge
+						.class}">{view.badge.label}</span
 				>
 			{/if}
 		</div>
 		<div class="details">
 			<div class="title">
-				<h1 class="motion-title font-editorial font-extrabold text-ink">{displayName}</h1>
-				{#if MENU_VERIFIED && liveMenu.verified(outlet)}
+				<h1 class="motion-title font-editorial font-extrabold text-ink">{view.displayName}</h1>
+				{#if MENU_VERIFIED && view.verified}
 					<p class="price font-extrabold text-brand tabular-nums">
-						{#key unitPrice}<span class="motion-pop inline-block">{rupiah(unitPrice)}</span>{/key}
+						{#key view.unitPrice}<span class="motion-pop inline-block"
+								>{rupiah(view.unitPrice)}</span
+							>{/key}
 					</p>
 				{/if}
 			</div>
@@ -228,26 +227,24 @@
 					{item.description}
 				</p>
 			{/if}
-			{#if canOrder}
-				{#if extrasChanged}
-					<p role="status" class="mb-3 text-sm text-brand-dark">
-						Tambahan berubah. Periksa lagi pilihanmu.
-					</p>
-				{/if}
+			{#if changeNotice}
+				<p role="status" class="mb-3 text-sm font-medium text-brand-dark">{changeNotice}</p>
+			{/if}
+			{#if view.canOrder}
 				<DrinkOptions
 					food={liveMenu.isFood(item.slug)}
-					offers={product?.addOns}
+					offers={view.product?.addOns}
 					bind:note
 					bind:addOns
 					bind:opts
 					bind:qty
-					{basePrice}
-					jumboPrice={canJumbo ? jumboPrice : null}
-					unit={unitPrice}
+					basePrice={view.basePrice}
+					jumboPrice={view.canJumbo ? view.jumboPrice : null}
+					unit={view.unitPrice}
 					onadd={add}
 					onchange={() => {
 						addedMessage = '';
-						extrasChanged = false;
+						changeNotice = '';
 					}}
 				/>
 			{:else if liveMenu.isLoading(outlet)}
@@ -259,7 +256,7 @@
 			{:else}
 				<div class="unavailable" role="status">
 					<p class="font-semibold">
-						{isSoldOut ? 'Habis di outlet ini.' : 'Pesan online belum tersedia di outlet ini.'}
+						{view.isSoldOut ? 'Habis di outlet ini.' : 'Pesan online belum tersedia di outlet ini.'}
 					</p>
 					<button type="button" class="tap-scale" onclick={() => (selectorOpen = true)}
 						>Cek outlet lain</button
@@ -291,7 +288,11 @@
 		toOutletId={outlet}
 		preview={outletPreview}
 		verified={MENU_VERIFIED && liveMenu.verified(outlet)}
+		notice={switchNotice}
 		onconfirm={confirmSwitchAndAdd}
-		oncancel={() => (confirmOutletSwitch = false)}
+		oncancel={() => {
+			pendingAdd = null;
+			switchNotice = '';
+		}}
 	/>
 {/if}

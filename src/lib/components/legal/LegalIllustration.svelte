@@ -45,9 +45,9 @@
 			</svg>
 			<img class="mark" src={zcup} alt="" />
 		</div>
-		<img class="fruit orange" src="/images/fruit-story/citrus.webp" alt="" />
-		<img class="fruit berry" src="/images/outlet-finder/decor-strawberry-whole.webp" alt="" />
-		<img class="fruit leaf" src="/images/outlet-finder/decor-leaf-single.webp" alt="" />
+		<img class="fruit orange" src="/images/decor/citrus-360.webp" alt="" fetchpriority="low" />
+		<img class="fruit berry" src="/images/decor/strawberry-360.webp" alt="" fetchpriority="low" />
+		<img class="fruit leaf" src="/images/decor/leaf-360.webp" alt="" fetchpriority="low" />
 	</div>
 {:else}
 	<div class="illustration" aria-hidden="true">

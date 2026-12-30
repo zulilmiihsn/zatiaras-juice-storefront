@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EraseDeviceData from '$lib/components/legal/EraseDeviceData.svelte';
 	import LegalLayout from '$lib/components/LegalLayout.svelte';
 	import { canonical, breadcrumbJsonLd, jsonLdTag } from '$lib/seo';
 
@@ -134,9 +135,10 @@
 		<p>
 			Saat pesanan dikirim, tab ini juga menyimpan salinan sementara, termasuk nomor WhatsApp jika
 			diisi, supaya pesanan bisa dicek kembali kalau koneksi terputus. Salinan sementara dihapus
-			setelah halaman pesanan terbuka. Data lainnya bertahan sampai kamu menghapus data situs dari
-			pengaturan browser. Jangan memakai perangkat bersama untuk memasukkan data pribadi.
+			setelah halaman pesanan terbuka. Data lainnya bertahan sampai kamu menghapusnya dengan tombol
+			di bawah atau dari pengaturan browser. Di perangkat bersama, hapus datamu setelah selesai.
 		</p>
+		<EraseDeviceData />
 	</section>
 	<section aria-labelledby="lokasi">
 		<h2 class="font-editorial" tabindex="-1" id="lokasi">Peta, lokasi, dan WhatsApp</h2>

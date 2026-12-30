@@ -2,6 +2,26 @@
 
 **Cut-off:** 2026-09-25. Extends 2026-09-15 pack; geography superseded.
 
+## Prepayment inventory reservations
+
+Deploy the POS branch backends and gateway before enabling this checkout version. For tracked
+inventory, checkout sends all server-priced lines to `POST /api/public/web-orders/stock?outlet=...`
+using the existing server bearer credential. The payload excludes names, phone numbers and notes.
+The POS checks shared ingredients and add-ons together. Each open cart in `held` has a matching
+order ID at the same index in `heldIds`, so POS counts each order once.
+
+Before regular and kiosk checkout, the server generates an order ID and sends
+`reservation: { orderId, token, expiresAt }`. The POS reserves inventory against web and walk-in
+sales until the payment deadline (30 minutes, expressed as epoch milliseconds). The server requires
+`available: true` and a matching `reservedOrderId` before saving the payable order. Group submission
+only checks stock. Approval repeats the check with a reservation for the existing ID. Only an
+explicitly ignored stock mode skips this protocol.
+
+If another order entered the outlet after the check, the conditional insert retries with fresh carts.
+For a known failed insert, failed approval or duplicate checkout, the losing attempt sends
+`{ release: { orderId, token } }` using its own random token. If a commit outcome is unknown or
+release fails, the reservation expires automatically. A replay returns the original payment deadline.
+
 ## Domain model
 
 - `City { id, name }`: samarinda / berau / balikpapan.

@@ -35,6 +35,7 @@ describe('Pesan di outlet', () => {
 		vi.stubGlobal('fetch', async (url: string | URL) =>
 			Response.json({
 				ok: true,
+				stockMode: 'ignored',
 				webOrderIntake: intake,
 				outletId: new URL(url).searchParams.get('outlet'),
 				items: [

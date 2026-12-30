@@ -4,6 +4,20 @@ import adapter from '@sveltejs/adapter-cloudflare';
 import { sveltekit } from '@sveltejs/kit/vite';
 
 export default defineConfig({
+	environments: {
+		client: {
+			build: {
+				rolldownOptions: {
+					output: {
+						// Bundle the root layout's static imports together so tiny preloads don't queue ahead of LCP images.
+						codeSplitting: {
+							groups: [{ name: 'layout', test: /[/\\]src[/\\]routes[/\\]\+layout\.svelte$/ }]
+						}
+					}
+				}
+			}
+		}
+	},
 	plugins: [
 		tailwindcss(),
 		sveltekit({

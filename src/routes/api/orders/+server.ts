@@ -8,10 +8,11 @@ import {
 	AWAITING_TTL_MS,
 	createOrder,
 	findCheckout,
+	listOpenCarts,
 	type CheckoutIdentity,
 	type CreateResult
 } from '$lib/server/orders-db';
-import { getLiveMenu } from '$lib/server/pos-menu';
+import { checkCartStock, getLiveMenu, releaseStock, stockReservation } from '$lib/server/pos-menu';
 import { resolveMenu } from '$lib/server/pos-binding';
 import { hex, serverEnv, type ServerEnv } from '$lib/server/secrets';
 import { gatewayConfig, simulationEnabled, startQris } from '$lib/server/qris';
@@ -30,7 +31,8 @@ async function checkoutResponse(
 ) {
 	if (!result.ok) {
 		const status = { busy: 503, rate_limited: 429, idempotency_conflict: 409 };
-		return json({ error: result.error }, { status: status[result.error] });
+		const error = result.error === 'stock_changed' ? 'busy' : result.error;
+		return json({ error }, { status: status[error] });
 	}
 	const {
 		state,
@@ -207,22 +209,46 @@ export const POST: RequestHandler = async ({ request, platform, cookies }) => {
 		!(await admitVisitor(env.DB, secret, ip, kiosk ? 'KIOSK' : 'WEB', now.getTime()))
 	)
 		return json({ error: 'rate_limited' }, { status: 429 });
-	const made = await createOrder(
-		env.DB,
-		{
-			identity,
-			paymentMode,
-			outletId,
-			name: priced.name,
-			whatsapp: priced.whatsapp,
-			group: priced.group,
-			pickupNote: priced.pickupNote,
-			note: priced.note,
-			total: priced.total,
-			items: priced.items
-		},
-		now.getTime()
-	);
+	let made: CreateResult;
+	let attempt = 0;
+	do {
+		const open =
+			live && live.stockMode !== 'ignored'
+				? await listOpenCarts(env.DB, outletId, now.getTime())
+				: undefined;
+		const reservation = open && !priced.group ? stockReservation(now.getTime()) : undefined;
+		if (live && open) {
+			const stock = await checkCartStock(env, live, priced.items, open, reservation);
+			if (stock !== 'available' && identity) {
+				const replay = await findCheckout(env.DB, identity);
+				if (replay) return checkoutResponse(replay, env, gateway, platform, outletId);
+			}
+			if (stock === 'unavailable') return json({ error: 'ordering_closed' }, { status: 503 });
+			if (stock === 'sold_out') return json({ error: 'item_sold_out' }, { status: 409 });
+		}
+		made = await createOrder(
+			env.DB,
+			{
+				identity,
+				paymentMode,
+				outletId,
+				name: priced.name,
+				whatsapp: priced.whatsapp,
+				group: priced.group,
+				pickupNote: priced.pickupNote,
+				note: priced.note,
+				total: priced.total,
+				items: priced.items,
+				stockSeen: open?.seen,
+				reservedOrderId: reservation?.orderId
+			},
+			now.getTime()
+		);
+		// An exception may mean D1 committed but lost the response. Keep the hold in that case.
+		if (reservation && (!made.ok || made.id !== reservation.orderId))
+			await releaseStock(env, outletId, reservation);
+		// Pesanan lain masuk setelah stok dicek: hitung ulang dengan pesanan itu ikut dihitung.
+	} while (!made.ok && made.error === 'stock_changed' && ++attempt < 3);
 	if (made.ok && made.state === 'PENDING_APPROVAL') notifyPos(platform, outletId);
 	else if (made.ok && made.state === 'AWAITING_CASHIER') {
 		notifyPos(platform, outletId, { id: made.id, readyAt: made.expiresAt - AWAITING_TTL_MS });

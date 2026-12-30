@@ -104,7 +104,7 @@ export type CreateResult =
 			expiresAt: number;
 			paymentMode: PaymentMode;
 	  })
-	| { ok: false; error: 'rate_limited' | 'busy' | 'idempotency_conflict' };
+	| { ok: false; error: 'rate_limited' | 'busy' | 'stock_changed' | 'idempotency_conflict' };
 
 // Status publik: tanpa nama pelanggan dan catatan.
 export interface PublicOrder {

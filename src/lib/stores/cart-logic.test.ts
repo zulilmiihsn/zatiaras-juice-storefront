@@ -7,6 +7,7 @@ import {
 	revalidateForOutlet,
 	setQty,
 	subtotal,
+	tryAddLine,
 	upsizeGain,
 	upsizeLine,
 	type Line
@@ -113,6 +114,26 @@ describe('cart-logic', () => {
 			}
 		);
 		expect(lines.length).toBe(1);
+	});
+
+	it('tolak item SOLD_OUT atau qty tidak valid di addLine dan tryAddLine', () => {
+		const soldOut: Line = {
+			menuItemId: 'jus-alpukat',
+			name: 'Jus Alpukat',
+			price: 20000,
+			qty: 1,
+			outletId: 'juanda',
+			availability: 'SOLD_OUT'
+		};
+		expect(addLine([], soldOut)).toHaveLength(0);
+		expect(tryAddLine([], soldOut)).toEqual({ status: 'sold-out', lines: [] });
+		expect(tryAddLine([], { ...soldOut, availability: 'AVAILABLE', qty: 0 }).status).toBe(
+			'sold-out'
+		);
+		const existing: Line[] = [{ ...soldOut, availability: 'AVAILABLE' }];
+		expect(
+			tryAddLine(existing, { ...soldOut, availability: 'AVAILABLE', outletId: 'kutilang' }).status
+		).toBe('outlet-conflict');
 	});
 
 	it('qty 0 hapus', () => {

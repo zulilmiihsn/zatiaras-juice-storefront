@@ -1,5 +1,7 @@
+import type { OrderItem } from '$lib/core/contracts';
 import { CASHIER_PAYMENT, expireStale } from './lifecycle';
 import {
+	AWAITING_TTL_MS,
 	expiresAt,
 	fromRow,
 	IN_POS_QUEUE,
@@ -75,6 +77,34 @@ export async function listAwaiting(
 			}
 		};
 	});
+}
+
+/**
+ * Isi pesanan yang sedang dibayar atau menunggu diterima kasir, urut dari yang paling lama.
+ * Pengajuan grup belum memegang stok sampai kasir menyetujuinya. `seen` dibaca lebih dulu, jadi
+ * createOrder bisa menolak kalau ada pesanan yang masuk setelah daftar ini dibuat.
+ */
+export async function listOpenCarts(db: D1Database, outletId: string, now: number) {
+	const last = await db
+		.prepare('SELECT COALESCE(MAX(rowid), 0) AS seen FROM orders')
+		.first<{ seen: number }>();
+	const { results } = await db
+		.prepare(
+			`SELECT id, items_json FROM orders WHERE outlet_id = ? AND (state = 'PAID' OR
+			 (state IN ('AWAITING_CASHIER', 'PENDING_PAYMENT') AND COALESCE(payment_started_at, created_at) >= ?))
+			 ORDER BY created_at, id LIMIT ?`
+		)
+		.bind(outletId, now - AWAITING_TTL_MS, POS_QUEUE_LIMIT)
+		.all<{ id: string; items_json: string }>();
+	const carts: OrderItem[][] = [];
+	const heldIds: string[] = [];
+	for (const row of results) {
+		const cart = (JSON.parse(row.items_json) as OrderItem[]).filter((item) => item.posProductId);
+		if (!cart.length) continue;
+		carts.push(cart);
+		heldIds.push(row.id);
+	}
+	return { seen: last?.seen ?? 0, carts, heldIds };
 }
 
 // Kontak hanya untuk antrean kasir outlet terkait. Jangan salin ke struk atau status publik.

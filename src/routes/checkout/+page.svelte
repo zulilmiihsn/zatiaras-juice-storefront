@@ -25,6 +25,7 @@
 	import ArrowIcon from '$lib/components/ArrowIcon.svelte';
 	import PinIcon from '$lib/components/PinIcon.svelte';
 	import {
+		buildCheckoutSubmissionSnapshot,
 		postCheckoutOrder,
 		saveServerCheckoutOrder,
 		validateCheckoutSubmission
@@ -85,6 +86,7 @@
 
 	onMount(() => {
 		now = new Date();
+		cart.sync();
 		const pending = readPendingCheckout();
 		if (
 			pending &&
@@ -110,24 +112,43 @@
 
 	// Satu ketukan: server mencatat pesanan, menghitung harga, dan memberi kode unik QRIS.
 	async function submit(): Promise<void> {
-		if (cart.empty || !checkoutAvailable || isSubmitting) return;
+		if (isSubmitting) return;
+		const cartSnap = cart.snapshot();
+		if (cartSnap.lines.length === 0 || !checkoutAvailable) return;
 		sendError = '';
 		reviewCart = false;
 		isSubmitting = true;
 
-		const base = getOutlet(cart.outletId);
+		const base = getOutlet(cartSnap.outletId);
 		if (!base) {
 			isSubmitting = false;
 			return;
 		}
 		now = new Date();
 		pickupError = '';
-		const slotId = `${base.id}-${pickupId}`;
+		const submittedName = name.trim();
+		const submittedWhatsapp = whatsapp.trim();
+		const submittedPickupId = pickupId;
+		const submittedCustomPickup = customPickup;
+		const submittedPickupAt = pickupAt;
+		const submittedPickupLabel = Number.isFinite(submittedPickupAt)
+			? formatPickup(submittedPickupAt)
+			: '';
+		const submittedNote = note;
+		const submittedNoteTooLong =
+			submittedNote.trim().length > orderNoteLimit(submittedPickupLabel, cartSnap.lines[0]?.note);
+		const slotId = `${base.id}-${submittedPickupId}`;
 
-		errors = validateCheckoutSubmission(name.trim(), base, slotId, cart.lines, whatsapp);
-		if (customPickup && !Number.isFinite(pickupAt))
+		errors = validateCheckoutSubmission(
+			submittedName,
+			base,
+			slotId,
+			cartSnap.lines,
+			submittedWhatsapp
+		);
+		if (submittedCustomPickup && !Number.isFinite(submittedPickupAt))
 			pickupError = pickupWindow ? 'Pilih jam ambil.' : pickupClosed;
-		if (errors.length > 0 || noteTooLong || pickupError) {
+		if (errors.length > 0 || submittedNoteTooLong || pickupError) {
 			if (errors.includes('name_required')) nameInput?.focus();
 			else if (errors.includes('whatsapp_invalid')) whatsappInput?.focus();
 			else if (pickupError) pickupTimeInput?.focus();
@@ -135,15 +156,20 @@
 			return;
 		}
 
-		const result = await postCheckoutOrder({
+		const snapshot = buildCheckoutSubmissionSnapshot({
+			cartRevision: cartSnap.revision,
 			outletId: base.id,
-			name: name.trim(),
-			...(whatsapp.trim() ? { whatsapp: orderWhatsapp(whatsapp) } : {}),
-			pickupChoiceId: pickupId,
-			...(customPickup ? { pickupAt } : {}),
-			note,
-			items: checkoutLines(cart.lines)
+			slotId,
+			name: submittedName,
+			whatsapp: submittedWhatsapp ? orderWhatsapp(submittedWhatsapp) : undefined,
+			pickupChoiceId: submittedPickupId,
+			pickupAt: submittedCustomPickup ? submittedPickupAt : undefined,
+			pickupLabel: submittedPickupLabel,
+			note: submittedNote,
+			lines: cartSnap.lines
 		});
+
+		const result = await postCheckoutOrder(snapshot.payload);
 
 		if (!result.ok) {
 			if (result.kind === 'pickup_invalid') {
@@ -160,18 +186,19 @@
 
 		try {
 			saveServerCheckoutOrder({
-				outletId: base.id,
-				name: name.trim(),
-				slotId,
-				lines: cart.lines,
-				pickupLabel,
-				note,
+				outletId: snapshot.outletId,
+				name: snapshot.name,
+				slotId: snapshot.slotId,
+				lines: snapshot.lines,
+				pickupLabel: snapshot.pickupLabel,
+				note: snapshot.note,
 				server: result.server
 			});
 		} catch {
 			// Pesanan sudah tercatat di server; halaman pesanan tetap bisa menampilkannya.
 		}
-		cart.clear();
+		// Kosongkan keranjang hanya jika isinya belum berubah di tab ini atau tab lain selama menunggu server.
+		cart.clear(snapshot.cartRevision);
 		finishCheckout(result.key);
 		goto(`/order/${result.server.id}`);
 	}

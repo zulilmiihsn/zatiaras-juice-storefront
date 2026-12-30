@@ -4,10 +4,16 @@ import type { OrderState } from '$lib/core/contracts';
 import { getOutlet, isValidOutletId } from '$lib/core/outlets';
 import { hasQrisOrSim } from '$lib/core/checkout-gate';
 import { gatewayConfig, simulationEnabled, startQris } from '$lib/server/qris';
-import { getLiveMenu } from '$lib/server/pos-menu';
+import { checkCartStock, getLiveMenu, releaseStock, stockReservation } from '$lib/server/pos-menu';
 import { resolveMenu } from '$lib/server/pos-binding';
 import { priceOrder } from '$lib/core/order-pricing';
-import { getPublicOrder, moveState, reviewGroupOrder, STAFF_TARGETS } from '$lib/server/orders-db';
+import {
+	getPublicOrder,
+	listOpenCarts,
+	moveState,
+	reviewGroupOrder,
+	STAFF_TARGETS
+} from '$lib/server/orders-db';
 import { serverEnv } from '$lib/server/secrets';
 import { isOrderCode } from '$lib/core/order-code';
 import { posAuthorized } from '../../../_auth';
@@ -19,7 +25,8 @@ import { notifyCustomer, notifyPayment, notifyPos } from '$lib/server/order-even
 export const POST: RequestHandler = async ({ request, params, platform }) => {
 	const env = serverEnv(platform);
 	if (!posAuthorized(request, env)) return json({ error: 'unauthorized' }, { status: 401 });
-	if (!env?.DB) return json({ error: 'orders_unavailable' }, { status: 503 });
+	const db = env?.DB;
+	if (!env || !db) return json({ error: 'orders_unavailable' }, { status: 503 });
 	if (!isOrderCode(params.id)) return json({ error: 'not_found' }, { status: 404 });
 	let body: { outletId?: unknown; to?: unknown; queueNumber?: unknown; sale?: unknown };
 	try {
@@ -46,13 +53,14 @@ export const POST: RequestHandler = async ({ request, params, platform }) => {
 		const config = gatewayConfig(env, url);
 		const simulation = simulationEnabled(env, url.hostname);
 		const cashier = hasQrisOrSim(getOutlet(outletId), simulation);
+		let reserved: ReturnType<typeof stockReservation> | undefined;
 		const result = await reviewGroupOrder(
-			env.DB,
+			db,
 			params.id,
 			outletId,
 			body.to,
 			{ CASHIER: cashier, GATEWAY: Boolean(config) },
-			async (order) => {
+			async (order, paymentStartedAt) => {
 				const live = await getLiveMenu(env, outletId, { forCheckout: true });
 				if (!live || !order.group) return false;
 				if (cashier && !simulation && !live.webOrderIntake) return false;
@@ -72,10 +80,18 @@ export const POST: RequestHandler = async ({ request, params, platform }) => {
 					live,
 					await resolveMenu(env, live)
 				);
-				return result.ok && result.total === order.total;
+				if (!result.ok || result.total !== order.total) return false;
+				if (live.stockMode === 'ignored') return true;
+				const open = await listOpenCarts(db, outletId, Date.now());
+				const request = stockReservation(paymentStartedAt, params.id);
+				if ((await checkCartStock(env, live, result.items, open, request)) !== 'available')
+					return false;
+				reserved = request;
+				return true;
 			}
 		);
 		if (!result.ok) {
+			if (reserved) await releaseStock(env, outletId, reserved);
 			const status = {
 				not_found: 404,
 				illegal_transition: 409,
@@ -87,7 +103,7 @@ export const POST: RequestHandler = async ({ request, params, platform }) => {
 		}
 		if (result.state === 'PENDING_PAYMENT' && config) {
 			try {
-				const status = await startQris(env.DB, config, params.id);
+				const status = await startQris(db, config, params.id);
 				if (status === 'paid') notifyPayment(platform, params.id, outletId);
 				if (status === 'expired') {
 					notifyCustomer(platform, params.id);
@@ -134,7 +150,7 @@ export const POST: RequestHandler = async ({ request, params, platform }) => {
 		return json({ error: 'bad_request' }, { status: 400 });
 	}
 	const res = await moveState(
-		env.DB,
+		db,
 		params.id,
 		body.outletId,
 		to,
@@ -145,7 +161,7 @@ export const POST: RequestHandler = async ({ request, params, platform }) => {
 	if (res === 'not_found') return json({ error: 'not_found' }, { status: 404 });
 	if (res === 'illegal') {
 		// Konfirmasi POS yang terlambat tidak boleh dikira transisi yang sudah diterapkan.
-		const current = await getPublicOrder(env.DB, params.id);
+		const current = await getPublicOrder(db, params.id);
 		const progress: OrderState[] = ['CONFIRMED', 'PREPARING', 'READY', 'COMPLETED'];
 		if (
 			current?.outletId === body.outletId &&
