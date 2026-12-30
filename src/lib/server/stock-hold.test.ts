@@ -15,7 +15,7 @@ describe('pesanan web terbuka memegang stok', () => {
 	let stockMode: string;
 	let checks: { items: Line[]; held: Line[][]; heldIds: string[]; reservation: Hold }[];
 	let releases: Omit<Hold, 'expiresAt'>[];
-	let reply: 'match' | 'missing' | 'different';
+	let reply: 'match' | 'missing' | 'different' | 'lost';
 	let gate: (() => Promise<void>) | undefined;
 
 	const order = async (qty = 1, key: string = crypto.randomUUID()) => {
@@ -71,6 +71,7 @@ describe('pesanan web terbuka memegang stok', () => {
 			}
 			checks.push(sent);
 			await gate?.();
+			if (reply === 'lost') throw new DOMException('timeout', 'TimeoutError');
 			const wanted = [...sent.held.flat(), ...sent.items].reduce((sum, line) => sum + line.qty, 0);
 			const reservedOrderId =
 				reply === 'match'
@@ -156,13 +157,14 @@ describe('pesanan web terbuka memegang stok', () => {
 		expect(JSON.stringify(result)).not.toContain(checks[0].reservation.token);
 	});
 
-	it.each(['missing', 'different'] as const)(
-		'menutup pembayaran bila konfirmasi POS %s',
+	it.each(['missing', 'different', 'lost'] as const)(
+		'menutup pembayaran dan melepas tahanan bila konfirmasi POS %s',
 		async (mode) => {
 			reply = mode;
 			expect(await order()).toMatchObject({ status: 503, body: { error: 'ordering_closed' } });
 			expect(await db.prepare('SELECT id FROM orders').first()).toBeNull();
-			expect(releases).toHaveLength(0);
+			const { orderId, token } = checks[0].reservation;
+			expect(releases).toEqual([{ orderId, token }]);
 		}
 	);
 

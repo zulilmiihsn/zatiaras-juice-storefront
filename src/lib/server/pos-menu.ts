@@ -257,16 +257,19 @@ export async function checkCartStock(
 		},
 		fetchImpl
 	);
-	if (typeof body?.available !== 'boolean') return 'unavailable';
-	if (!body.available) return 'sold_out';
-	return reservation && body.reservedOrderId !== reservation.orderId ? 'unavailable' : 'available';
+	if (body?.available === false) return 'sold_out';
+	if (body?.available === true && body.reservedOrderId === reservation?.orderId) return 'available';
+	// The POS may have stored the hold before its reply was lost.
+	if (reservation) await releaseStock(env, menu.outletId, reservation, fetchImpl);
+	return 'unavailable';
 }
 
 // Only release the losing attempt. A failed release expires at the original payment deadline.
 export async function releaseStock(
-	env: MenuEnv,
+	env: MenuEnv | undefined,
 	outletId: string,
-	{ orderId, token }: Reservation
+	{ orderId, token }: Reservation,
+	fetchImpl?: FetchLike
 ) {
-	await postStock(env, outletId, { release: { orderId, token } });
+	await postStock(env, outletId, { release: { orderId, token } }, fetchImpl);
 }
