@@ -10,7 +10,9 @@ import {
 	type PosMenuItem
 } from '$lib/core/live-menu';
 import { isValidOutletId } from '$lib/core/outlets';
-import type { AddOn } from '$lib/core/contracts';
+import { makeOrderCode } from '$lib/core/order-code';
+import { AWAITING_TTL_MS } from './orders-db/types';
+import type { AddOn, OrderItem } from '$lib/core/contracts';
 
 export { menuKey };
 export type { LiveMenu, PosMenuItem };
@@ -77,6 +79,7 @@ function parse(outletId: string, payload: unknown, now: number): LiveMenu | null
 		ok,
 		outletId: actualOutlet,
 		items: raw,
+		stockMode,
 		webOrderIntake
 	} = payload as Record<string, unknown>;
 	if (ok !== true || actualOutlet !== outletId || !Array.isArray(raw)) return null;
@@ -130,6 +133,7 @@ function parse(outletId: string, payload: unknown, now: number): LiveMenu | null
 	}
 	return {
 		outletId,
+		stockMode: stockMode === 'ignored' ? 'ignored' : 'tracked',
 		webOrderIntake: webOrderIntake === true && completeCatalog && catalog.size > 0,
 		fetchedAt: now,
 		items,
@@ -183,4 +187,86 @@ export async function getLiveMenu(
 		console.warn('[pos-menu] gagal mengambil menu POS', error);
 	}
 	return !opts.refresh && cached && now - cached.fetchedAt < STALE_MS ? cached : null;
+}
+
+const stockLines = (items: OrderItem[]) =>
+	items.map((item) => ({
+		productId: item.posProductId,
+		qty: item.qty,
+		unitPrice: item.unitPrice,
+		portion: item.size === 'JUMBO' ? 'jumbo' : 'reguler',
+		addOnIds: item.addOns?.map((extra) => extra.id) ?? []
+	}));
+
+export function stockReservation(paymentStartedAt: number, orderId = makeOrderCode()) {
+	return { orderId, token: crypto.randomUUID(), expiresAt: paymentStartedAt + AWAITING_TTL_MS };
+}
+
+type Reservation = ReturnType<typeof stockReservation>;
+
+async function postStock(
+	env: MenuEnv | undefined,
+	outletId: string,
+	payload: object,
+	fetchImpl: FetchLike = fetch
+): Promise<Record<string, unknown> | null> {
+	const cfg = posMenuConfig(env);
+	if (!cfg) return null;
+	try {
+		const r = await fetchImpl(
+			`${cfg.base}/api/public/web-orders/stock?outlet=${encodeURIComponent(outletId)}`,
+			{
+				method: 'POST',
+				headers: { authorization: `Bearer ${cfg.token}`, 'content-type': 'application/json' },
+				body: JSON.stringify(payload),
+				redirect: 'manual',
+				signal: AbortSignal.timeout(TIMEOUT_MS)
+			}
+		);
+		if (!r.ok) return null;
+		const body = (await r.json()) as Record<string, unknown>;
+		return body?.ok === true && body.outletId === outletId ? body : null;
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * Server-to-server only. Never send personal details, notes or a customer-supplied price.
+ * `held` holds the items of other open orders, which the POS counts before this cart.
+ */
+export async function checkCartStock(
+	env: MenuEnv | undefined,
+	menu: LiveMenu,
+	items: OrderItem[],
+	{ carts, heldIds }: { carts: OrderItem[][]; heldIds: string[] },
+	reservation?: Reservation,
+	fetchImpl: FetchLike = fetch
+): Promise<'available' | 'sold_out' | 'unavailable'> {
+	if (menu.stockMode === 'ignored') return 'available';
+	if (!items.length || items.some((item) => !item.posProductId) || carts.length !== heldIds.length)
+		return 'unavailable';
+	const body = await postStock(
+		env,
+		menu.outletId,
+		{
+			items: stockLines(items),
+			held: carts.map(stockLines),
+			heldIds,
+			reservation
+		},
+		fetchImpl
+	);
+	if (typeof body?.available !== 'boolean') return 'unavailable';
+	if (!body.available) return 'sold_out';
+	return reservation && body.reservedOrderId !== reservation.orderId ? 'unavailable' : 'available';
+}
+
+// Only release the losing attempt. A failed release expires at the original payment deadline.
+export async function releaseStock(
+	env: MenuEnv,
+	outletId: string,
+	{ orderId, token }: Reservation
+) {
+	await postStock(env, outletId, { release: { orderId, token } });
 }

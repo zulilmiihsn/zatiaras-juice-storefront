@@ -93,3 +93,15 @@ export function receiptOptions(item: Partial<ItemOptions>): string {
 		.filter(Boolean)
 		.join(' · ');
 }
+
+export function isValidAddOn(value: unknown): value is AddOn {
+	if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+	const extra = value as Partial<AddOn>;
+	return (
+		typeof extra.id === 'string' &&
+		typeof extra.name === 'string' &&
+		typeof extra.price === 'number' &&
+		Number.isFinite(extra.price) &&
+		extra.price >= 0
+	);
+}

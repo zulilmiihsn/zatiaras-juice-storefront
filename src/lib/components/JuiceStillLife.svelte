@@ -1,7 +1,16 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	let scene: HTMLDivElement;
-	let { lead = 'alpukat' }: { lead?: 'alpukat' | 'mangga' | 'stroberi' } = $props();
+	let {
+		lead = 'alpukat',
+		prioritizeLeft = false,
+		sizes = '(max-width: 767px) 40vw, 250px'
+	}: {
+		lead?: 'alpukat' | 'mangga' | 'stroberi';
+		prioritizeLeft?: boolean;
+		/** Lebar tampil gelas, supaya layar kecil tidak mengunduh gambar besar. */
+		sizes?: string;
+	} = $props();
 	const left = $derived(lead === 'mangga' ? 'alpukat' : 'mangga');
 	const right = $derived(lead === 'stroberi' ? 'alpukat' : 'stroberi');
 	onMount(() => {
@@ -35,12 +44,53 @@
 
 <div bind:this={scene} class="still-life" aria-hidden="true">
 	<div class="glow"></div>
-	<img class="cup left" src="/home/img/cup-{left}.webp" alt="" />
-	<img class="cup right" src="/home/img/cup-{right}.webp" alt="" />
-	<img class="cup lead" src="/home/img/cup-{lead}.webp" alt="" />
-	<img class="citrus" src="/images/fruit-story/citrus.webp" alt="" />
-	<img class="berry" src="/images/outlet-finder/decor-strawberry-whole.webp" alt="" />
-	<img class="leaf" src="/images/outlet-finder/decor-leaf-single.webp" alt="" />
+	<img
+		class="cup left"
+		src="/home/img/cup-{left}.webp"
+		srcset="/images/decor/cup-{left}-240.webp 240w, /images/decor/cup-{left}-360.webp 360w, /home/img/cup-{left}.webp 543w"
+		{sizes}
+		alt=""
+		fetchpriority={prioritizeLeft ? 'high' : 'low'}
+	/>
+	<img
+		class="cup right"
+		src="/home/img/cup-{right}.webp"
+		srcset="/images/decor/cup-{right}-240.webp 240w, /images/decor/cup-{right}-360.webp 360w, /home/img/cup-{right}.webp 543w"
+		{sizes}
+		alt=""
+		fetchpriority="low"
+	/>
+	<img
+		class="cup lead"
+		src="/home/img/cup-{lead}.webp"
+		srcset="/images/decor/cup-{lead}-240.webp 240w, /images/decor/cup-{lead}-360.webp 360w, /home/img/cup-{lead}.webp 543w"
+		{sizes}
+		alt=""
+	/>
+	<img
+		class="citrus"
+		src="/images/decor/citrus-360.webp"
+		srcset="/images/decor/citrus-240.webp 240w, /images/decor/citrus-360.webp 360w"
+		{sizes}
+		alt=""
+		fetchpriority="low"
+	/>
+	<img
+		class="berry"
+		src="/images/decor/strawberry-360.webp"
+		srcset="/images/decor/strawberry-240.webp 240w, /images/decor/strawberry-360.webp 360w"
+		{sizes}
+		alt=""
+		fetchpriority="low"
+	/>
+	<img
+		class="leaf"
+		src="/images/decor/leaf-360.webp"
+		srcset="/images/decor/leaf-240.webp 240w, /images/decor/leaf-360.webp 360w"
+		{sizes}
+		alt=""
+		fetchpriority="low"
+	/>
 </div>
 
 <style>

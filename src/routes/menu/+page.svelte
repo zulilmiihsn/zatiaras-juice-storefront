@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { MENU_VERIFIED } from '$lib/data/menu';
 	import { filterMenuSections, menuSections, type MenuCard } from '$lib/core/menu-sections';
 	import { liveMenu } from '$lib/stores/live-menu.svelte';
 	import { canonical } from '$lib/seo';
 	import { cart } from '$lib/stores/cart.svelte';
-	import { canAcceptWebOrders, getOutlet, isValidOutletId } from '$lib/core/outlets';
+	import { getOutlet, isValidOutletId } from '$lib/core/outlets';
 	import OutletSelector from '$lib/components/OutletSelector.svelte';
 	import CartRevalidationDialog from '$lib/components/CartRevalidationDialog.svelte';
 	import ItemOptionsSheet from '$lib/components/ItemOptionsSheet.svelte';
@@ -21,22 +21,34 @@
 	import MenuToast from '$lib/components/menu/MenuToast.svelte';
 	import {
 		EMPTY_REVALIDATION,
-		addMenuSheetItemToCart,
+		MENU_PAGE_DESC,
+		MENU_PAGE_TITLE,
 		buildMenuBreadcrumbJsonLd,
 		buildSheetItem,
+		canOrderAtOutlet,
+		countLinesBySlug,
+		countSectionItems,
 		isSheetItemStillValid,
+		pickBasketDrinks,
+		submitMenuSheetAdd,
 		type MenuSheetItem
 	} from '$lib/components/menu/menu-helpers';
+	import {
+		applyMenuOutletSelection,
+		applyMenuUrlParams,
+		commitPendingOutletSwitch,
+		syncMenuOutletInUrl
+	} from '$lib/components/menu/menu-url';
 
-	const title = 'Menu Zatiaras Juice | Samarinda · Berau · Balikpapan';
-	const desc =
-		'Cari jus buah, alpukat kocok, smoothies bowl, atau camilan? Lihat menu Zatiaras Juice dan pilih outlet untuk cek pilihan yang tersedia.';
 	const ldCrumb = buildMenuBreadcrumbJsonLd();
 
 	const initial = isValidOutletId(cart.outletId) ? (cart.outletId as OutletId) : 'juanda';
 	let activeOutlet = $state<OutletId>(initial);
+	let outletChosenHere = $state(false);
 	let selectorOpen = $state(false);
 	let pendingOutletId = $state<OutletId | null>(null);
+	let pendingSwitchRevision = $state<string | null>(null);
+	let switchNotice = $state('');
 	let searchQuery = $state('');
 	let availableOnly = $state(false);
 	let notice = $state<{ message: string; added: boolean } | null>(null);
@@ -44,19 +56,8 @@
 	let lastAddedSlug = $state('');
 	let sheetItem = $state<MenuSheetItem | null>(null);
 
-	$effect(() => liveMenu.watch(activeOutlet));
-	$effect(() => {
-		if (pendingOutletId) void liveMenu.ensure(pendingOutletId);
-	});
-
 	const outletCatalog = $derived(liveMenu.catalogFor(activeOutlet));
-	const frontDrink = $derived(
-		cart.lines.find((line) => line.menuItemId === lastAddedSlug) ?? cart.lines.at(-1)
-	);
-	const backDrink = $derived(
-		cart.lines.find((line) => line.menuItemId !== frontDrink?.menuItemId) ??
-			(cart.count > 1 ? frontDrink : undefined)
-	);
+	const basketDrinks = $derived(pickBasketDrinks(cart.lines, lastAddedSlug, cart.count));
 	const outletSections = $derived(menuSections(outletCatalog));
 	const category = $derived(
 		outletSections.find((entry) => entry.slug === page.url.searchParams.get('kategori'))
@@ -70,20 +71,10 @@
 			availableOnly: stockFilterOn
 		})
 	);
-	const totalMenus = $derived(
-		outletSections.reduce((count, section) => count + section.items.length, 0)
-	);
-	const visibleMenus = $derived(
-		sections.reduce((count, section) => count + section.items.length, 0)
-	);
+	const totalMenus = $derived(countSectionItems(outletSections));
+	const visibleMenus = $derived(countSectionItems(sections));
 	const menuLoading = $derived(outletCatalog === undefined && liveMenu.isLoading(activeOutlet));
-	const qtyBySlug = $derived.by(() => {
-		const counts: Record<string, number> = {};
-		if (cart.outletId !== activeOutlet) return counts;
-		for (const line of cart.lines)
-			counts[line.menuItemId] = (counts[line.menuItemId] ?? 0) + line.qty;
-		return counts;
-	});
+	const qtyBySlug = $derived(countLinesBySlug(cart.lines, cart.outletId, activeOutlet));
 	const activeOutletInfo = $derived(getOutlet(activeOutlet));
 	const outletPreview = $derived(
 		pendingOutletId
@@ -97,20 +88,27 @@
 			page.data.cfRegion as string | null
 		)
 	);
-	const canOrderHere = $derived(
-		Boolean(
-			MENU_VERIFIED &&
-			liveMenu.verified(activeOutlet) &&
-			activeOutletInfo &&
-			canAcceptWebOrders(activeOutletInfo)
-		)
-	);
+	const canOrderHere = $derived(canOrderAtOutlet(activeOutlet, activeOutletInfo));
 
-	onMount(() => {
-		searchQuery = page.url.searchParams.get('cari')?.trim().slice(0, 100) ?? '';
-		const requestedOutlet = page.url.searchParams.get('outlet');
-		if (requestedOutlet) handleOutletChange(requestedOutlet);
-		return () => clearTimeout(toastTimeout);
+	onMount(() => () => clearTimeout(toastTimeout));
+
+	function setPendingSwitch(targetOutlet: OutletId | null, revision: string | null = null): void {
+		pendingOutletId = targetOutlet;
+		pendingSwitchRevision = revision;
+		switchNotice = '';
+	}
+
+	$effect(() => {
+		const rawSearch = page.url.search;
+		untrack(() => {
+			const res = applyMenuUrlParams(new URLSearchParams(rawSearch), activeOutlet);
+			searchQuery = res.searchQuery;
+			if (res.outletChosen) outletChosenHere = true;
+			if (res.confirmOutlet)
+				return setPendingSwitch(res.confirmOutlet.outlet, res.confirmOutlet.revision);
+			if (res.nextOutlet) activeOutlet = res.nextOutlet;
+			if (res.clearPending) setPendingSwitch(null);
+		});
 	});
 
 	$effect(() => {
@@ -120,43 +118,50 @@
 		}
 	});
 
-	// Tebakan outlet bisa diperbarui GPS setelah halaman tampil.
+	// Tebakan outlet bisa diperbarui GPS setelah halaman tampil bila belum ada pilihan manual/URL.
 	$effect(() => {
-		if (!cart.outletChosen) activeOutlet = cart.outletId as OutletId;
+		if (!cart.outletChosen && !outletChosenHere) activeOutlet = cart.outletId as OutletId;
+	});
+	$effect(() => liveMenu.watch(activeOutlet));
+	$effect(() => {
+		if (pendingOutletId) void liveMenu.ensure(pendingOutletId);
 	});
 
 	function handleOutletChange(targetOutlet: string) {
-		if (!isValidOutletId(targetOutlet)) return;
-		if (activeOutlet === targetOutlet) {
-			// Memilih outlet tebakan berarti membenarkannya.
-			if (!cart.outletChosen) cart.setOutlet(targetOutlet);
-			return;
-		}
-		if (!cart.empty && cart.outletId !== targetOutlet) {
-			pendingOutletId = targetOutlet as OutletId;
-			return;
-		}
-		activeOutlet = targetOutlet as OutletId;
-		cart.setOutlet(targetOutlet);
-		showToast(`Outlet beralih ke ${getOutlet(targetOutlet)?.name ?? targetOutlet}`);
+		const res = applyMenuOutletSelection(targetOutlet, activeOutlet);
+		if (res.kind === 'noop') return;
+		outletChosenHere = true;
+		if (res.kind === 'confirm') return setPendingSwitch(res.outlet, res.revision);
+		activeOutlet = res.outlet;
+		syncMenuOutletInUrl(page.url, res.outlet, page.state);
+		if (res.announce) showToast(`Outlet beralih ke ${getOutlet(res.outlet)?.name ?? res.outlet}`);
 	}
 
 	function confirmOutletSwitch(): void {
 		if (!pendingOutletId) return;
-		const targetOutlet = pendingOutletId;
-		cart.switchOutletWithRevalidation(targetOutlet, liveMenu.resolverFor(targetOutlet));
-		activeOutlet = targetOutlet;
-		pendingOutletId = null;
-		showToast(`Outlet beralih ke ${getOutlet(targetOutlet)?.name ?? targetOutlet}`);
+		const res = commitPendingOutletSwitch(pendingOutletId, pendingSwitchRevision);
+		if (!res.ok) {
+			pendingSwitchRevision = res.revision;
+			switchNotice = res.notice;
+			return;
+		}
+		activeOutlet = res.outlet;
+		outletChosenHere = true;
+		setPendingSwitch(null);
+		syncMenuOutletInUrl(page.url, res.outlet, page.state);
+		showToast(`Outlet beralih ke ${getOutlet(res.outlet)?.name ?? res.outlet}`);
+	}
+
+	function cancelOutletSwitch(): void {
+		setPendingSwitch(null);
+		syncMenuOutletInUrl(page.url, activeOutlet, page.state);
 	}
 
 	function quickAdd(card: MenuCard) {
 		if (!canOrderHere) return;
-		// Tab lain bisa memindahkan keranjang ke outlet berbeda.
-		if (!cart.empty && cart.outletId !== activeOutlet) {
-			pendingOutletId = activeOutlet;
-			return;
-		}
+		cart.sync();
+		if (!cart.empty && cart.outletId !== activeOutlet)
+			return setPendingSwitch(activeOutlet, cart.revision);
 		const next = buildSheetItem(card, activeOutlet);
 		if (next) sheetItem = next;
 	}
@@ -164,30 +169,35 @@
 	function addFromSheet(opts: ItemOptions, qty: number, unit: number, extras: DrinkExtras) {
 		const item = sheetItem;
 		sheetItem = null;
-		if (!item || !canOrderHere || item.outletId !== activeOutlet) return;
-		if (!addMenuSheetItemToCart(item, activeOutlet, opts, qty, unit, extras)) {
-			showToast(CART_LIMIT_MESSAGE);
-			return;
+		const res = submitMenuSheetAdd({
+			item,
+			canOrderHere,
+			activeOutlet,
+			outletCatalog,
+			opts,
+			qty,
+			unit,
+			extras,
+			limitMessage: CART_LIMIT_MESSAGE
+		});
+		if (res.kind === 'outlet-conflict') setPendingSwitch(activeOutlet, cart.revision);
+		else if (res.kind === 'rejected') showToast(res.message);
+		else {
+			lastAddedSlug = res.slug;
+			showToast(res.message, true);
 		}
-		lastAddedSlug = item.slug;
-		showToast(`${qty} × ${item.name}`, true);
 	}
 
 	function showToast(message: string, added = false) {
 		notice = { message, added };
 		clearTimeout(toastTimeout);
-		toastTimeout = setTimeout(
-			() => {
-				notice = null;
-			},
-			added ? 1800 : 2500
-		);
+		toastTimeout = setTimeout(() => (notice = null), added ? 1800 : 2500);
 	}
 </script>
 
 <svelte:head>
-	<title>{title}</title>
-	<meta name="description" content={desc} />
+	<title>{MENU_PAGE_TITLE}</title>
+	<meta name="description" content={MENU_PAGE_DESC} />
 	<link rel="canonical" href={canonical('/menu')} />
 	{@html ldCrumb}
 </svelte:head>
@@ -226,8 +236,9 @@
 				toOutletId={pendingOutletId}
 				preview={outletPreview}
 				verified={MENU_VERIFIED && liveMenu.verified(pendingOutletId)}
+				notice={switchNotice}
 				onconfirm={confirmOutletSwitch}
-				oncancel={() => (pendingOutletId = null)}
+				oncancel={cancelOutletSwitch}
 			/>
 		{/if}
 	</div>
@@ -260,7 +271,12 @@
 </div>
 
 {#if cart.count > 0}
-	<MenuBasketBar {outletCatalog} {frontDrink} {backDrink} {notice} />
+	<MenuBasketBar
+		{outletCatalog}
+		frontDrink={basketDrinks.front}
+		backDrink={basketDrinks.back}
+		{notice}
+	/>
 {/if}
 
 <ItemOptionsSheet

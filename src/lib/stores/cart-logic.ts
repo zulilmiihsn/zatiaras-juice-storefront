@@ -59,14 +59,31 @@ export function lineKey(
 	return [id, l.size ?? '', l.sweet ?? '', l.ice ?? ''].join('|');
 }
 
-// Beda outlet atau melewati batas: kembalikan `lines` yang sama supaya pemanggil tahu item ditolak.
-export function addLine(lines: Line[], next: Line): Line[] {
-	if (lines.length > 0 && lines[0].outletId !== next.outletId) return lines;
+export type AddLineStatus = 'added' | 'sold-out' | 'outlet-conflict' | 'limit-reached';
+
+// Periksa ketersediaan, konflik outlet, dan batas pesanan sebelum mutasi.
+export function tryAddLine(lines: Line[], next: Line): { status: AddLineStatus; lines: Line[] } {
+	if (next.availability === 'SOLD_OUT' || !Number.isInteger(next.qty) || next.qty <= 0) {
+		return { status: 'sold-out', lines };
+	}
+	if (lines.length > 0 && lines[0].outletId !== next.outletId) {
+		return { status: 'outlet-conflict', lines };
+	}
 	const key = lineKey(next);
 	const i = lines.findIndex((l) => lineKey(l) === key);
 	const qty = (lines[i]?.qty ?? 0) + next.qty;
-	if (qty > MAX_LINE_QTY || (i < 0 && lines.length >= MAX_ORDER_LINES)) return lines;
-	return i < 0 ? [...lines, next] : lines.with(i, { ...next, qty });
+	if (qty > MAX_LINE_QTY || (i < 0 && lines.length >= MAX_ORDER_LINES)) {
+		return { status: 'limit-reached', lines };
+	}
+	return {
+		status: 'added',
+		lines: i < 0 ? [...lines, next] : lines.with(i, { ...next, qty })
+	};
+}
+
+// Beda outlet, habis, atau melewati batas: kembalikan `lines` yang sama supaya pemanggil tahu item ditolak.
+export function addLine(lines: Line[], next: Line): Line[] {
+	return tryAddLine(lines, next).lines;
 }
 
 // key = lineKey(baris). Menerima menuItemId polos untuk baris tanpa opsi.

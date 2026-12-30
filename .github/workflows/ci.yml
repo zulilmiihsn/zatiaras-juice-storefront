@@ -25,6 +25,8 @@ jobs:
           node-version: 24
       - run: bun install --frozen-lockfile
       - run: bun run build
+      - name: Verify checkout across two tabs with isolated browser data
+        run: node scripts/qa-checkout-tabs.mjs
       - run: bun run lint
       - run: bun run check
       - run: bun run test

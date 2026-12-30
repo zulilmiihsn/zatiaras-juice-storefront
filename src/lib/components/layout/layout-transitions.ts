@@ -2,6 +2,7 @@ import type { OnNavigate } from '@sveltejs/kit';
 import { OUTLETS, getCity, outletPath } from '$lib/core/outlets';
 
 const FOOTERLESS_ROUTES = new Set(['/feedback', '/track', '/cart', '/menu/[slug]', '/group/[id]']);
+const MENU_WATCH_ROUTES = new Set(['/menu', '/menu/[slug]', '/cart', '/checkout', '/group']);
 
 export function getLayoutRouteFlags(pathname: string, routeId: string | null) {
 	const isHome = pathname === '/';
@@ -29,6 +30,7 @@ export function getLayoutRouteFlags(pathname: string, routeId: string | null) {
 	return {
 		isHome,
 		isKiosk,
+		warmCartMenu: !isKiosk && !MENU_WATCH_ROUTES.has(routeId ?? ''),
 		isGroup,
 		isCityPage,
 		isCheckout,

@@ -48,7 +48,7 @@
 	</div>
 	<div class="menu-art">
 		<div class="menu-art-entry motion-arrive" style:--enter-delay="80ms">
-			<JuiceStillLife />
+			<JuiceStillLife prioritizeLeft sizes="(max-width: 767px) 18vw, 220px" />
 		</div>
 	</div>
 </header>

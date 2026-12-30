@@ -10,7 +10,7 @@ export async function reviewGroupOrder(
 	outletId: string,
 	decision: 'APPROVED' | 'REJECTED',
 	available: { CASHIER: boolean; GATEWAY: boolean },
-	stillAvailable: (order: StoredOrder) => Promise<boolean>
+	stillAvailable: (order: StoredOrder, paymentStartedAt: number) => Promise<boolean>
 ): Promise<
 	| { ok: true; state: OrderState; at: number }
 	| {
@@ -38,14 +38,22 @@ export async function reviewGroupOrder(
 	if (row.state === target)
 		return { ok: true, state: target, at: row.payment_started_at ?? row.created_at };
 	if (row.state !== 'PENDING_APPROVAL') return { ok: false, error: 'illegal_transition' };
+	const paymentStartedAt = Date.now();
 	if (
 		approve &&
-		!(await stillAvailable({
-			...fromRow(row),
-			group: { pickupAt: row.pickup_at, whatsapp: row.group_whatsapp }
-		}))
-	)
+		!(await stillAvailable(
+			{
+				...fromRow(row),
+				group: { pickupAt: row.pickup_at, whatsapp: row.group_whatsapp }
+			},
+			paymentStartedAt
+		))
+	) {
+		const current = await read();
+		if (current?.state === target)
+			return { ok: true, state: target, at: current.payment_started_at ?? current.created_at };
 		return { ok: false, error: 'menu_changed' };
+	}
 	for (let attempt = 0; attempt < 8; attempt++) {
 		const code = target === 'AWAITING_CASHIER' ? await availableCode(db, outletId, row.total) : 0;
 		if (code === null) return { ok: false, error: 'busy' };
@@ -62,9 +70,10 @@ export async function reviewGroupOrder(
 					.prepare(
 						`UPDATE orders SET state=?,updated_at=?,payment_started_at=?,unique_code=? WHERE ${guard}`
 					)
-					.bind(target, now, approve ? now : null, code, id, outletId, now)
+					.bind(target, now, approve ? paymentStartedAt : null, code, id, outletId, now)
 			]);
-			if (changed.meta.changes) return { ok: true, state: target, at: now };
+			if (changed.meta.changes)
+				return { ok: true, state: target, at: approve ? paymentStartedAt : now };
 			const current = await read();
 			if (current?.state === target)
 				return { ok: true, state: target, at: current.payment_started_at ?? now };

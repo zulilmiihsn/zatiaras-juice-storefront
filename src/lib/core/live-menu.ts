@@ -29,6 +29,7 @@ export const posImagePath = (key: string | undefined): string | undefined =>
 	key ? `/api/menu/image?key=${encodeURIComponent(key)}` : undefined;
 
 export interface LiveMenu {
+	stockMode?: 'ignored' | 'tracked';
 	webOrderIntake?: boolean;
 	outletId: string;
 	fetchedAt: number;

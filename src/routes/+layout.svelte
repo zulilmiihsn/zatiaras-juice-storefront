@@ -46,7 +46,7 @@
 	onNavigate(runViewTransition);
 
 	$effect(() => {
-		if (!flags.isKiosk) void liveMenu.ensure(cart.outletId);
+		if (flags.warmCartMenu) void liveMenu.ensure(cart.outletId);
 	});
 
 	const cartLabel = $derived(cart.count > 0 ? `Keranjang, ${cart.count} item` : 'Keranjang');

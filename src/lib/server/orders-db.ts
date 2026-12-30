@@ -18,6 +18,7 @@ export { expireStale, moveState, purgeOld } from './orders-db/lifecycle';
 export {
 	getPublicOrder,
 	listAwaiting,
+	listOpenCarts,
 	listReconciliation,
 	listActiveContacts
 } from './orders-db/queries';

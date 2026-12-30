@@ -28,6 +28,8 @@
 	});
 	let selectorOpen = $state(false);
 	let pendingOutletId = $state<OutletId | null>(null);
+	let pendingSwitchRevision = $state<string | null>(null);
+	let switchNotice = $state('');
 	$effect(() => {
 		if (pendingOutletId) void liveMenu.ensure(pendingOutletId);
 	});
@@ -69,16 +71,33 @@
 		cart.upsize(key);
 	}
 
+	function openOutletConfirmation(target: OutletId | null): void {
+		if (!target) return;
+		cart.sync();
+		pendingOutletId = target;
+		pendingSwitchRevision = cart.revision;
+		switchNotice = '';
+	}
+
 	function handleOutletChange(newOutlet: string): void {
+		cart.sync();
 		if (newOutlet === cart.outletId || !isValidOutletId(newOutlet)) return;
-		pendingOutletId = newOutlet;
+		openOutletConfirmation(newOutlet);
 	}
 
 	function confirmOutletSwitch(): void {
 		if (!pendingOutletId) return;
+		cart.sync();
+		if (pendingSwitchRevision && !cart.empty && cart.revision !== pendingSwitchRevision) {
+			pendingSwitchRevision = cart.revision;
+			switchNotice = 'Keranjang diperbarui di tab lain. Periksa ulang sebelum melanjutkan.';
+			return;
+		}
 		const target = pendingOutletId;
 		cart.switchOutletWithRevalidation(target, liveMenu.resolverFor(target));
 		pendingOutletId = null;
+		pendingSwitchRevision = null;
+		switchNotice = '';
 	}
 </script>
 
@@ -135,7 +154,7 @@
 					{cartOutlet}
 					{gate}
 					{needsConfirmation}
-					onreviewchanges={() => (pendingOutletId = cartOutlet?.id ?? null)}
+					onreviewchanges={() => openOutletConfirmation(cartOutlet?.id ?? null)}
 					onopenselector={() => (selectorOpen = true)}
 				/>
 			</div>
@@ -155,8 +174,13 @@
 				toOutletId={pendingOutletId}
 				preview={outletPreview}
 				verified={MENU_VERIFIED && liveMenu.verified(pendingOutletId)}
+				notice={switchNotice}
 				onconfirm={confirmOutletSwitch}
-				oncancel={() => (pendingOutletId = null)}
+				oncancel={() => {
+					pendingOutletId = null;
+					pendingSwitchRevision = null;
+					switchNotice = '';
+				}}
 			/>
 		{/if}
 	</div>

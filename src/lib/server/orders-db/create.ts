@@ -59,6 +59,9 @@ export async function createOrder(
 		identity?: CheckoutIdentity;
 		group?: GroupPickup;
 		whatsapp?: string;
+		/** Dari listOpenCarts. Tolak kalau outlet ini menerima pesanan lain setelah stok dicek. */
+		stockSeen?: number;
+		reservedOrderId?: string;
 	},
 	now: number
 ): Promise<CreateResult> {
@@ -102,15 +105,16 @@ export async function createOrder(
 			}
 			code = free;
 		}
-		const id = makeOrderCode();
+		const id = o.reservedOrderId ?? makeOrderCode();
 		try {
 			const [inserted] = await db.batch([
 				db
 					.prepare(
 						`INSERT INTO orders (id, outlet_id, state, payment_mode, customer_name, pickup_note, note, total, unique_code, items_json, created_at, updated_at, checkout_key, checkout_fingerprint, group_whatsapp, pickup_at, customer_whatsapp)
 						 SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
-						 WHERE ? <> 'KIOSK_QRIS' OR
-						 (SELECT COUNT(*) FROM orders WHERE outlet_id = ? AND ${IN_POS_QUEUE}) < ?`
+						 WHERE (? <> 'KIOSK_QRIS' OR
+						 (SELECT COUNT(*) FROM orders WHERE outlet_id = ? AND ${IN_POS_QUEUE}) < ?)
+						 AND NOT EXISTS (SELECT 1 FROM orders WHERE rowid > ? AND +outlet_id = ?)`
 					)
 					.bind(
 						id,
@@ -132,7 +136,9 @@ export async function createOrder(
 						mode === 'KIOSK_QRIS' || o.group ? null : (o.whatsapp ?? null),
 						mode,
 						o.outletId,
-						POS_QUEUE_LIMIT
+						POS_QUEUE_LIMIT,
+						o.stockSeen ?? Number.MAX_SAFE_INTEGER,
+						o.outletId
 					),
 				db
 					.prepare(
@@ -144,7 +150,7 @@ export async function createOrder(
 			]);
 			if (!inserted.meta.changes) {
 				const replay = o.identity && (await findCheckout(db, o.identity));
-				return replay || { ok: false, error: 'busy' };
+				return replay || { ok: false, error: o.stockSeen === undefined ? 'busy' : 'stock_changed' };
 			}
 			return {
 				ok: true,
@@ -167,6 +173,12 @@ export async function createOrder(
 				if (prior) return prior;
 			}
 			// kode pesanan atau kode unik bentrok (dua pelanggan bersamaan): ulangi dengan pilihan baru
+			if (
+				o.reservedOrderId &&
+				error instanceof Error &&
+				/UNIQUE constraint failed: orders\.id\b/i.test(error.message)
+			)
+				return { ok: false, error: 'stock_changed' };
 			if (
 				!(error instanceof Error) ||
 				!/UNIQUE constraint failed: (?:orders\.(?:id|outlet_id)\b|index 'uq_orders_open_code')/i.test(

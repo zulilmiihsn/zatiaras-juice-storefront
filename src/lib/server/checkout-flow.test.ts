@@ -29,6 +29,7 @@ it.each(['now', 'custom'])(
 		const posFetch = vi.fn(async () =>
 			Response.json({
 				ok: true,
+				stockMode: 'ignored',
 				outletId: 'juanda',
 				items: [{ id: 'p-avocado', name: 'Jus Alpukat', price: 24500, available: true }]
 			})
@@ -88,6 +89,7 @@ it('mengunci tambahan dan catatan pada retry tanpa memaparkannya di status publi
 	vi.stubGlobal('fetch', async () =>
 		Response.json({
 			ok: true,
+			stockMode: 'ignored',
 			outletId: 'juanda',
 			items: [{ id: 'juice', name: 'Jus Alpukat', price: 22000, available: true, addOns }]
 		})
@@ -149,6 +151,7 @@ it('mengalirkan harga menu Juanda ke checkout, antrean POS, dan status pickup', 
 	const posFetch = vi.fn(async () =>
 		Response.json({
 			ok: true,
+			stockMode: 'ignored',
 			outletId: 'juanda',
 			items: [{ name: 'Jus Alpukat', price: 24700, jumboPrice: 31000, available: true }]
 		})
@@ -249,6 +252,7 @@ it('membuka checkout web Juanda lewat QRIS statis tanpa simulasi', async () => {
 	vi.stubGlobal('fetch', async () =>
 		Response.json({
 			ok: true,
+			stockMode: 'ignored',
 			outletId: 'juanda',
 			webOrderIntake: true,
 			items: [{ id: 'juice', name: 'Jus Uji', price: 11000, available: true }]
