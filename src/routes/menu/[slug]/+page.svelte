@@ -93,7 +93,6 @@
 			qrisSim: Boolean(page.data.qrisSim)
 		})
 	);
-	const ldCrumb = $derived(buildProductBreadcrumbJsonLd(item.name, url));
 
 	function pickOutlet(id: string): void {
 		if (!isValidOutletId(id)) return;
@@ -177,7 +176,7 @@
 	<meta name="description" content={productDescription(item, data.branches)} />
 	<link rel="canonical" href={url} />
 	{@html ldProduct}
-	{@html ldCrumb}
+	{@html buildProductBreadcrumbJsonLd(item.name, url)}
 </svelte:head>
 
 <div class="product-page page-wash mx-auto max-w-6xl px-4 sm:px-6" style:--fruit={flavour.field}>
