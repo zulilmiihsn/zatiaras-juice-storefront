@@ -16,16 +16,6 @@ const WIPE_PREV: Record<string, string> = { bukti: 'atas', outlet: 'menu', pesan
 export function solveCupTarget(geometry: DynamicGeom, vh: number, c: number, ZJ: ZJState): CupPose {
 	const R = geometry.slots ?? [];
 	if (!R.length) return { cx: 0, cy: 0, h: 0, tilt: 0, show: 0 };
-	// Di HP cup diam di panggung section terdekat; terbang antarsection menutupi teks dan tombol.
-	if (innerWidth <= 820) {
-		const [near, next] = R.filter((slot) => slot.show > 0).sort(
-			(p, q) => Math.abs(p.cy - c) - Math.abs(q.cy - c)
-		);
-		if (!near) return { cx: 0, cy: 0, h: 0, tilt: 0, show: 0 };
-		const lead = next ? Math.abs(next.cy - c) - Math.abs(near.cy - c) : vh;
-		const { cx, cy, h, tilt } = near;
-		return { cx, cy, h, tilt, show: Math.min(1, lead / 48) };
-	}
 	let a = R[0];
 	let b = R[0];
 	let t = 0;

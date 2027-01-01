@@ -108,10 +108,8 @@
 }
 @media (max-width: 820px), (pointer: coarse) and (max-height: 599px) {
 	.zh .z-wipe-lead {
-		height: clamp(112px, 22svh, 200px);
-	}
-	.zh .hero + .z-wipe-lead {
-		height: clamp(72px, 14svh, 128px);
+		/* Jeda baca yang sama sebelum gelombang menyapu section. */
+		height: 36svh;
 	}
 	.zh .z-wipe-crest {
 		height: clamp(64px, 12svh, 108px);
