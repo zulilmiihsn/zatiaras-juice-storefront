@@ -30,7 +30,8 @@ export const MENU: PublicMenuItem[] = [
 		category: 'buah-sayur',
 		description: 'Buah naga segar, warnanya cerah dan rasanya ringan.',
 		price: 20000,
-		availability: { ...OPEN, juanda: 'SOLD_OUT', 'wahid-hasyim': 'AVAILABLE' }
+		availability: { ...OPEN, juanda: 'SOLD_OUT', 'wahid-hasyim': 'AVAILABLE' },
+		posProductIds: { juanda: 'c80c4502-3c73-4636-b6f3-2fa0607d7a6c' }
 	},
 	{
 		slug: 'jus-stroberi',
@@ -38,7 +39,11 @@ export const MENU: PublicMenuItem[] = [
 		category: 'buah-sayur',
 		description: 'Stroberi segar yang diblender saat dipesan, manis dengan sedikit asam.',
 		price: 20000,
-		availability: OPEN
+		availability: OPEN,
+		posProductIds: {
+			'merah-delima': 'c35de829-d72f-4246-b748-839986a7846c',
+			kutilang: 'c35de829-d72f-4246-b748-839986a7846c'
+		}
 	},
 	{
 		slug: 'jus-durian',
@@ -76,9 +81,14 @@ export const MENU: PublicMenuItem[] = [
 		slug: '3-diva',
 		name: '3 Diva',
 		category: 'mix-jus',
-		description: 'Tiga buah dalam satu cup.',
+		description: 'Apel, tomat, dan wortel dalam satu cup.',
 		price: 18000,
-		availability: OPEN
+		availability: OPEN,
+		posProductIds: {
+			juanda: 'ad8d0dd2-997b-4e30-a230-212e7d6a615a',
+			'merah-delima': '9d8e20fe-7fe0-442a-88e2-2dd6a41fe443',
+			kutilang: '9d8e20fe-7fe0-442a-88e2-2dd6a41fe443'
+		}
 	},
 	{
 		slug: 'alpukat-mix-durian',
@@ -94,7 +104,12 @@ export const MENU: PublicMenuItem[] = [
 		category: 'mix-jus',
 		description: 'Stroberi yang sedikit asam dan mangga manis dalam satu cup.',
 		price: 20000,
-		availability: OPEN
+		availability: OPEN,
+		posProductIds: {
+			juanda: '4510617c-7f08-4514-9095-03474c340070',
+			'merah-delima': '2f026171-e643-46d6-aefd-82a97b4fe713',
+			kutilang: '2f026171-e643-46d6-aefd-82a97b4fe713'
+		}
 	},
 	{
 		slug: 'mangga-mix-buah-naga',
@@ -102,7 +117,11 @@ export const MENU: PublicMenuItem[] = [
 		category: 'mix-jus',
 		description: 'Mangga manis dan buah naga yang ringan dalam satu cup.',
 		price: 20000,
-		availability: OPEN
+		availability: OPEN,
+		posProductIds: {
+			'merah-delima': '402b7e6d-8e70-4291-9ca2-4519ff165dfb',
+			kutilang: '402b7e6d-8e70-4291-9ca2-4519ff165dfb'
+		}
 	},
 	{
 		slug: 'stroberi-mix-pisang',
@@ -207,7 +226,11 @@ export const MENU: PublicMenuItem[] = [
 		category: 'baby',
 		description: 'Smoothies stroberi dengan whipped cream dan topping potongan buah.',
 		price: 25000,
-		availability: OPEN
+		availability: OPEN,
+		posProductIds: {
+			'merah-delima': '1194b4ff-d74d-4101-b229-11b3d2eaf358',
+			kutilang: '1194b4ff-d74d-4101-b229-11b3d2eaf358'
+		}
 	},
 	{
 		slug: 'baby-milo',
