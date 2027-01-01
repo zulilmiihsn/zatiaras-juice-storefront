@@ -14,7 +14,8 @@ export const MIGRATIONS = [
 	'0007_group_orders.sql',
 	'0008_unique_pay_total.sql',
 	'0009_order_visitors.sql',
-	'0010_pickup_whatsapp.sql'
+	'0010_pickup_whatsapp.sql',
+	'0011_feedback.sql'
 ] as const;
 
 // Shim D1 minimal di atas node:sqlite, cukup untuk menguji SQL sungguhan.

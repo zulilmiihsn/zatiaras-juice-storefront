@@ -144,6 +144,7 @@
 }
 .group-ticket-aside .ticket-empty {
 	padding-block: 1.1rem;
+	text-align: center;
 	color: var(--color-muted);
 	font-size: 0.875rem;
 }

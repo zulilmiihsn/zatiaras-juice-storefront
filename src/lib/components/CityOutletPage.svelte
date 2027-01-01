@@ -66,7 +66,7 @@
 					onlocate={mapped.length > 1 ? showOnMap : undefined}
 				/>
 			{:else}
-				<p>Belum ada outlet di kota ini.</p>
+				<p class="text-center">Belum ada outlet di kota ini.</p>
 			{/each}
 		</section>
 		{#if mapped.length}

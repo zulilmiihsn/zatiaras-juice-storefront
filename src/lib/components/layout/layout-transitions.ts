@@ -101,22 +101,13 @@ export function isBottomCtaBlocked(isHome: boolean, cachedHeroH: number): boolea
 	const heroH = cachedHeroH || vh;
 	if (window.scrollY < heroH * 0.78) return true;
 	const hideEdge = vh - 88;
+	// Dari #kental sampai #pesan setiap section sudah punya tombol sendiri.
 	const kental = document.getElementById('kental');
-	const favorit = document.getElementById('favorit');
-	if (
-		kental &&
-		favorit &&
-		kental.getBoundingClientRect().top < hideEdge &&
-		favorit.getBoundingClientRect().bottom > vh * 0.35
-	) {
-		return true;
-	}
-	const outlet = document.getElementById('outlet');
 	const pesan = document.getElementById('pesan');
 	if (
-		outlet &&
+		kental &&
 		pesan &&
-		outlet.getBoundingClientRect().top < hideEdge &&
+		kental.getBoundingClientRect().top < hideEdge &&
 		pesan.getBoundingClientRect().bottom > vh * 0.35
 	) {
 		return true;

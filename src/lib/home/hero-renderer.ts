@@ -46,7 +46,7 @@ export function startHeroRenderer(shim: PageShim, restarts = 1): void {
 
 	const viewport = () => ({
 		width: innerWidth,
-		height: innerHeight,
+		height: cup.clientHeight || innerHeight,
 		pixelRatio: devicePixelRatio,
 		heroWidth: hero.clientWidth,
 		heroHeight: hero.clientHeight
@@ -109,7 +109,13 @@ export function startHeroRenderer(shim: PageShim, restarts = 1): void {
 					},
 					[canvas]
 				);
-				const resize = () => send('resize', viewport());
+				const canvasSize = () => innerWidth + 'x' + (cup.clientHeight || innerHeight);
+				const startSize = canvasSize();
+				const resize = () => {
+					// Safari iPhone mengosongkan kanvas yang ukurannya berubah: setelah layar diputar pakai cup foto.
+					if (canvasSize() !== startSize && matchMedia('(pointer: coarse)').matches) stop();
+					else send('resize', viewport());
+				};
 				const observer = new ResizeObserver(resize);
 				observer.observe(hero);
 				shim.onDestroy(() => observer.disconnect());

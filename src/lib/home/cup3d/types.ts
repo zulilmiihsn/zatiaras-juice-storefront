@@ -53,6 +53,7 @@ export interface CupAnimatorCtx {
 	ensureFlavorAssets: (k: string, fromIdle?: boolean) => void;
 	hidden: () => boolean;
 	reduce: boolean;
+	showPhoto: () => void;
 }
 
 export interface LoadCupModelCtx {

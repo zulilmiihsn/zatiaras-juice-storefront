@@ -8,7 +8,6 @@
 	import { liveMenu } from '$lib/stores/live-menu.svelte';
 	import { getOutlet } from '$lib/core/outlets';
 	import { locateCityQuietly, resolveSuggestedCityId } from '$lib/location/suggest';
-	import MobileNav from '$lib/components/MobileNav.svelte';
 	import LayoutHead from '$lib/components/layout/LayoutHead.svelte';
 	import InternalHeader from '$lib/components/layout/InternalHeader.svelte';
 	import SiteHeader from '$lib/components/layout/SiteHeader.svelte';
@@ -220,10 +219,6 @@
 			cartSubtotal={cart.subtotal}
 			verifiedPrice={MENU_VERIFIED && liveMenu.verified(cart.outletId)}
 		/>
-	{/if}
-
-	{#if !flags.isInternal && !flags.minimal && !flags.isHome}
-		<MobileNav open={menuOpen} onclose={() => (menuOpen = false)} />
 	{/if}
 
 	{#if flags.showPublicFooter}

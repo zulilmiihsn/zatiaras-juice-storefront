@@ -66,6 +66,10 @@
 			<li>Kode pesanan, status pesanan, dan waktu setiap perubahan status.</li>
 		</ul>
 		<p>Jangan menulis data pribadi lain, seperti nomor telepon atau alamat, di kolom catatan.</p>
+		<p>
+			Saat kamu mengirim masukan, kami mencatat outlet, topik, isi masukan, serta kode pesanan dan
+			nomor WhatsApp jika kamu mengisinya. Nomor itu hanya dipakai untuk membalas masukanmu.
+		</p>
 	</section>
 	<section aria-labelledby="penggunaan">
 		<h2 class="font-editorial" tabindex="-1" id="penggunaan">Untuk apa data dipakai</h2>
@@ -85,8 +89,10 @@
 				kasir menerima pesanan, pesanan dicatat sebagai transaksi penjualan outlet: nama, kode pesanan,
 				menu, dan harga.
 			</li>
+			<li><strong>Pemilik outlet</strong> membaca masukan yang kamu kirim.</li>
 			<li>
-				<strong>Cloudflare</strong> menjalankan website dan menyimpan database pesanan atas nama kami.
+				<strong>Cloudflare</strong> menjalankan website dan menyimpan database pesanan dan masukan atas
+				nama kami.
 			</li>
 			<li>
 				<strong>Bank atau aplikasi e-wallet yang kamu pakai</strong> memproses pembayaran QRIS sesuai
@@ -110,6 +116,7 @@
 				Semua data pesanan di server website, termasuk riwayat statusnya, dihapus otomatis setelah
 				lewat 60 hari.
 			</li>
+			<li>Masukan dihapus otomatis setelah lewat 90 hari.</li>
 			<li>
 				Untuk mencegah pesanan palsu, server mencatat kode acak dari alamat internetmu saat memesan.
 				Kode ini dipakai selama 30 menit dan dihapus paling lambat keesokan harinya.
@@ -130,7 +137,6 @@
 				Draf Pesan Rame-Rame berisi nama, nomor WhatsApp, jadwal, dan menu. Draf belum terkirim ke
 				outlet.
 			</li>
-			<li>Isian formulir feedback.</li>
 		</ul>
 		<p>
 			Saat pesanan dikirim, tab ini juga menyimpan salinan sementara, termasuk nomor WhatsApp jika
