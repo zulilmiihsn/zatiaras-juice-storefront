@@ -16,6 +16,37 @@
 	.zh .thick {
 		overflow-x: clip;
 	}
+	/* Setiap pergantian warna memakai tepi gelombang yang sama dengan hero. */
+	.zh .thick,
+	.zh .pick,
+	.zh .teaser,
+	.zh .out {
+		position: relative;
+	}
+	.zh .proof::after,
+	.zh .pick::before,
+	.zh .teaser::before,
+	.zh .out::before {
+		content: '';
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: calc(100% - 1px);
+		height: clamp(44px, 7svh, 64px);
+		background: var(--cream);
+		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 140' preserveAspectRatio='none'%3E%3Cpath d='M0,96 C210,20 430,150 720,84 C1000,20 1210,128 1440,44 L1440,141 L0,141Z'/%3E%3C/svg%3E")
+			0 0 / 100% 100% no-repeat;
+		pointer-events: none;
+	}
+	/* Di dalam .proof karena lapisannya di atas .thick. */
+	.zh .proof::after {
+		z-index: 2;
+		bottom: -1px;
+		background: #dc0867;
+	}
+	.zh .teaser::before {
+		background: var(--green);
+	}
 	.zh .thick > .wrap,
 	.zh .pick > .wrap,
 	.zh .teaser > .wrap,
@@ -38,22 +69,39 @@
 		height: auto;
 		min-height: auto;
 	}
-	.zh .pick {
-		height: auto;
-		padding: 76px var(--m) clamp(32px, 5svh, 48px);
-	}
-	.zh .teaser {
-		height: auto;
-		padding: 74px var(--m) 94px;
-	}
-	.zh .faq {
-		padding: 78px var(--m) 104px;
-	}
+	/* Ruang bawah sama untuk gelombang berikutnya dan tombol pesan yang menempel. */
+	.zh .thick,
+	.zh .pick,
+	.zh .teaser,
+	.zh .faq,
 	.zh .soc {
+		height: auto;
 		padding: 76px var(--m) 92px;
+	}
+	.zh .thick-stage {
+		width: min(76vw, 36svh);
+		margin-top: 16px;
+	}
+	.zh .teaser-stage {
+		width: min(72vw, 32svh);
+	}
+	.zh .qa button {
+		padding: 10px 2px;
+		font-size: 17px;
 	}
 }
 @media (max-width: 720px) and (max-height: 700px) {
+	.zh .thick,
+	.zh .pick,
+	.zh .teaser {
+		padding: 64px var(--m) 60px;
+	}
+	.zh .thick-stage {
+		width: 30svh;
+	}
+	.zh .teaser-stage {
+		width: 26svh;
+	}
 	.zh .out {
 		padding-top: 72px;
 	}

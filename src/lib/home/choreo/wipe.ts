@@ -73,7 +73,8 @@ function ease(t: number): number {
 
 export function setupWipe(root: HTMLElement, sh: PageShim): void {
 	const ZJ = window.ZJ;
-	if (ZJ.reduce || /[?&]still=/.test(location.search)) return;
+	// Di HP section digulir biasa dengan tepi gelombang diam (section-viewport-guards.css).
+	if (innerWidth <= 820 || ZJ.reduce || /[?&]still=/.test(location.search)) return;
 	const { addEventListener, requestAnimationFrame, setTimeout } = sh;
 	ZJ.FLOW = FLOW;
 	ZJ.nativeWipeActive = false;
