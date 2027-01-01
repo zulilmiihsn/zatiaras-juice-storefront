@@ -49,6 +49,7 @@
 			src={photo}
 			{alt}
 			loading={showcase ? 'eager' : 'lazy'}
+			fetchpriority={showcase ? 'high' : undefined}
 			decoding="async"
 			class="catalog-photo"
 			onerror={() => (failedImage = photo)}
@@ -61,6 +62,7 @@
 			width="623"
 			height="980"
 			loading={catalog ? 'lazy' : 'eager'}
+			fetchpriority={showcase ? 'high' : undefined}
 			decoding="async"
 			class="illustration"
 		/>

@@ -9,6 +9,7 @@ vi.mock('../.svelte-kit/cloudflare/_worker.js', () => ({
 }));
 
 import { d1 } from '../src/lib/server/d1-fixture';
+import { SITE_URL } from '../src/lib/seo';
 import worker, { OrderEvents, type OrderEventsEnv } from './order-events';
 
 const NativeResponse = globalThis.Response;
@@ -265,4 +266,31 @@ it('jadwal harian menghapus data lewat masa simpan tanpa menunggu pesanan baru',
 	const events = await DB.prepare('SELECT order_id FROM order_events').all();
 	expect(visitors.results).toEqual([{ visitor: 'baru' }]);
 	expect(events.results).toEqual([{ order_id: 'ZT-BARU22' }]);
+});
+
+describe('alamat resmi website', () => {
+	const ctx = {} as ExecutionContext;
+
+	it('mengalihkan http ke https tanpa membuka halaman', async () => {
+		const response = await worker.fetch(
+			new Request('http://www.zatiarasjuice.biz.id/menu?outlet=juanda'),
+			createEnv().env,
+			ctx
+		);
+		expect(response.status).toBe(308);
+		expect(response.headers.get('location')).toBe(
+			'https://www.zatiarasjuice.biz.id/menu?outlet=juanda'
+		);
+		expect(storefrontFetch).not.toHaveBeenCalled();
+	});
+
+	it('menutup salinan workers.dev dari mesin pencari, bukan alamat resmi', async () => {
+		const robots = async (host: string) =>
+			(await worker.fetch(new Request(`https://${host}/`), createEnv().env, ctx)).headers.get(
+				'x-robots-tag'
+			);
+		expect(await robots('zatiarasjuice-staging.example.workers.dev')).toBe('noindex');
+		expect(await robots('www.zatiarasjuice.biz.id')).toBeNull();
+		expect(new URL(SITE_URL).hostname).toBe('www.zatiarasjuice.biz.id');
+	});
 });

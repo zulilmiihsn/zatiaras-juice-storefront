@@ -40,6 +40,9 @@
 		syncMenuOutletInUrl
 	} from '$lib/components/menu/menu-url';
 
+	const { data } = $props();
+	untrack(() => data.live && liveMenu.seed('juanda', data.live));
+
 	const ldCrumb = buildMenuBreadcrumbJsonLd();
 
 	const initial = isValidOutletId(cart.outletId) ? (cart.outletId as OutletId) : 'juanda';
@@ -73,7 +76,7 @@
 	);
 	const totalMenus = $derived(countSectionItems(outletSections));
 	const visibleMenus = $derived(countSectionItems(sections));
-	const menuLoading = $derived(outletCatalog === undefined && liveMenu.isLoading(activeOutlet));
+	const menuLoading = $derived(outletCatalog === undefined && liveMenu.isPending(activeOutlet));
 	const qtyBySlug = $derived(countLinesBySlug(cart.lines, cart.outletId, activeOutlet));
 	const activeOutletInfo = $derived(getOutlet(activeOutlet));
 	const outletPreview = $derived(
@@ -216,7 +219,7 @@
 			{totalMenus}
 			{activeOutletInfo}
 			showUnverifiedNotice={(!MENU_VERIFIED || !liveMenu.verified(activeOutlet)) &&
-				!liveMenu.isLoading(activeOutlet)}
+				!liveMenu.isPending(activeOutlet)}
 			onopenoutlet={() => (selectorOpen = true)}
 		/>
 

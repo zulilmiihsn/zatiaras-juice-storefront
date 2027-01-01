@@ -34,7 +34,6 @@
 	const description = $derived(
 		[
 			`Temukan ${SITE_NAME} ${outlet.name} di ${city}.`,
-			outlet.verified && address ? `${address}.` : '',
 			outlet.verified && !outlet.hours.startsWith('VERIFY') ? `${hours} WITA.` : '',
 			online ? 'Lihat menu dan pesan untuk diambil di outlet.' : 'Lihat petunjuk arah dan kontak.'
 		]

@@ -17,6 +17,12 @@ Samarinda, Merah Delima in Berau, and Kutilang in Balikpapan.
   `/about`, `/group`, `/feedback`.
 - Breadcrumb JSON-LD on hub/detail pages. No mass low-quality geo pages; no fake
   "best juice" claims; product `Offer` uses outlet-context availability.
+- `/menu` and `/menu/*` render POS prices and availability in the initial HTML, because most AI
+  crawlers do not run JavaScript. `displayMenu` serves a cached copy (at most one hour old) and
+  refreshes it in the background; the browser and checkout always re-read the live menu.
+- Product pages list the price at every outlet that sells the item and link to related products.
+- The Worker redirects `http://www` to HTTPS and sends `X-Robots-Tag: noindex` on every other host,
+  including staging.
 
 ## Domain and old storefront URLs
 

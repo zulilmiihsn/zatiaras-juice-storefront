@@ -44,7 +44,7 @@ export function buildProductSeoJsonLd(params: {
 	url: string;
 	imagePath: string | undefined;
 	outletInfo: Outlet | undefined;
-	outletVerified: boolean;
+	verified: boolean;
 	product: PosCatalogItem | undefined;
 	basePrice: number;
 	isSoldOut: boolean;
@@ -58,7 +58,7 @@ export function buildProductSeoJsonLd(params: {
 		canAcceptWebOrders(params.outletInfo) &&
 		(params.qrisGateway || hasQrisOrSim(params.outletInfo, params.qrisSim));
 	const posOffer =
-		params.product && params.outletVerified
+		params.product && params.verified
 			? { price: params.basePrice, available: !params.isSoldOut }
 			: params.fallbackOffer;
 	const ldOffer = posOffer && productOffer(posOffer.price, posOffer.available, checkoutOnline);
