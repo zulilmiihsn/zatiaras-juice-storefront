@@ -46,7 +46,7 @@ export function startHeroRenderer(shim: PageShim, restarts = 1): void {
 
 	const viewport = () => ({
 		width: innerWidth,
-		height: innerHeight,
+		height: cup.clientHeight || innerHeight,
 		pixelRatio: devicePixelRatio,
 		heroWidth: hero.clientWidth,
 		heroHeight: hero.clientHeight

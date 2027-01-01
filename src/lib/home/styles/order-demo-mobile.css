@@ -1,7 +1,7 @@
 @media (max-width: 720px) {
 	.zh .order-pin {
 		--phone-halo: radial-gradient(66% 42% at 50% 58%, rgba(255, 16, 129, 0.22), transparent);
-		height: 100svh;
+		height: 100lvh;
 		min-height: 0;
 		display: flex;
 		align-items: center;
@@ -157,7 +157,7 @@
 		font-size: 16px;
 	}
 }
-@media (max-width: 720px) and (max-height: 700px) {
+@media (max-width: 720px) and (max-device-height: 740px) {
 	.zh .order-pin {
 		padding: 72px var(--m) 12px;
 	}

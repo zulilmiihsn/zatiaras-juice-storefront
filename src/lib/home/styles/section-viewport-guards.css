@@ -8,7 +8,8 @@
 	.zh .out,
 	.zh .faq,
 	.zh .soc {
-		min-height: 100svh;
+		/* lvh: saat digulir, bilah alamat ponsel mengecil dan layar lebih tinggi dari svh. */
+		min-height: 100lvh;
 		display: flex;
 		align-items: center;
 		padding: clamp(4.25rem, 8svh, 5rem) var(--m) clamp(2.5rem, 5svh, 3.5rem);
@@ -47,19 +48,26 @@
 		height: auto;
 		padding: 76px var(--m) 92px;
 	}
+	.zh .faq {
+		padding-top: 64px;
+	}
+	.zh .faq-side p {
+		display: none;
+	}
 	.zh .thick-stage {
-		width: min(76vw, 36svh);
+		width: min(76vw, 35svh);
 		margin-top: 16px;
 	}
 	.zh .teaser-stage {
-		width: min(72vw, 32svh);
+		width: min(72vw, 29svh);
 	}
 	.zh .qa button {
-		padding: 10px 2px;
+		padding: 8px 2px;
 		font-size: 17px;
 	}
 }
-@media (max-width: 720px) and (max-height: 700px) {
+/* Tinggi perangkat, bukan tinggi layar: yang terakhir berubah di tengah gulir saat bilah alamat mengecil. */
+@media (max-width: 720px) and (max-device-height: 740px) {
 	/* Ruangnya untuk foto; isinya sudah ada di langkah 2. */
 	.zh .proof-head p {
 		display: none;
@@ -87,7 +95,7 @@
 }
 @media (min-width: 721px) and (max-width: 820px) {
 	.zh .order-pin {
-		min-height: 100svh;
+		min-height: 100lvh;
 		padding: clamp(4.25rem, 8svh, 5rem) var(--m) clamp(2.5rem, 5svh, 3.5rem);
 	}
 }
@@ -173,7 +181,7 @@
 	position: static;
 	height: auto;
 }
-@media (max-height: 599px) {
+@media (max-height: 599px) and (orientation: landscape) {
 	.zh .proof,
 	.zh .order {
 		height: auto;

@@ -32,7 +32,9 @@ export function createCupAnimator(ctx: CupAnimatorCtx) {
 	const { addEventListener, requestAnimationFrame, docAdd } = shim;
 
 	let innerWidth = ZJ.width ?? window.innerWidth;
-	let innerHeight = ZJ.height ?? window.innerHeight;
+	const canvasHeight = () =>
+		ZJ.height ?? (('clientHeight' in canvas && canvas.clientHeight) || window.innerHeight);
+	let innerHeight = canvasHeight();
 	const want: CupWant = { x: innerWidth * 0.7, y: innerHeight * 0.6, h: 0, r: 0, o: 0 };
 	let drag = 0;
 	let dragV = 0;
@@ -66,10 +68,15 @@ export function createCupAnimator(ctx: CupAnimatorCtx) {
 		shim.onDestroy(() => heroLayout.disconnect());
 	}
 
+	let sized = '';
 	function resize() {
 		innerWidth = ZJ.width ?? window.innerWidth;
-		innerHeight = ZJ.height ?? window.innerHeight;
+		innerHeight = canvasHeight();
 		heroHeight = ZJ.heroHeight || hero?.offsetHeight || innerHeight;
+		// Menyetel ukuran mengosongkan kanvas, jadi lewati bila tidak berubah.
+		const size = innerWidth + 'x' + innerHeight;
+		if (size === sized) return;
+		sized = size;
 		renderer.setSize(innerWidth, innerHeight, false);
 		renderer.setScissorTest(false);
 		renderer.clear();

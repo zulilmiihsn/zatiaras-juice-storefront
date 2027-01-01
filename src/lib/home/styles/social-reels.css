@@ -16,7 +16,7 @@
 			--phone-scale: clamp(0.48, calc((100svh - 340px) / var(--phone-height)), 0.74);
 		}
 	}
-	@media (max-width: 720px) and (max-height: 700px) {
+	@media (max-width: 720px) and (max-device-height: 740px) {
 		.zh .phone {
 			--phone-scale: clamp(0.46, calc((100svh - 304px) / var(--phone-height)), 0.64);
 		}
