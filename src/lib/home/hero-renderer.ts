@@ -109,10 +109,11 @@ export function startHeroRenderer(shim: PageShim, restarts = 1): void {
 					},
 					[canvas]
 				);
-				const startWidth = innerWidth;
+				const canvasSize = () => innerWidth + 'x' + (cup.clientHeight || innerHeight);
+				const startSize = canvasSize();
 				const resize = () => {
 					// Safari iPhone mengosongkan kanvas yang ukurannya berubah: setelah layar diputar pakai cup foto.
-					if (innerWidth !== startWidth && matchMedia('(pointer: coarse)').matches) stop();
+					if (canvasSize() !== startSize && matchMedia('(pointer: coarse)').matches) stop();
 					else send('resize', viewport());
 				};
 				const observer = new ResizeObserver(resize);

@@ -101,7 +101,8 @@ html.lenis.lenis-smooth {
 	inset: 0;
 	width: 100vw;
 	/* Tetap setinggi layar penuh: kanvas yang berganti ukuran saat bilah alamat bergerak jadi kosong di Safari. */
-	height: 100lvh;
+	height: 100%;
+	min-height: 100lvh;
 	z-index: 2;
 	pointer-events: none;
 }

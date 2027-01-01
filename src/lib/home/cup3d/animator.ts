@@ -27,7 +27,8 @@ export function createCupAnimator(ctx: CupAnimatorCtx) {
 		isReady,
 		ensureFlavorAssets,
 		hidden,
-		reduce
+		reduce,
+		showPhoto
 	} = ctx;
 	const { addEventListener, requestAnimationFrame, docAdd } = shim;
 
@@ -76,6 +77,9 @@ export function createCupAnimator(ctx: CupAnimatorCtx) {
 		// Menyetel ukuran mengosongkan kanvas, jadi lewati bila tidak berubah.
 		const size = innerWidth + 'x' + innerHeight;
 		if (size === sized) return;
+		// Safari iPhone mengosongkan kanvas yang berganti ukuran (layar diputar): pakai cup foto.
+		// Di worker, hero-renderer.ts yang melakukannya.
+		if (isReady() && !shim.state && matchMedia('(pointer: coarse)').matches) return showPhoto();
 		sized = size;
 		renderer.setSize(innerWidth, innerHeight, false);
 		renderer.setScissorTest(false);
