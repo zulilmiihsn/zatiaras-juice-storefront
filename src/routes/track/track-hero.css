@@ -1,268 +1,81 @@
-.track-page {
-	min-height: calc(100dvh - var(--mobile-nav-offset, 60px));
-	color: var(--color-ink);
-	overflow-x: clip;
-}
-
-.track-page .track-shell {
-	max-width: 72rem;
-	margin-inline: auto;
-	padding: 1.15rem 1rem calc(2.75rem + env(safe-area-inset-bottom, 0px));
-}
-
-.track-page .track-hero {
-	display: grid;
-	grid-template-areas:
-		'copy receipt'
-		'intro intro'
-		'form form';
-	grid-template-columns: minmax(0, 1fr) 5.75rem;
-	gap: 0.45rem 0.85rem;
-	align-items: center;
-}
-
-.track-page .track-copy {
-	display: contents;
-}
-
-.track-page .track-copy h1 {
-	grid-area: copy;
-	max-width: 9ch;
-	font-size: clamp(2.35rem, 11.4vw, 3.35rem);
-	line-height: 0.9;
-	letter-spacing: -0.048em;
-}
-
-.track-page .track-copy h1 .title-mark {
-	color: var(--color-brand);
-}
-
-.track-page .track-intro {
-	grid-area: intro;
-	margin-top: 0.45rem;
-	max-width: 30rem;
-	color: var(--color-muted);
-	font-size: 0.9375rem;
-	line-height: 1.5;
-}
-
 .track-page .track-form {
-	grid-area: form;
-	margin-top: 0.9rem;
-	padding: 1.2rem;
-	border: 1px solid #eadde3;
-	border-radius: 1.5rem;
-	background: var(--color-surface);
-	box-shadow: 0 22px 50px -34px rgb(207 0 96 / 16%);
+	display: grid;
+	gap: 1rem;
 }
-
 .track-page .ticket-head {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: 0.5rem;
-	margin-bottom: 0.55rem;
+	flex-wrap: wrap;
 }
-
-.track-page .track-form label {
-	display: block;
-	margin: 0;
-	font-size: 0.9375rem;
-	font-weight: 750;
+.track-page .ticket-head label {
+	font-size: clamp(1.25rem, 2.4vw, 1.5rem);
+	letter-spacing: -0.035em;
+	font-weight: 800;
+	line-height: 1.25;
 }
-
-.track-page .code-hint {
+.track-page .track-hint {
+	font-size: 0.9rem;
+	line-height: 1.6;
 	color: var(--color-muted);
-	font-family: var(--font-mono);
-	font-size: 0.7rem;
-	font-weight: 600;
-	letter-spacing: 0.02em;
+	margin-top: -0.6rem;
 }
-
 .track-page .code-valid {
 	display: inline-flex;
 	align-items: center;
 	gap: 0.25rem;
-	border-radius: 999px;
-	padding: 0.16rem 0.55rem;
-	background: var(--color-brand-soft);
-	color: var(--color-brand-dark);
-	font-size: 0.72rem;
-	font-weight: 800;
-}
-
-.track-page .code-valid svg {
-	width: 0.85rem;
-	height: 0.85rem;
-}
-
-.track-page .track-field {
-	display: grid;
-	gap: 0.7rem;
-}
-
-.track-page .track-field input {
-	min-height: 3.2rem;
-	min-width: 0;
-	border: 1px solid var(--color-line);
-	border-radius: 0.95rem;
-	background: var(--color-cream);
-	font-family: var(--font-mono);
-	font-size: 1rem;
+	font-size: 0.8rem;
 	font-weight: 750;
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
+	color: var(--color-avocado);
 }
-
-.track-page .track-field input.is-complete {
-	border-color: var(--color-brand);
-	background: var(--color-brand-wash);
-}
-
-.track-page .track-field input::placeholder {
-	color: color-mix(in srgb, var(--color-muted) 72%, transparent);
-	font-family: var(--font-sans);
-	font-weight: 500;
-	letter-spacing: 0;
-	text-transform: none;
-}
-
-.track-page .track-field input[aria-invalid='true'] {
-	border-color: var(--color-brand-dark);
-}
-
-.track-page .track-button {
-	display: inline-flex;
-	min-height: 3.15rem;
-	align-items: center;
-	justify-content: center;
-	gap: 0.55rem;
-	padding-inline: 1.45rem;
-	border-radius: 999px;
-	background-color: var(--color-brand);
-	color: white;
-	font-size: 1rem;
-	font-weight: 800;
-	white-space: nowrap;
-	box-shadow: 0 12px 26px -14px rgb(255 16 129 / 52%);
-}
-
-.track-page .track-button:hover:not(:disabled) {
-	background-color: var(--color-brand-hover);
-}
-
-.track-page .track-button:active:not(:disabled) {
-	transform: scale(0.98);
-}
-
-.track-page .track-button:disabled {
-	cursor: wait;
-}
-
-.track-page .track-button svg,
-.track-page .order-chevron {
-	width: 1.125rem;
-	height: 1.125rem;
-	flex: none;
-}
-
-.track-page .field-error {
-	margin-top: 0.5rem;
-	color: var(--color-brand-dark);
-	font-size: 0.875rem;
-	font-weight: 650;
-}
-
-.track-page .receipt-art {
-	grid-area: receipt;
-	display: grid;
-	width: 5.75rem;
-	height: 5.75rem;
-	place-items: center;
-	overflow: visible;
-	margin: 0;
-	border-radius: 1.5rem;
-	background: var(--color-brand-wash);
-	border: 1px solid var(--color-brand-line);
-}
-
-.track-page .receipt-stack {
-	--receipt-width: 3rem;
-	filter: drop-shadow(0 0.45rem 0.7rem rgb(109 42 66 / 12%));
+.track-page .track-field {
 	position: relative;
-	width: var(--receipt-width);
-	aspect-ratio: 1.06;
-	transform: rotate(-10deg) translateX(-0.18rem);
-	transition: transform 380ms cubic-bezier(0.2, 0.72, 0.3, 1);
-}
-
-.track-page .receipt-back,
-.track-page .receipt-paper {
-	position: absolute;
-	inset: 0;
-	border-radius: 0.35rem 0.35rem 0 0;
-}
-
-.track-page .receipt-back {
-	background: var(--color-brand);
-	transform: translate(0.85rem, 0.25rem) rotate(22deg);
-}
-
-.track-page .receipt-paper {
 	display: flex;
-	flex-direction: column;
 	align-items: center;
-	justify-content: space-around;
-	padding: 10% 12% 11%;
-	background: var(--color-surface);
-	clip-path: polygon(
-		0 0,
-		100% 0,
-		100% 100%,
-		90% 94%,
-		80% 100%,
-		70% 94%,
-		60% 100%,
-		50% 94%,
-		40% 100%,
-		30% 94%,
-		20% 100%,
-		10% 94%,
-		0 100%
-	);
 }
-
-.track-page .receipt-paper img {
-	width: 25%;
-	height: auto;
+.track-field .field-icon {
+	position: absolute;
+	left: 1rem;
+	pointer-events: none;
 }
-
-.track-page .receipt-lines {
+.track-field .clear-code {
+	position: absolute;
+	right: 0.25rem;
 	display: grid;
-	width: 100%;
-	gap: 0.22rem;
+	place-items: center;
+	width: 2.75rem;
+	aspect-ratio: 1;
+	color: var(--color-muted);
+	border-radius: 50%;
 }
-
-.track-page .receipt-lines i {
-	width: 100%;
-	height: 1px;
-	background: var(--color-brand-line);
+.track-field .clear-code:hover {
+	color: var(--color-brand-dark);
+	background: var(--color-brand-wash);
 }
-
-.track-page .receipt-lines i:last-child {
-	width: 64%;
+.track-page #kode {
+	padding-inline: 3rem;
+	font-weight: 750;
+	letter-spacing: 0.07em;
+	text-transform: uppercase;
+	min-height: 3.5rem;
 }
-
-.track-page .receipt-barcode {
-	width: 56%;
-	height: 13%;
-	background: repeating-linear-gradient(
-		90deg,
-		var(--color-ink) 0 1px,
-		transparent 1px 3px,
-		var(--color-ink) 3px 5px,
-		transparent 5px 6px,
-		var(--color-ink) 6px 7px,
-		transparent 7px 11px
-	);
+.track-page .field-error {
+	margin-top: -0.5rem;
+}
+.track-page .support-foot {
+	display: flex;
+	gap: 0.5rem;
+	align-items: baseline;
+	justify-content: center;
+	flex-wrap: wrap;
+	font-size: 0.875rem;
+	color: var(--color-muted);
+}
+.track-page .support-foot a {
+	color: var(--color-brand-dark);
+	font-weight: 750;
+}
+.track-page .support-foot a:hover {
+	text-decoration: underline;
 }

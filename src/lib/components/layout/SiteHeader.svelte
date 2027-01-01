@@ -165,43 +165,18 @@
 				</div>
 			{/if}
 
-			<!-- Pemicu drawer mobile / DOT NAV (mobile & desktop di homepage) -->
-			{#if isHome}
+			<!-- Menu navigasi yang sama di semua halaman. Di luar beranda keranjang tetap di header,
+			     jadi tombol buahnya diam, tanpa angka, dan hanya untuk mobile. -->
+			{#key isHome}
 				<LiquidNav
-					progress={collapse}
-					compact={pastHero}
+					progress={isHome ? collapse : 1}
+					compact={isHome ? pastHero : true}
+					standalone={!isHome}
 					{cartLabel}
 					{cartBadge}
 					bind:open={menuOpen}
 				/>
-			{:else}
-				<button
-					type="button"
-					class="tap-scale pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full border transition md:hidden {overHero
-						? 'border-white/35 bg-white/12 text-white hover:bg-white/20'
-						: 'border-black/10 bg-white text-ink hover:bg-black/5'}"
-					aria-expanded={menuOpen}
-					aria-controls="navigasi-mobile"
-					aria-label={menuOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
-					onclick={() => (menuOpen = !menuOpen)}
-				>
-					<svg
-						class="h-5 w-5"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2.2"
-						stroke-linecap="round"
-						aria-hidden="true"
-					>
-						{#if menuOpen}
-							<path d="M6 6l12 12M18 6L6 18" />
-						{:else}
-							<path d="M4 7h16M4 12h16M4 17h16" />
-						{/if}
-					</svg>
-				</button>
-			{/if}
+			{/key}
 		</div>
 	</div>
 </header>

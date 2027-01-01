@@ -14,12 +14,14 @@
 	let {
 		progress,
 		compact,
+		standalone = false,
 		cartLabel,
 		cartBadge,
 		open = $bindable(false)
 	}: {
 		progress: number;
 		compact: boolean;
+		standalone?: boolean;
 		cartLabel: string;
 		cartBadge: string;
 		open: boolean;
@@ -70,13 +72,14 @@
 	type="button"
 	class="trigger"
 	class:waiting
+	class:standalone
 	style:--reveal={desktop.current ? ease(0.45, 0.92, amount) : 1}
 	class:solid={amount === 1}
 	style:--fruit={fruit}
 	class:dark={amount > 0.38 && ink < 0.53}
 	style:--edge={1 - ease(0.12, 0.64, amount)}
 	data-dot={merged || undefined}
-	aria-label={merged && cartBadge !== '0'
+	aria-label={merged && !standalone && cartBadge !== '0'
 		? 'Buka menu navigasi, ' + cartLabel
 		: 'Buka menu navigasi'}
 	aria-haspopup="dialog"
@@ -108,7 +111,7 @@
 		<path class="join" pathLength="1" d="M24.5 9.1C19 13.3 10 14.7 4.5 19.1" />
 		<path d="M4.5 19.1C11.8 14.8 16.9 22.2 23.5 18" />
 	</svg>
-	{#if merged && cartBadge !== '0'}
+	{#if merged && !standalone && cartBadge !== '0'}
 		<span class="count"
 			>{#key cartBadge}<span class="motion-pop inline-block">{cartBadge}</span>{/key}</span
 		>
@@ -118,6 +121,11 @@
 <LiquidNavPanel bind:open originX={origin.x} {cartLabel} {cartBadge} />
 
 <style>
+	@media (min-width: 768px) {
+		.trigger.standalone {
+			display: none;
+		}
+	}
 	.trigger:focus-visible {
 		outline: 2px solid white;
 		outline-offset: 3px;

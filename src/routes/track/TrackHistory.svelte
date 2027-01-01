@@ -3,7 +3,7 @@
 	import { getOutlet } from '$lib/core/outlets';
 	import { rupiah } from '$lib/core/format';
 	import type { Order } from '$lib/core/contracts';
-	import zcup from '$lib/assets/brand/ZJ_CUP_STANDALONE.svg';
+	import ArrowIcon from '$lib/components/ArrowIcon.svelte';
 	import { FINAL_ORDER_STATES } from '$lib/core/order-machine';
 
 	interface Props {
@@ -18,46 +18,39 @@
 </script>
 
 <!-- Pesanan yang dibuat di HP ini -->
-<section class="history" aria-labelledby="pesananku">
-	<header class="history-heading motion-arrive">
-		<h2 id="pesananku" class="font-editorial font-extrabold">Riwayat pesanan</h2>
-		<p>Tersimpan di perangkat ini.</p>
-		{#if orders.length}
-			<span class="history-count">{orders.length} pesanan</span>
-		{/if}
+<section class="history support-panel motion-arrive" aria-labelledby="pesananku">
+	<header class="history-heading">
+		<h2 id="pesananku" class="support-title">
+			<svg
+				width="23"
+				height="23"
+				viewBox="0 0 24 24"
+				aria-hidden="true"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="1.9"
+				stroke-linecap="round"
+				stroke-linejoin="round"><path d="M3 10a9 9 0 1 1 2 8M3 5v5h5m4-3v5l3 2" /></svg
+			>
+			Riwayat pesanan
+		</h2>
+		{#if orders.length}<span class="history-count">{orders.length}</span>{/if}
 	</header>
-
 	{#if loadingHistory}
 		<div class="history-skeleton" role="status">
 			<p class="sr-only">Memuat riwayat pesanan.</p>
-			<span aria-hidden="true"></span>
-			<span aria-hidden="true"></span>
+			<span aria-hidden="true"></span><span aria-hidden="true"></span>
 		</div>
 	{:else if orders.length === 0}
-		<div class="history-empty motion-arrive">
-			<span class="empty-cup" aria-hidden="true">
-				<img src={zcup} alt="" width="28" height="36" />
-			</span>
+		<div class="history-empty">
 			<div class="empty-copy">
 				<p class="empty-title">Belum ada pesanan</p>
-				<p class="empty-sub">Jus segar yang dipesan di perangkat ini akan muncul di sini.</p>
+				<p class="empty-sub">Pesanan dari perangkat ini akan muncul di sini.</p>
 			</div>
-			<a href="/menu" class="empty-cta tap-scale">
-				Lihat menu
-				<svg
-					aria-hidden="true"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2.5"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-				>
-					<path d="M5 12h14m-6-6 6 6-6 6" />
-				</svg>
-			</a>
+			<a href="/menu" class="support-link tap-scale">Lihat menu <ArrowIcon /></a>
 		</div>
 	{:else}
+		<p class="history-note">Tersimpan di perangkat ini.</p>
 		{#if refreshing || refreshIncomplete}
 			<div class="history-notice">
 				<p role="status">
@@ -71,12 +64,7 @@
 		<ul class="history-list" role="list">
 			{#each orders as order, i (order.id)}
 				<li class="motion-arrive" style:--enter-delay={Math.min(i, 4) * 35 + 'ms'}>
-					<a
-						class="history-order tap-scale"
-						class:is-ready={order.state === 'READY'}
-						class:is-active={!FINAL_ORDER_STATES.includes(order.state) && order.state !== 'READY'}
-						href={'/order/' + encodeURIComponent(order.id)}
-					>
+					<a class="history-order tap-scale" href={'/order/' + encodeURIComponent(order.id)}>
 						<span class="order-outlet"
 							>Outlet {getOutlet(order.outletId)?.name ?? order.outletId}</span
 						>

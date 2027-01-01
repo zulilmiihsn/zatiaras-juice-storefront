@@ -1,4 +1,6 @@
 <script lang="ts">
+	import '../styles/support.css';
+	import SupportIntro from '$lib/components/SupportIntro.svelte';
 	import './track-hero.css';
 	import './track-history.css';
 	import './track-responsive.css';
@@ -48,7 +50,7 @@
 	async function handleSearch(): Promise<void> {
 		if (searching) return;
 		if (code && !complete) {
-			searchError = 'Periksa kode pesanan. Kode diawali ZT- dan diikuti 6 huruf atau angka.';
+			searchError = 'Gunakan ZT- diikuti 6 huruf atau angka.';
 			input?.focus();
 			return;
 		}
@@ -83,26 +85,31 @@
 	{@html ldCrumb}
 </svelte:head>
 
-<div class="commerce-canvas track-page">
-	<div class="track-shell">
-		<TrackHero
-			bind:id
-			bind:input
-			{code}
-			{complete}
-			{searchError}
-			{searching}
-			{loadingHistory}
-			onclearerror={() => (searchError = '')}
-			onsubmit={() => void handleSearch()}
-		/>
+<div class="commerce-canvas support-page track-page">
+	<div class="support-shell">
+		<SupportIntro tracking />
+		<div class="support-stack">
+			<TrackHero
+				bind:id
+				bind:input
+				{complete}
+				{searchError}
+				{searching}
+				{loadingHistory}
+				onclearerror={() => (searchError = '')}
+				onsubmit={() => void handleSearch()}
+			/>
 
-		<TrackHistory
-			orders={mine}
-			{loadingHistory}
-			{refreshing}
-			{refreshIncomplete}
-			onrefresh={refreshOrders}
-		/>
+			<TrackHistory
+				orders={mine}
+				{loadingHistory}
+				{refreshing}
+				{refreshIncomplete}
+				onrefresh={refreshOrders}
+			/>
+			<div class="support-foot">
+				Ada kendala? <a href="/feedback" class="support-link">Buka bantuan</a>
+			</div>
+		</div>
 	</div>
 </div>

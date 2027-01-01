@@ -1,10 +1,8 @@
 <script lang="ts">
-	import zcup from '$lib/assets/brand/ZJ_CUP_STANDALONE.svg';
-
+	import ArrowIcon from '$lib/components/ArrowIcon.svelte';
 	interface Props {
 		id: string;
 		input?: HTMLInputElement;
-		code: string;
 		complete: boolean;
 		searchError: string;
 		searching: boolean;
@@ -12,11 +10,9 @@
 		onclearerror: () => void;
 		onsubmit: () => void;
 	}
-
 	let {
 		id = $bindable(''),
 		input = $bindable(),
-		code,
 		complete,
 		searchError,
 		searching,
@@ -26,91 +22,93 @@
 	}: Props = $props();
 </script>
 
-<div class="track-hero">
-	<header class="track-copy">
-		<h1 class="motion-heading font-editorial font-extrabold">
-			<span>Lacak</span>
-			<span class="title-mark">pesanan</span>
-		</h1>
-		<p class="track-intro motion-arrive">Masukkan kode dari halaman konfirmasi.</p>
-	</header>
-
-	<!-- Cari pakai kode -->
-	<form
-		class="track-form motion-arrive"
-		onsubmit={(event) => {
-			event.preventDefault();
-			onsubmit();
-		}}
-	>
-		<div class="ticket-head">
-			<label for="kode">Kode pesanan</label>
-			{#if complete}
-				<span class="code-valid" role="status">
-					<svg
-						aria-hidden="true"
-						viewBox="0 0 16 16"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2.4"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-					>
-						<path d="m3.5 8.2 3 3 6-6.2" />
-					</svg>
-					Siap dicek
-				</span>
-			{:else}
-				<span class="code-hint">Format ZT-XXXXXX</span>
-			{/if}
-		</div>
-		<div class="track-field">
-			<input
-				id="kode"
-				class="form-control"
-				class:is-complete={complete}
-				bind:this={input}
-				bind:value={id}
-				oninput={onclearerror}
-				type="text"
-				autocomplete="off"
-				autocapitalize="characters"
-				spellcheck="false"
-				aria-invalid={searchError ? true : undefined}
-				aria-describedby={searchError ? 'track-error' : undefined}
-				placeholder="ZT-XXXXXX"
-			/>
-			<button type="submit" class="track-button tap-scale" disabled={searching || loadingHistory}>
-				{searching ? 'Membuka…' : 'Cek pesanan'}
+<!-- Cari pakai kode -->
+<form
+	class="track-form support-panel motion-arrive"
+	onsubmit={(event) => {
+		event.preventDefault();
+		onsubmit();
+	}}
+>
+	<div class="ticket-head">
+		<label for="kode">Kode pesanan</label>
+		{#if complete}
+			<span class="code-valid" role="status">
 				<svg
 					aria-hidden="true"
-					viewBox="0 0 24 24"
+					viewBox="0 0 16 16"
+					width="16"
+					height="16"
 					fill="none"
 					stroke="currentColor"
-					stroke-width="2.5"
+					stroke-width="2.4"
 					stroke-linecap="round"
-					stroke-linejoin="round"
+					stroke-linejoin="round"><path d="m3.5 8.2 3 3 6-6.2" /></svg
 				>
-					<path d="M5 12h14m-6-6 6 6-6 6" />
-				</svg>
-			</button>
-		</div>
-		{#if searchError}
-			<p id="track-error" role="alert" class="field-error">{searchError}</p>
+				Siap dicek
+			</span>
 		{/if}
-	</form>
-
-	<div class="receipt-art" class:complete aria-hidden="true">
-		<div class="receipt-stack">
-			<div class="receipt-back"></div>
-			<div class="receipt-paper">
-				<img src={zcup} alt="" width="61" height="78" />
-				{#if complete}<span class="receipt-code">{code}</span>{:else}<div class="receipt-lines">
-						<i></i><i></i><i></i>
-					</div>
-				{/if}
-				<div class="receipt-barcode"></div>
-			</div>
-		</div>
 	</div>
-</div>
+	<p class="track-hint" id="track-hint">Gunakan kode dari halaman konfirmasi.</p>
+	<div class="track-field">
+		<svg
+			class="field-icon"
+			width="22"
+			height="22"
+			viewBox="0 0 24 24"
+			aria-hidden="true"
+			fill="none"
+			stroke="currentColor"
+			stroke-width="1.8"
+			stroke-linecap="round"
+			stroke-linejoin="round"
+		>
+			<path
+				d="M4 5h16a1 1 0 0 1 1 1v4a2 2 0 0 0 0 4v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4a2 2 0 0 0 0-4V6a1 1 0 0 1 1-1Z"
+			/><path d="M15 5v2m0 4v2m0 4v2" />
+		</svg>
+		<input
+			id="kode"
+			class="form-control"
+			bind:this={input}
+			bind:value={id}
+			oninput={onclearerror}
+			type="text"
+			autocomplete="off"
+			autocapitalize="characters"
+			spellcheck="false"
+			aria-invalid={searchError ? true : undefined}
+			aria-describedby={searchError ? 'track-error track-hint' : 'track-hint'}
+			placeholder="ZT-XXXXXX"
+			enterkeyhint="search"
+		/>
+		{#if id}
+			<button
+				type="button"
+				class="clear-code tap-scale"
+				aria-label="Hapus kode"
+				onclick={() => {
+					id = '';
+					onclearerror();
+					input?.focus();
+				}}
+			>
+				<svg
+					width="18"
+					height="18"
+					viewBox="0 0 24 24"
+					aria-hidden="true"
+					fill="none"
+					stroke="currentColor"
+					stroke-linecap="round"
+					stroke-width="2"><path d="m6 6 12 12M18 6 6 18" /></svg
+				>
+			</button>
+		{/if}
+	</div>
+	{#if searchError}<p id="track-error" role="alert" class="field-error">{searchError}</p>{/if}
+	<button type="submit" class="primary-action tap-scale" disabled={searching || loadingHistory}>
+		{searching ? 'Membuka…' : 'Cek pesanan'}
+		<ArrowIcon class="size-5" />
+	</button>
+</form>

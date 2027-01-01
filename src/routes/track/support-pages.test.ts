@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest';
+import { render } from 'svelte/server';
+import type { Order } from '$lib/core/contracts';
+import { FEEDBACK_CATS, statusLabel } from '$lib/support';
+import { isOrderCode } from '$lib/core/order-code';
+import Feedback from '../feedback/+page.svelte';
+import Confirmation from '../feedback/FeedbackConfirmation.svelte';
+import TrackHistory from './TrackHistory.svelte';
+import TrackHero from './TrackHero.svelte';
+import { normalizeTrackCode } from './track-helpers';
+
+describe('Bantuan dan pelacakan', () => {
+	it('offers all topics, direct assistance and the local-storage notice', () => {
+		const { body } = render(Feedback);
+		expect(body).toContain('href="/locations"');
+		expect(body).toContain('href="/track"');
+		expect(body).toContain('aria-describedby="feedback-storage"');
+		expect(body).toContain('Hanya tersimpan di browser ini');
+		for (const option of FEEDBACK_CATS) expect(body).toContain('value="' + option.id + '"');
+	});
+	it('shows the saved note as text and offers a copy action', () => {
+		const { body } = render(Confirmation, { props: { summary: 'Rasa · <b>enak</b>' } });
+		expect(body).not.toContain('<b>enak</b>');
+		expect(body).toContain('&lt;b');
+		expect(body).toContain('Salin catatan');
+	});
+	it('accepts pasted codes and attaches instructions and errors to the field', () => {
+		const id = ' #zt-abc234 ';
+		const code = normalizeTrackCode(id);
+		expect(code).toBe('ZT-ABC234');
+		const props = {
+			id,
+			complete: isOrderCode(code),
+			searchError: '',
+			searching: false,
+			loadingHistory: false,
+			onclearerror: () => {},
+			onsubmit: () => {}
+		};
+		expect(render(TrackHero, { props }).body).toContain('Siap dicek');
+		const { body } = render(TrackHero, {
+			props: { ...props, id: 'ZT-', complete: false, searchError: 'Kode belum lengkap' }
+		});
+		expect(body).toContain('aria-describedby="track-error track-hint"');
+		expect(body).toContain('Kode belum lengkap');
+		expect(body).not.toContain('Siap dicek');
+	});
+	it('shows an order link and status without exposing the customer contact', () => {
+		const order: Order = {
+			id: 'ZT-ABC234',
+			outletId: 'juanda',
+			pickupSlotId: 'test',
+			contact: { name: 'Pelanggan uji', whatsapp: 'nomor-pribadi' },
+			state: 'READY',
+			items: [],
+			total: 14000
+		};
+		const props = {
+			orders: [order],
+			loadingHistory: false,
+			refreshing: false,
+			refreshIncomplete: false,
+			onrefresh: () => {}
+		};
+		const { body } = render(TrackHistory, { props });
+		expect(body).toContain('href="/order/ZT-ABC234"');
+		expect(body).toContain(statusLabel(order.state));
+		expect(body).not.toContain('nomor-pribadi');
+		expect(render(TrackHistory, { props: { ...props, orders: [] } }).body).toContain(
+			'href="/menu"'
+		);
+	});
+});

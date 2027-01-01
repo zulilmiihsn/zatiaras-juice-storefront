@@ -1,5 +1,6 @@
 <script lang="ts">
 	import './liquid-nav-panel.css';
+	import { page } from '$app/state';
 	import ArrowIcon from '$lib/components/ArrowIcon.svelte';
 	import lockup from '$lib/assets/brand/ZJ_LOGO_PRIMARY_LOCKUP_MAGENTA_FILLED_v01.svg';
 	import { LIQUID_NAV_LINKS } from './liquid-nav-math';
@@ -70,6 +71,7 @@
 				<a
 					href={link.href}
 					onclick={close}
+					aria-current={page.url.pathname.startsWith(link.href) ? 'page' : undefined}
 					style:--i={i}
 					aria-label={link.href === '/cart' ? cartLabel : undefined}
 				>
