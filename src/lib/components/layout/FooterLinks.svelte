@@ -33,6 +33,11 @@
 			href: '/feedback',
 			label: 'Feedback',
 			paths: ['M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 21l2-5.3A8.5 8.5 0 1 1 21 11.5Z']
+		},
+		{
+			href: '/about',
+			label: 'Tentang Kami',
+			paths: ['M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0', 'M12 11v5M12 8h.01']
 		}
 	];
 </script>

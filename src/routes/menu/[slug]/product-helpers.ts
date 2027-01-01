@@ -1,5 +1,6 @@
 import type { AddOn, Availability, Outlet, OutletId } from '$lib/core/contracts';
 import { MENU_VERIFIED, type PublicMenuItem } from '$lib/data/menu';
+import { rupiah } from '$lib/core/format';
 import { posImagePath, type PosCatalogItem } from '$lib/core/live-menu';
 import { canAcceptWebOrders } from '$lib/core/outlets';
 import {
@@ -56,6 +57,17 @@ export interface ProductLiveState {
 	unitPrice: number;
 	availability: Availability;
 	product: PosCatalogItem | undefined;
+}
+
+/** Deskripsi untuk mesin pencari: isi produk, harga termurah, dan kota yang menjualnya. */
+export function productDescription(
+	item: PublicMenuItem,
+	branches: { city: string; price: number }[] | Promise<unknown>
+): string {
+	if (branches instanceof Promise || !branches.length) return item.description;
+	const cities = new Intl.ListFormat('id').format([...new Set(branches.map((b) => b.city))]);
+	const price = rupiah(Math.min(...branches.map((b) => b.price)));
+	return `${item.description} Mulai ${price} di Zatiaras Juice ${cities}.`;
 }
 
 export function hasInvalidAddOns(addOns: AddOn[], product: PosCatalogItem | undefined): boolean {

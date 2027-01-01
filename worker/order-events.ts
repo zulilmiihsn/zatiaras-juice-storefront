@@ -2,6 +2,8 @@ import storefront from '../.svelte-kit/cloudflare/_worker.js';
 import { isValidOutletId } from '../src/lib/core/outlets.ts';
 import { purgeOld } from '../src/lib/server/orders-db/lifecycle.ts';
 
+const SITE_HOST = 'www.zatiarasjuice.biz.id'; // Sama dengan SITE_URL di src/lib/seo.ts.
+
 export interface OrderEventsEnv extends Cloudflare.Env {
 	ORDER_EVENTS: DurableObjectNamespace;
 }
@@ -54,9 +56,20 @@ export class OrderEvents implements DurableObject {
 export default {
 	async fetch(request: Request, env: OrderEventsEnv, ctx: ExecutionContext): Promise<Response> {
 		const url = new URL(request.url);
+		if (url.protocol === 'http:' && url.hostname === SITE_HOST) {
+			url.protocol = 'https:';
+			return Response.redirect(url.href, 308);
+		}
 		const match = /^\/api\/orders\/(ZT-[A-Z2-9]{6})\/events$/.exec(url.pathname);
 		const menu = /^\/api\/menu\/([a-z-]+)\/events$/.exec(url.pathname);
-		if (!match && !menu) return storefront.fetch(request, env, ctx);
+		if (!match && !menu) {
+			const response = await storefront.fetch(request, env, ctx);
+			if (url.hostname === SITE_HOST) return response;
+			// Salinan di workers.dev (termasuk staging) tidak boleh masuk hasil pencarian.
+			const copy = new Response(response.body, response);
+			copy.headers.set('X-Robots-Tag', 'noindex');
+			return copy;
+		}
 		if (request.method !== 'GET') return new Response(null, { status: 405 });
 		if (request.headers.get('origin') !== url.origin) return new Response(null, { status: 403 });
 		if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket')

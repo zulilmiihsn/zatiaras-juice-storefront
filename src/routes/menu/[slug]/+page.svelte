@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { browser } from '$app/environment';
 	import { page } from '$app/state';
 	import { canonical } from '$lib/seo';
 	import { cart } from '$lib/stores/cart.svelte';
@@ -13,6 +14,7 @@
 	import { rupiah } from '$lib/core/format';
 	import ProductThumb from '$lib/components/ProductThumb.svelte';
 	import { flavourFor } from '$lib/data/flavours';
+	import ProductMore from '$lib/components/menu/ProductMore.svelte';
 	import OutletSelector from '$lib/components/OutletSelector.svelte';
 	import CartRevalidationDialog from '$lib/components/CartRevalidationDialog.svelte';
 	import { revalidateForOutlet } from '$lib/stores/cart-logic';
@@ -25,6 +27,7 @@
 		confirmProductSwitchAndAdd,
 		deriveProductView,
 		hasInvalidAddOns,
+		productDescription,
 		productChangeNotice,
 		validateProductAddSnapshot,
 		type ProductAddSnapshot
@@ -35,9 +38,11 @@
 	const { data } = $props();
 	const item = $derived(data.item);
 
-	const initialOutlet: OutletId = isValidOutletId(cart.outletId)
-		? (cart.outletId as OutletId)
-		: 'juanda';
+	// HTML awal memakai outlet pertama yang menjual produk ini; di browser pilihan pengunjung menang.
+	const first = untrack(() => data.first);
+	if (first) liveMenu.seed(first.id, first.menu);
+	const initialOutlet: OutletId =
+		browser && isValidOutletId(cart.outletId) ? cart.outletId : (first?.id ?? 'juanda');
 	let outlet = $state<OutletId>(initialOutlet);
 	let selectorOpen = $state(false);
 	let opts = $state<ItemOptions>({ ...DEFAULT_OPTIONS });
@@ -49,7 +54,6 @@
 	let limitReached = $state(false);
 	let pendingAdd = $state<ProductAddSnapshot | null>(null);
 	let switchNotice = $state('');
-	const confirmOutletSwitch = $derived(pendingAdd !== null);
 
 	$effect(() => liveMenu.watch(outlet));
 	$effect(() => {
@@ -72,22 +76,19 @@
 	});
 
 	const outletPreview = $derived(
-		confirmOutletSwitch
+		pendingAdd
 			? revalidateForOutlet(cart.lines, outlet, liveMenu.resolverFor(outlet))
 			: EMPTY_REVALIDATION
 	);
 	// Google menolak Product tanpa offers, jadi tanpa harga POS datanya tidak dikirim.
 	const ldProduct = $derived(
 		buildProductSeoJsonLd({
+			...view,
 			item,
 			url,
-			imagePath: view.productImage,
+			imagePath: view.productImage ?? `/images/placeholder/${flavour.cup}-lg.webp`,
 			outletInfo: activeOutletInfo,
-			outletVerified: view.verified,
-			product: view.product,
-			basePrice: view.basePrice,
-			isSoldOut: view.isSoldOut,
-			fallbackOffer: data.offer,
+			fallbackOffer: data.first,
 			qrisGateway: Boolean(page.data.qrisGateway),
 			qrisSim: Boolean(page.data.qrisSim)
 		})
@@ -173,7 +174,7 @@
 
 <svelte:head>
 	<title>{item.name} | Zatiaras Juice</title>
-	<meta name="description" content={item.description} />
+	<meta name="description" content={productDescription(item, data.branches)} />
 	<link rel="canonical" href={url} />
 	{@html ldProduct}
 	{@html ldCrumb}
@@ -247,7 +248,7 @@
 						changeNotice = '';
 					}}
 				/>
-			{:else if liveMenu.isLoading(outlet)}
+			{:else if liveMenu.isPending(outlet)}
 				<div class="loading space-y-3 motion-safe:animate-pulse" role="status">
 					<span class="sr-only">Memuat pilihan produk</span>
 					<div class="h-12 rounded-full bg-ink/5"></div>
@@ -269,6 +270,7 @@
 			{/if}
 		</div>
 	</div>
+	<ProductMore {item} {outlet} branches={data.branches} />
 </div>
 
 <OutletSelector
@@ -282,7 +284,7 @@
 	onclose={() => (selectorOpen = false)}
 />
 
-{#if confirmOutletSwitch}
+{#if pendingAdd}
 	<CartRevalidationDialog
 		fromOutletId={cart.outletId}
 		toOutletId={outlet}

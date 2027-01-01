@@ -1,9 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { MENU } from '$lib/data/menu';
 import { isValidOutletId } from '$lib/core/outlets';
-import { resolveMenu } from '$lib/server/pos-binding';
 import { getLiveMenu } from '$lib/server/pos-menu';
+import { publicMenu } from '$lib/server/public-menu';
 import { serverEnv } from '$lib/server/secrets';
 
 // Harga dan ketersediaan hidup per outlet untuk tampilan keranjang. Sumbernya POS (lewat cache server).
@@ -31,25 +30,5 @@ export const GET: RequestHandler = async ({ url, platform }) => {
 	const live = await getLiveMenu(env, outlet, { refresh, revision });
 	const headers = { 'cache-control': refresh ? 'no-store' : 'public, max-age=30' };
 	if (!live) return json({ live: false, items: [] }, { headers });
-	const resolved = await resolveMenu(env, live);
-	const items = MENU.map((menu) => {
-		const pos = resolved.get(menu.slug);
-		return {
-			slug: menu.slug,
-			posProductId: pos?.id,
-			name: pos?.name,
-			available: Boolean(pos?.available),
-			price: pos?.price ?? null,
-			jumboPrice: pos?.jumboPrice ?? null
-		};
-	});
-	const slugById = new Map<string, string>();
-	for (const { slug, posProductId } of items) {
-		if (posProductId) slugById.set(posProductId, slug);
-	}
-	const catalog = live.catalog?.map((product) => ({
-		...product,
-		websiteSlug: slugById.get(product.id) ?? null
-	}));
-	return json({ live: true, items, catalog }, { headers });
+	return json({ live: true, ...(await publicMenu(env, live)) }, { headers });
 };

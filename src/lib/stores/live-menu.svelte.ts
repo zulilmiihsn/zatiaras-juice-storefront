@@ -2,7 +2,7 @@
 // mengambil apa pun. Tanpa data hidup (POS belum tersambung / tak terjangkau) semua fungsi jatuh
 // ke data statis dan `verified` mengikuti AVAILABILITY_VERIFIED, jadi perilaku lama tetap utuh.
 import { browser } from '$app/environment';
-import { untrack } from 'svelte';
+import { onDestroy, untrack } from 'svelte';
 import { watchMenu } from './order-updates';
 import { isFoodCategory, posLineId, type PosCatalogItem } from '$lib/core/live-menu';
 import type { Availability, OutletId } from '$lib/core/contracts';
@@ -41,7 +41,27 @@ const fetchedAt: Record<string, number> = {};
 const inflight: Record<string, true> = {};
 const pendingRefresh: Record<string, true> = {};
 
+const toOutletMenu = (menu: {
+	items: Array<{ slug: string } & LiveItem>;
+	catalog?: PosCatalogItem[];
+}) => ({
+	items: Object.fromEntries(menu.items.map(({ slug, ...rest }) => [slug, rest])),
+	catalog: menu.catalog
+});
+
 export const liveMenu = {
+	/**
+	 * Isi awal dari server, dipanggil saat komponen halaman dibuat supaya HTML dan hidrasi sama.
+	 * State modul di server dipakai bersama semua permintaan, jadi dikosongkan lagi setelah render.
+	 */
+	seed(
+		outletId: string,
+		menu: { items: Array<{ slug: string } & LiveItem>; catalog?: PosCatalogItem[] }
+	): void {
+		if (browser && byOutlet[outletId]) return;
+		byOutlet = { ...byOutlet, [outletId]: toOutletMenu(menu) };
+		if (!browser) onDestroy(() => (byOutlet = {}));
+	},
 	watch(outletId: string | null | undefined) {
 		if (!browser || !outletId) return;
 		return untrack(() => watchMenu(outletId, () => liveMenu.ensure(outletId, true)).close);
@@ -73,10 +93,7 @@ export const liveMenu = {
 			if (body.live) {
 				byOutlet = {
 					...byOutlet,
-					[outletId]: {
-						items: Object.fromEntries(body.items.map(({ slug, ...rest }) => [slug, rest])),
-						catalog: body.catalog
-					}
+					[outletId]: toOutletMenu(body)
 				};
 			} else {
 				const { [outletId]: _drop, ...rest } = byOutlet;
@@ -96,6 +113,11 @@ export const liveMenu = {
 				await liveMenu.ensure(outletId, true);
 			}
 		}
+	},
+	/** Jawaban POS masih ditunggu, jadi status outlet belum boleh disimpulkan. */
+	isPending(outletId: string): boolean {
+		const unanswered = !byOutlet[outletId] && refreshFailed[outletId] === undefined;
+		return unanswered || Boolean(loadingOutlets[outletId]);
 	},
 	isLoading(outletId: string | null | undefined): boolean {
 		return Boolean(outletId && loadingOutlets[outletId]);
