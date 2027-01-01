@@ -1,12 +1,11 @@
 <script lang="ts">
-	import zcup from '$lib/assets/brand/ZJ_CUP_STANDALONE.svg';
 	import { canonical, SITE_NAME } from '$lib/seo';
 
 	let { showSocialMeta }: { showSocialMeta: boolean } = $props();
 </script>
 
 <svelte:head>
-	<link rel="icon" href={zcup} />
+	<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 	{#if showSocialMeta}
 		<meta property="og:type" content="website" />
 		<meta property="og:site_name" content={SITE_NAME} />
