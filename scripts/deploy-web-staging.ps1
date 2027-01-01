@@ -59,8 +59,12 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Staging D1 migration failed.' }
     rtk bun run wrangler deploy --config $configPath --keep-vars
     if ($LASTEXITCODE -ne 0) { throw 'Staging Worker deploy failed.' }
-    $secret = @{ name='POS_API_TOKEN'; type='secret_text'; text=$match.Groups[1].Value } | ConvertTo-Json -Compress
-    $stored = Invoke-RestMethod -Method Put -Uri "$root/workers/scripts/$worker/secrets" -Headers $headers -ContentType 'application/json' -Body $secret -TimeoutSec 20
-    if (-not $stored.success) { throw 'Staging Worker menu token setup failed.' }
+    # Token staging dirotasi bersama tiga Worker POS. Isi hanya bila belum ada supaya pasangan itu tidak putus.
+    $secrets = @((Invoke-RestMethod -Uri "$root/workers/scripts/$worker/secrets" -Headers $headers -TimeoutSec 20).result)
+    if ($secrets.name -cnotcontains 'POS_API_TOKEN') {
+        $secret = @{ name='POS_API_TOKEN'; type='secret_text'; text=$match.Groups[1].Value } | ConvertTo-Json -Compress
+        $stored = Invoke-RestMethod -Method Put -Uri "$root/workers/scripts/$worker/secrets" -Headers $headers -ContentType 'application/json' -Body $secret -TimeoutSec 20
+        if (-not $stored.success) { throw 'Staging Worker menu token setup failed.' }
+    }
     Write-Output "STAGING_URL=https://$worker.$subdomain.workers.dev"
 } finally { Remove-Item Env:CLOUDFLARE_API_TOKEN }

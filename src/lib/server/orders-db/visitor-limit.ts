@@ -3,14 +3,14 @@ import { AWAITING_TTL_MS } from './types';
 
 // Pesanan yang belum dibayar memegang kode unik dan tempat antrean selama AWAITING_TTL_MS.
 // Batas kios lebih longgar karena pelanggan di outlet bisa berbagi satu Wi-Fi.
-const MAX_OPEN_WINDOW = { WEB: 30, KIOSK: 40 } as const;
+const MAX_OPEN_WINDOW = { WEB: 30, KIOSK: 40, FEEDBACK: 5 } as const;
 
 // Satu pelanggan IPv6 biasanya mendapat blok /64 dan bisa berganti alamat di dalamnya.
 function network(ip: string): string {
 	return ip.includes(':') ? ip.split('::')[0].split(':').slice(0, 4).join(':') : ip;
 }
 
-/** Catat satu pesanan pengunjung. False bila jatah 30 menit terakhir sudah habis. */
+/** Catat satu pesanan atau masukan pengunjung. False bila jatah 30 menit terakhir sudah habis. */
 export async function admitVisitor(
 	db: D1Database,
 	secret: string,

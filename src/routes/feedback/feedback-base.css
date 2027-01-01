@@ -83,23 +83,10 @@
 	text-align: center;
 	overflow-wrap: anywhere;
 }
-.feedback-page .confirmation > div:not(.saved-mark) {
-	justify-self: stretch;
-	justify-content: center;
-}
 .feedback-page .confirmation p {
 	font-size: 0.9375rem;
 	line-height: 1.6;
 	color: var(--color-muted);
-}
-.feedback-page .confirmation .note-preview {
-	justify-self: stretch;
-	padding: 1rem;
-	border-radius: 1rem;
-	background: var(--color-brand-wash);
-	white-space: pre-wrap;
-	user-select: text;
-	color: var(--color-ink);
 }
 .feedback-page .saved-mark {
 	display: grid;

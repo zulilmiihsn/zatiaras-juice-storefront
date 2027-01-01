@@ -1,22 +1,12 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 
-	let { summary }: { summary: string } = $props();
+	let { replyExpected }: { replyExpected: boolean } = $props();
 
-	let savedHeading = $state<HTMLHeadingElement>();
-	let copyStatus = $state<'idle' | 'copied' | 'manual'>('idle');
-
-	async function copyNote() {
-		try {
-			await navigator.clipboard.writeText(summary);
-			copyStatus = 'copied';
-		} catch {
-			copyStatus = 'manual';
-		}
-	}
+	let heading = $state<HTMLHeadingElement>();
 
 	onMount(() => {
-		savedHeading?.focus();
+		heading?.focus();
 	});
 </script>
 
@@ -35,20 +25,11 @@
 			<path pathLength="1" d="m5 12 4 4L19 6" />
 		</svg>
 	</div>
-	<h2 id="feedback-saved" bind:this={savedHeading} tabindex="-1" class="rounded-lg text-ink">
-		Catatan tersimpan
+	<h2 id="feedback-saved" bind:this={heading} tabindex="-1" class="rounded-lg text-ink">
+		Terima kasih!
 	</h2>
-	<p class="max-w-sm text-base leading-relaxed text-neutral-700">
-		Belum dikirim ke outlet. Salin catatan ini atau tunjukkan ke kasir.
+	<p class="max-w-sm">
+		Masukanmu sudah kami terima.{replyExpected ? ' Kami akan membalas lewat WhatsApp.' : ''}
 	</p>
-	<p class="note-preview">{summary}</p>
-	<div class="flex flex-wrap items-center gap-3">
-		<button type="button" class="primary-action tap-scale" aria-live="polite" onclick={copyNote}
-			>{copyStatus === 'copied' ? 'Tersalin' : 'Salin catatan'}</button
-		>
-		<a href="/menu" class="secondary-action tap-scale">Lihat menu</a>
-	</div>
-	{#if copyStatus === 'manual'}<p role="status" class="text-sm">
-			Pilih teks catatan di atas, lalu salin.
-		</p>{/if}
+	<a href="/menu" class="primary-action tap-scale">Lihat menu</a>
 </div>

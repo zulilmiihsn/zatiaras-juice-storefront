@@ -10,19 +10,22 @@ import TrackHero from './TrackHero.svelte';
 import { normalizeTrackCode } from './track-helpers';
 
 describe('Bantuan dan pelacakan', () => {
-	it('offers all topics, direct assistance and the local-storage notice', () => {
+	it('offers all topics, outlets connected to the POS and direct assistance', () => {
 		const { body } = render(Feedback);
 		expect(body).toContain('href="/locations"');
 		expect(body).toContain('href="/track"');
 		expect(body).toContain('aria-describedby="feedback-storage"');
-		expect(body).toContain('Hanya tersimpan di browser ini');
+		expect(body).toContain('Hanya dibaca pemilik outlet');
+		expect(body).toContain('value="juanda"');
+		expect(body).not.toContain('value="wahid-hasyim"');
 		for (const option of FEEDBACK_CATS) expect(body).toContain('value="' + option.id + '"');
 	});
-	it('shows the saved note as text and offers a copy action', () => {
-		const { body } = render(Confirmation, { props: { summary: 'Rasa · <b>enak</b>' } });
-		expect(body).not.toContain('<b>enak</b>');
-		expect(body).toContain('&lt;b');
-		expect(body).toContain('Salin catatan');
+	it('confirms delivery and promises a reply only when a number was given', () => {
+		const text = (replyExpected: boolean) =>
+			render(Confirmation, { props: { replyExpected } }).body;
+		expect(text(true)).toContain('WhatsApp');
+		expect(text(false)).not.toContain('WhatsApp');
+		expect(text(false)).not.toContain('Salin');
 	});
 	it('accepts pasted codes and attaches instructions and errors to the field', () => {
 		const id = ' #zt-abc234 ';

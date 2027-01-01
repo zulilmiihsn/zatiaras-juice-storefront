@@ -1,5 +1,4 @@
 // FR-ORDER-004 + FR-SUPPORT + FR-FEEDBACK. Bahasa polos. Tanpa secret ke WA.
-import { browser } from '$app/environment';
 import type { Order, OrderState, SupportCategory } from '$lib/core/contracts';
 import { getOutlet } from '$lib/core/outlets';
 import { normalizeWaNumber, rupiah, waOrderLink } from '$lib/core/format';
@@ -54,27 +53,4 @@ export const FEEDBACK_CATS: { id: SupportCategory; label: string }[] = [
 	{ id: 'OTHER', label: 'Lainnya' }
 ];
 
-export interface Feedback {
-	orderId: string;
-	category: SupportCategory;
-	note: string;
-	at: string;
-}
-
-const FKEY = 'z-feedback';
-
-export function saveFeedback(f: Feedback): void {
-	if (!browser) return;
-	const all = listFeedback();
-	all.push(f);
-	localStorage.setItem(FKEY, JSON.stringify(all));
-}
-
-export function listFeedback(): Feedback[] {
-	if (!browser) return [];
-	try {
-		return JSON.parse(localStorage.getItem(FKEY) ?? '[]');
-	} catch {
-		return [];
-	}
-}
+export const FEEDBACK_NOTE_MAX = 1000;
