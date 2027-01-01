@@ -107,6 +107,7 @@ export function setupScenes(root: HTMLElement, sh: PageShim, reduce: boolean): v
 	let lastH1Tr = '';
 	let lastZcropTr = '';
 	const clamp = (v: number) => Math.max(0, Math.min(1, v));
+	const nativePan = CSS.supports('animation-timeline: view()');
 
 	const measureScenes = () => {
 		geomDirty = false;
@@ -153,6 +154,8 @@ export function setupScenes(root: HTMLElement, sh: PageShim, reduce: boolean): v
 		const proofLive = !!proof && active.has(proof);
 		const pickLive = !!pickEl && active.has(pickEl);
 		const orderLive = !!orderEl && active.has(orderEl);
+		// Cahaya latar di section foto diam di HP supaya gulir tidak berebut waktu gambar.
+		const proofGlow = proofLive && innerWidth > 820;
 		let scrollUpdated = false;
 		if (geomDirty) measureScenes();
 		if (dirty) {
@@ -179,12 +182,13 @@ export function setupScenes(root: HTMLElement, sh: PageShim, reduce: boolean): v
 				const pp = distance > 0 ? clamp((sy - proofLayoutTop) / distance) : 0;
 				if (Math.abs(pp - lastPp) > 0.0005) {
 					lastPp = pp;
-					img.style.transform = `translate3d(${(-pp * imgOver).toFixed(1)}px,0,0)`;
+					if (!nativePan || innerWidth > 820)
+						img.style.transform = `translate3d(${(-pp * imgOver).toFixed(1)}px,0,0)`;
 					steps.forEach((li, i) => li.classList.toggle('on', pp >= i / 3 - 0.02));
 				}
 			}
 		}
-		if (!heroLive && !proofLive && !pickLive && !orderLive) return;
+		if (!heroLive && !proofGlow && !pickLive && !orderLive) return;
 		if (window.ZJ.lenis?.isSmooth) return;
 
 		const pointerSettled = Math.abs(tx - mx) < 0.002 && Math.abs(ty - my) < 0.002;
@@ -222,7 +226,7 @@ export function setupScenes(root: HTMLElement, sh: PageShim, reduce: boolean): v
 		}
 		if (pickLive && ambPick)
 			ambPick.style.transform = `translate3d(${(gx * 4.6875).toFixed(2)}%,0,0)`;
-		if (proofLive && ambProof)
+		if (proofGlow && ambProof)
 			ambProof.style.transform = `translate3d(${(gx * -7.8125).toFixed(2)}%,0,0)`;
 		if (orderLive && ambOrder)
 			ambOrder.style.transform = `translate3d(${(gx * 4.6875).toFixed(2)}%,0,0)`;

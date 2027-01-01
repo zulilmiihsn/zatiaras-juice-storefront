@@ -90,19 +90,12 @@
 		margin-top: 0;
 	}
 	.zh .steps .step-desc {
-		display: grid;
-		grid-template-rows: 0fr;
-		transition: grid-template-rows 0.44s cubic-bezier(0.22, 1, 0.36, 1);
-	}
-	.zh .steps li.on .step-desc {
-		grid-template-rows: 1fr;
-	}
-	.zh .steps .step-desc > p {
 		display: block;
-		overflow: hidden;
-		min-height: 0;
+	}
+	/* Tempatnya selalu ada: tinggi yang berubah saat digulir menyusun ulang foto besar tiap frame. */
+	.zh .steps .step-desc > p {
 		margin: 0;
-		padding: 0 0 0 19px;
+		padding: 4px 0 0 19px;
 		font-size: 13.5px;
 		line-height: 1.45;
 		color: var(--muted);
@@ -110,14 +103,29 @@
 		transform: translateY(-4px);
 		transition:
 			opacity 0.28s var(--ease),
-			transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
-			padding-top 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+			transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
 	}
 	.zh .steps li.on .step-desc > p {
-		padding-top: 4px;
 		opacity: 1;
 		transform: none;
-		transition-delay: 0.07s, 0s, 0s;
+	}
+}
+/* Browser menggeser foto sendiri mengikuti gulir; scenes.ts hanya cadangan untuk yang belum bisa. */
+@media (max-width: 820px) and (prefers-reduced-motion: no-preference) {
+	@supports (animation-timeline: view()) {
+		.zh.js .proof {
+			view-timeline: --proof block;
+		}
+		.zh.js .track img {
+			animation: proof-pan linear both;
+			animation-timeline: --proof;
+			animation-range: contain 0% contain 100%;
+		}
+	}
+}
+@keyframes proof-pan {
+	to {
+		transform: translate3d(calc(100vw - 100%), 0, 0);
 	}
 }
 @media (prefers-reduced-motion: reduce) {
