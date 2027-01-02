@@ -1,6 +1,7 @@
 // Export the actual WebGL surface as transparent fallback art, including its no-particle silhouette.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
+import { resolveChromiumExecutable } from './lib/chromium.mjs';
 
 // QA_PATH selects the preview, STILL_DIR the output folder, STILL_PROGRESS an optional
 // scroll position (0..1) to capture instead of the top of the track.
@@ -11,7 +12,7 @@ const progress =
 const captures = [];
 
 const browser = await chromium.launch({
-	executablePath: 'C:/Users/ASUS/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe',
+	executablePath: resolveChromiumExecutable(),
 	args: ['--enable-unsafe-swiftshader']
 });
 try {

@@ -3,15 +3,14 @@
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
+import { resolveChromiumExecutable } from './lib/chromium.mjs';
 
 const base = process.env.SHOTS_BASE ?? 'http://127.0.0.1:5173';
 const out = 'scratch/fruit-story-review';
 const selected = new Set(process.argv.slice(2));
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({
-	executablePath:
-		process.env.CHROME_PATH ??
-		'C:/Users/ASUS/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe'
+	executablePath: resolveChromiumExecutable()
 });
 
 const cases = [

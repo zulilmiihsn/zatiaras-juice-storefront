@@ -13,6 +13,7 @@
 		"gen": "wrangler types --env-file .env.example",
 		"test:unit": "vitest",
 		"test": "bun run test:unit -- --run",
+		"test:coverage": "bun run test:unit -- --run --coverage",
 		"check:lines": "bun scripts/check-max-lines.mjs",
 		"lint": "prettier --check . && eslint . && bun run check:lines",
 		"format": "prettier --write ."
@@ -24,6 +25,7 @@
 		"@sveltejs/vite-plugin-svelte": "^7.4.0",
 		"@tailwindcss/vite": "^4.3.5",
 		"@types/node": "^24.19.5",
+		"@vitest/coverage-v8": "^5.1.2",
 		"eslint": "^10.17.0",
 		"eslint-config-prettier": "^10.3.0",
 		"eslint-plugin-svelte": "^3.26.0",
@@ -52,6 +54,7 @@
 	"author": "",
 	"license": "ISC",
 	"overrides": {
+		"@sveltejs/kit>cookie": "^0.7.2",
 		"source-map-js": "^1.2.2",
 		"ws": "^8.23.4"
 	}

@@ -1,10 +1,9 @@
 // Verify header surface ownership, full-viewport film and SPA navigation reset.
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
+import { resolveChromiumExecutable } from './lib/chromium.mjs';
 const browser = await chromium.launch({
-	executablePath:
-		process.env.CHROME_PATH ??
-		'C:/Users/ASUS/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe'
+	executablePath: resolveChromiumExecutable()
 });
 try {
 	for (const [name, width, height] of [

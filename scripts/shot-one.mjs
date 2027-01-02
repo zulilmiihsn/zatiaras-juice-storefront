@@ -1,12 +1,12 @@
 // Single-shot helper: node scripts/shot-one.mjs <route> <out.png> <WxH>
 import { chromium } from 'playwright-core';
+import { resolveChromiumExecutable } from './lib/chromium.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const BASE = process.env.SHOTS_BASE ?? 'http://localhost:5199';
 const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'scratch', 'shots');
-const EXE =
-	'C:\\Users\\ASUS\\AppData\\Local\\ms-playwright\\chromium-1234\\chrome-win64\\chrome.exe';
+const EXE = resolveChromiumExecutable();
 
 const [route, name, size] = process.argv.slice(2);
 const [w, h] = (size ?? '1440x900').split('x').map(Number);

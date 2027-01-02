@@ -1,9 +1,9 @@
 // Probe: inspect banner inputs on a fresh page.
 import { chromium } from 'playwright-core';
+import { resolveChromiumExecutable } from './lib/chromium.mjs';
 
 const BASE = process.env.SHOTS_BASE ?? 'http://localhost:5199';
-const EXE =
-	'C:\\Users\\ASUS\\AppData\\Local\\ms-playwright\\chromium-1234\\chrome-win64\\chrome.exe';
+const EXE = resolveChromiumExecutable();
 
 const browser = await chromium.launch({ executablePath: EXE });
 const page = await browser.newPage();

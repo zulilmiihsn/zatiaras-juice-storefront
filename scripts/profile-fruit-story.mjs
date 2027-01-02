@@ -1,10 +1,9 @@
 // Repeatable main-thread scroll profile, not a physical-device/GPU performance claim.
 // Run against pnpm dev. Optional --without-shadows isolates the lettering/decor filters.
 import { chromium } from 'playwright-core';
+import { resolveChromiumExecutable } from './lib/chromium.mjs';
 const browser = await chromium.launch({
-	executablePath:
-		process.env.CHROME_PATH ??
-		'C:/Users/ASUS/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe'
+	executablePath: resolveChromiumExecutable()
 });
 try {
 	const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });

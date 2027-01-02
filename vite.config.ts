@@ -37,6 +37,22 @@ export default defineConfig({
 	],
 	test: {
 		expect: { requireAssertions: true },
+		coverage: {
+			provider: 'v8',
+			reporter: ['text', 'json-summary'],
+			exclude: [
+				'.svelte-kit/**',
+				'**/*.{test,spec}.{js,ts}',
+				'**/*.d.ts',
+				'src/lib/server/d1-fixture.ts'
+			],
+			thresholds: {
+				statements: 70,
+				branches: 70,
+				functions: 75,
+				lines: 72
+			}
+		},
 		projects: [
 			{
 				extends: './vite.config.ts',
