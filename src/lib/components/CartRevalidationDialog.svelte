@@ -31,13 +31,9 @@
 	);
 
 	onMount(() => {
-		const root = document.documentElement;
-		const previousOverflow = root.style.overflow;
 		const opener = document.activeElement;
-		root.style.overflow = 'hidden';
 		dialog.showModal();
 		return () => {
-			root.style.overflow = previousOverflow;
 			if (opener instanceof HTMLElement) opener.focus();
 		};
 	});

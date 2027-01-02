@@ -26,13 +26,7 @@
 	$effect(() => {
 		if (!open) return;
 		sheet.showModal();
-		const html = document.documentElement;
-		const previous = html.style.overflow;
-		html.style.overflow = 'hidden';
-		return () => {
-			html.style.overflow = previous;
-			sheet.close();
-		};
+		return () => sheet.close();
 	});
 </script>
 

@@ -22,15 +22,8 @@ Props: open, onselect(outletId), onclose. Akses: dialog modal, Escape/klik luar 
 		if (!open) return;
 		const selectedCity = selectedId ? getOutlet(selectedId)?.cityId : undefined;
 		cityId = selectedCity ?? suggestedCity?.id ?? CITIES[0].id;
-
-		const root = document.documentElement;
-		const previousOverflow = root.style.overflow;
-		root.style.overflow = 'hidden';
 		dialog.showModal();
-		return () => {
-			dialog.close();
-			root.style.overflow = previousOverflow;
-		};
+		return () => dialog.close();
 	});
 </script>
 

@@ -41,15 +41,9 @@
 		qty = 1;
 		note = '';
 		addOns = [];
-		const root = document.documentElement;
-		const overflow = root.style.overflow;
-		root.style.overflow = 'hidden';
 		dialog.showModal();
 		dialog.scrollTop = 0;
-		return () => {
-			dialog.close();
-			root.style.overflow = overflow;
-		};
+		return () => dialog.close();
 	});
 
 	function add() {

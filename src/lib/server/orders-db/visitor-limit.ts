@@ -7,7 +7,14 @@ const MAX_OPEN_WINDOW = { WEB: 30, KIOSK: 40, FEEDBACK: 5 } as const;
 
 // Satu pelanggan IPv6 biasanya mendapat blok /64 dan bisa berganti alamat di dalamnya.
 function network(ip: string): string {
-	return ip.includes(':') ? ip.split('::')[0].split(':').slice(0, 4).join(':') : ip;
+	if (!ip.includes(':')) return ip;
+	const [head, tail] = ip.split('::').map((part) => (part ? part.split(':') : []));
+	const zeros = tail ? Math.max(0, 8 - head.length - tail.length) : 0;
+	const groups = [...head, ...Array<string>(zeros).fill('0'), ...(tail ?? [])];
+	return groups
+		.slice(0, 4)
+		.map((group) => parseInt(group, 16).toString(16))
+		.join(':');
 }
 
 /** Catat satu pesanan atau masukan pengunjung. False bila jatah 30 menit terakhir sudah habis. */
