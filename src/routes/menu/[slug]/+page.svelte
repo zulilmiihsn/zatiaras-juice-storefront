@@ -15,6 +15,7 @@
 	import ProductThumb from '$lib/components/ProductThumb.svelte';
 	import { flavourFor } from '$lib/data/flavours';
 	import ProductMore from '$lib/components/menu/ProductMore.svelte';
+	import ProductUnavailable from '$lib/components/menu/ProductUnavailable.svelte';
 	import OutletSelector from '$lib/components/OutletSelector.svelte';
 	import CartRevalidationDialog from '$lib/components/CartRevalidationDialog.svelte';
 	import { revalidateForOutlet } from '$lib/stores/cart-logic';
@@ -37,13 +38,14 @@
 
 	const { data } = $props();
 	const item = $derived(data.item);
+	const slug = $derived(item.slug);
 
 	// HTML awal memakai outlet pertama yang menjual produk ini; di browser pilihan pengunjung menang.
 	const first = untrack(() => data.first);
 	if (first) liveMenu.seed(first.id, first.menu);
-	const initialOutlet: OutletId =
-		browser && isValidOutletId(cart.outletId) ? cart.outletId : (first?.id ?? 'juanda');
-	let outlet = $state<OutletId>(initialOutlet);
+	let outlet = $state<OutletId>(
+		browser && isValidOutletId(cart.outletId) ? cart.outletId : (first?.id ?? 'juanda')
+	);
 	let selectorOpen = $state(false);
 	let opts = $state<ItemOptions>({ ...DEFAULT_OPTIONS });
 	let qty = $state(1);
@@ -65,13 +67,28 @@
 	const view = $derived(deriveProductView(item, outlet, activeOutletInfo, opts, addOns));
 	const flavour = $derived(flavourFor(item.slug));
 
+	function cancelPending(): void {
+		pendingAdd = null;
+		switchNotice = '';
+	}
+
+	// SvelteKit memakai ulang halaman ini saat pindah produk; pilihan minuman lama tidak boleh ikut.
+	$effect.pre(() => {
+		void slug;
+		opts = { ...DEFAULT_OPTIONS };
+		qty = 1;
+		note = '';
+		addOns = [];
+		cancelPending();
+		applyAddOutcome({ outcome: 'reset' });
+	});
+
 	$effect(() => {
 		if (hasInvalidAddOns(addOns, view.product)) {
 			addOns = [];
 			changeNotice = 'Tambahan berubah. Periksa lagi pilihanmu.';
 			addedMessage = '';
-			pendingAdd = null;
-			switchNotice = '';
+			cancelPending();
 		}
 	});
 
@@ -103,8 +120,7 @@
 		outlet = id as OutletId;
 		addedMessage = '';
 		limitReached = false;
-		pendingAdd = null;
-		switchNotice = '';
+		cancelPending();
 	}
 
 	// Tebakan outlet bisa diperbarui GPS setelah halaman tampil.
@@ -114,17 +130,13 @@
 	});
 
 	const addParams = $derived({
+		...view,
 		item,
 		outlet,
 		opts,
-		canJumbo: view.canJumbo,
 		addOns,
 		note,
-		unitPrice: view.unitPrice,
-		basePrice: view.basePrice,
-		jumboPrice: view.jumboPrice,
-		qty,
-		currentStatus: view.currentStatus
+		qty
 	});
 	const liveState = $derived(buildProductLiveState(addParams, view.canOrder, view.product));
 
@@ -132,8 +144,7 @@
 		if (!pendingAdd) return;
 		const check = validateProductAddSnapshot(pendingAdd, liveState);
 		if (!check.ok) {
-			pendingAdd = null;
-			switchNotice = '';
+			cancelPending();
 			changeNotice = productChangeNotice(check.reason);
 		}
 	});
@@ -165,8 +176,7 @@
 			switchNotice = 'Keranjang diperbarui di tab lain. Periksa ulang sebelum pindah outlet.';
 			return;
 		}
-		pendingAdd = null;
-		switchNotice = '';
+		cancelPending();
 		applyAddOutcome(res);
 	}
 </script>
@@ -247,21 +257,12 @@
 						changeNotice = '';
 					}}
 				/>
-			{:else if liveMenu.isPending(outlet)}
-				<div class="loading space-y-3 motion-safe:animate-pulse" role="status">
-					<span class="sr-only">Memuat pilihan produk</span>
-					<div class="h-12 rounded-full bg-ink/5"></div>
-					<div class="h-12 rounded-full bg-ink/5"></div>
-				</div>
 			{:else}
-				<div class="unavailable" role="status">
-					<p class="font-semibold">
-						{view.isSoldOut ? 'Habis di outlet ini.' : 'Pesan online belum tersedia di outlet ini.'}
-					</p>
-					<button type="button" class="tap-scale" onclick={() => (selectorOpen = true)}
-						>Cek outlet lain</button
-					>
-				</div>
+				<ProductUnavailable
+					pending={liveMenu.isPending(outlet)}
+					soldOut={view.isSoldOut}
+					onpick={() => (selectorOpen = true)}
+				/>
 			{/if}
 			<div class="sr-only" role="status">{addedMessage}</div>
 			{#if limitReached}
@@ -291,9 +292,6 @@
 		verified={MENU_VERIFIED && liveMenu.verified(outlet)}
 		notice={switchNotice}
 		onconfirm={confirmSwitchAndAdd}
-		oncancel={() => {
-			pendingAdd = null;
-			switchNotice = '';
-		}}
+		oncancel={cancelPending}
 	/>
 {/if}

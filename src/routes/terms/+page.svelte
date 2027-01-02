@@ -84,9 +84,9 @@
 		<h2 class="font-editorial" tabindex="-1" id="rame-rame">Pesan Rame-Rame</h2>
 		<p>
 			Permintaan group order harus ditinjau outlet terlebih dahulu. Mengirim permintaan bukan
-			berarti pesanan sudah disetujui atau pembayaran sudah diminta. Pada versi website saat ini,
-			permintaan disimpan lokal di browser dan belum otomatis diteruskan ke outlet. Jangan
-			menganggapnya sebagai konfirmasi pemesanan.
+			berarti pesanan sudah disetujui atau pembayaran sudah diminta. Setelah dikirim, pantau
+			keputusan outlet di halaman status pesanan. Draf yang belum dikirim hanya tersimpan di
+			browsermu.
 		</p>
 	</section>
 	<section aria-labelledby="pengembalian">

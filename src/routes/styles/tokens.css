@@ -40,6 +40,11 @@ html {
 	-ms-overflow-style: none;
 }
 
+/* Halaman di belakang dialog tidak ikut tergulir. */
+html:has(dialog[open]) {
+	overflow: hidden;
+}
+
 html::-webkit-scrollbar,
 body::-webkit-scrollbar {
 	display: none;

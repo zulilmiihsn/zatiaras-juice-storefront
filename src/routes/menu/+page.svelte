@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
+	import { browser } from '$app/environment';
 	import { page } from '$app/state';
 	import { MENU_VERIFIED } from '$lib/data/menu';
 	import { filterMenuSections, menuSections, type MenuCard } from '$lib/core/menu-sections';
@@ -41,12 +42,13 @@
 	} from '$lib/components/menu/menu-url';
 
 	const { data } = $props();
-	untrack(() => data.live && liveMenu.seed('juanda', data.live));
+	untrack(() => data.live && liveMenu.seed(data.outlet, data.live));
 
 	const ldCrumb = buildMenuBreadcrumbJsonLd();
 
-	const initial = isValidOutletId(cart.outletId) ? (cart.outletId as OutletId) : 'juanda';
-	let activeOutlet = $state<OutletId>(initial);
+	let activeOutlet = $state<OutletId>(
+		browser && isValidOutletId(cart.outletId) ? cart.outletId : untrack(() => data.outlet)
+	);
 	let outletChosenHere = $state(false);
 	let selectorOpen = $state(false);
 	let pendingOutletId = $state<OutletId | null>(null);
@@ -165,15 +167,12 @@
 		cart.sync();
 		if (!cart.empty && cart.outletId !== activeOutlet)
 			return setPendingSwitch(activeOutlet, cart.revision);
-		const next = buildSheetItem(card, activeOutlet);
-		if (next) sheetItem = next;
+		sheetItem = buildSheetItem(card, activeOutlet) ?? sheetItem;
 	}
 
 	function addFromSheet(opts: ItemOptions, qty: number, unit: number, extras: DrinkExtras) {
-		const item = sheetItem;
-		sheetItem = null;
 		const res = submitMenuSheetAdd({
-			item,
+			item: sheetItem,
 			canOrderHere,
 			activeOutlet,
 			outletCatalog,
@@ -183,6 +182,7 @@
 			extras,
 			limitMessage: CART_LIMIT_MESSAGE
 		});
+		sheetItem = null;
 		if (res.kind === 'outlet-conflict') setPendingSwitch(activeOutlet, cart.revision);
 		else if (res.kind === 'rejected') showToast(res.message);
 		else {

@@ -168,8 +168,8 @@
 					</div>
 					<div class="oticket-cta">Simpan gambar QRIS</div>
 					<div class="oticket-due">
-						<span>Batas bayar <b>15 mnt</b></span>
-						<span class="oticket-timer">14:52</span>
+						<span>Batas bayar <b>30 mnt</b></span>
+						<span class="oticket-timer">29:52</span>
 					</div>
 				</div>
 				<div class="oticket-code">

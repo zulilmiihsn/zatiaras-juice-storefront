@@ -35,6 +35,11 @@ export function startChoreo(root: HTMLElement, data: HomeData, sh: PageShim): vo
 		light,
 		still: still ? still[1] : null
 	};
+	// Peta outlet di halaman lain membaca keadaan gulir ini; jangan tinggalkan nilai beranda.
+	sh.onDestroy(() => {
+		window.ZJ.passed = undefined;
+		window.ZJ.wipe = null;
+	});
 
 	if (!reduce && !still) setupLenis(root, sh);
 	setupInteractions(data, sh);

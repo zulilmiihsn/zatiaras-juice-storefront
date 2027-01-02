@@ -32,6 +32,9 @@ describe('batas pesanan per pengunjung', () => {
 		expect(await many(db, '2001:db8:1:2:aaaa::1', 30)).toBe(30);
 		expect(await many(db, '2001:db8:1:2:bbbb:0:0:9', 1)).toBe(0);
 		expect(await many(db, '2001:db8:1:3::1', 1)).toBe(1);
+		// Penulisan singkat alamat yang sama tidak memberi jatah baru.
+		expect(await many(db, '2001:db8:1::1', 30)).toBe(30);
+		expect(await many(db, '2001:0db8:1:0:a::1', 1)).toBe(0);
 		const { results } = await db.prepare('SELECT visitor FROM order_visitors').all();
 		expect(JSON.stringify(results)).not.toContain('2001');
 	});
