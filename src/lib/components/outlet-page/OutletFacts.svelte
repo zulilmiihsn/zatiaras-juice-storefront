@@ -88,9 +88,8 @@
 		{/if}
 		{#if mapsUrl}
 			<a
-				class="tap-scale"
+				class={['tap-scale', { primary: !online }]}
 				bind:this={route}
-				class:primary={!online}
 				href={mapsUrl}
 				target="_blank"
 				rel="noopener noreferrer"

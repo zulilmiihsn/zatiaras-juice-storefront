@@ -32,7 +32,7 @@
 >
 	<div class="history-content">
 		<h2 id="drafts-title" class="font-editorial font-bold">Draf saya</h2>
-		<p role="status" class:text-center={!savedDrafts.length}>
+		<p class={{ 'text-center': !savedDrafts.length }} role="status">
 			{!savedDrafts.length
 				? 'Belum ada draf tersimpan.'
 				: draftStatus || 'Draf tersimpan di browser ini.'}

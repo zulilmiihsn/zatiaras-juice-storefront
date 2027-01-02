@@ -113,7 +113,7 @@
 										onchange={() => toggle(gate.id)}
 										class="mt-0.5 h-5 w-5 shrink-0 accent-brand"
 									/>
-									<span class:line-through={done[gate.id]} class:opacity-55={done[gate.id]}>
+									<span class={{ 'line-through': done[gate.id], 'opacity-55': done[gate.id] }}>
 										{gate.label}
 									</span>
 								</label>

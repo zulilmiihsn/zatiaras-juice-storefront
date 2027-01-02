@@ -5,7 +5,7 @@
 	const fruit = $derived(tracking ? 'citrus' : 'strawberry');
 </script>
 
-<header class="intro" class:tracking>
+<header class={['intro', { tracking }]}>
 	<h1 class="motion-heading font-editorial">
 		<span>{tracking ? 'Lacak' : 'Butuh'}</span> <span>{tracking ? 'pesanan' : 'bantuan?'}</span>
 	</h1>

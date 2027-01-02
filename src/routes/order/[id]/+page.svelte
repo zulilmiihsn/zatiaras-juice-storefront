@@ -202,10 +202,10 @@
 		</section>
 	{:else}
 		<div
-			class="order-view"
-			class:preparing={stage === 1}
-			class:ready={stage === 2}
-			class:timeout={expired || checkingPayment}
+			class={[
+				'order-view',
+				{ preparing: stage === 1, ready: stage === 2, timeout: expired || checkingPayment }
+			]}
 		>
 			<OrderStoryHero {view} />
 			<OrderStatusPanel {view} {offline} {refreshing} onrefresh={manualRefresh} />

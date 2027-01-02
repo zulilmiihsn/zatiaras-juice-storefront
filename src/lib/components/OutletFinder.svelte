@@ -164,8 +164,7 @@
 				{#each outlets as item (item.id)}
 					<button
 						type="button"
-						class="carousel-dot"
-						class:active={selected?.id === item.id}
+						class={['carousel-dot', { active: selected?.id === item.id }]}
 						aria-label={`Outlet ${item.name}`}
 						aria-current={selected?.id === item.id ? 'true' : undefined}
 						onclick={() => chooseOutlet(item.id)}
@@ -181,7 +180,7 @@
 				onscroll={syncScroll}
 				data-lenis-prevent={canScroll ? '' : undefined}
 			>
-				<fieldset class="cards" class:single={outlets.length === 1}>
+				<fieldset class={['cards', { single: outlets.length === 1 }]}>
 					<legend class="sr-only">Pilih outlet untuk dilihat di peta</legend>
 					{#each outlets as item (item.id)}
 						<FinderCard outlet={item} selected={selected?.id === item.id} onchoose={chooseOutlet} />

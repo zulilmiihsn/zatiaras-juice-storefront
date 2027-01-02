@@ -49,7 +49,7 @@
 			</p>
 			<nav class="flex flex-wrap gap-x-4 text-sm font-bold" aria-label={`Pilihan menu di ${name}`}>
 				{#each MENU_GUIDES as guide (guide.slug)}
-					{@const branch = outlets.find((outlet) => guide.selections[outlet.id])}
+					{const branch = $derived(outlets.find((outlet) => guide.selections[outlet.id]))}
 					{#if branch}
 						<a
 							class="tap-scale inline-flex min-h-11 items-center underline underline-offset-4"

@@ -20,7 +20,7 @@
 	const hasAddress = $derived(outlet.verified && !outlet.address.startsWith('VERIFY'));
 </script>
 
-<article class="card" class:chosen={selected} class:offline={!online} data-outlet={outlet.id}>
+<article class={['card', { chosen: selected, offline: !online }]} data-outlet={outlet.id}>
 	<label class="card-choice">
 		<input
 			class="sr-only"

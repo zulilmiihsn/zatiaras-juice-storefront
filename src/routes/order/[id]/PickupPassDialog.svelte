@@ -54,7 +54,7 @@
 		</div>
 
 		<div class="pass-stub">
-			<div class="pass-meta" class:single={!queueLabel || !pickupName}>
+			<div class={['pass-meta', { single: !queueLabel || !pickupName }]}>
 				{#if queueLabel && pickupName}
 					<div class="pass-field">
 						<span>Atas nama</span>

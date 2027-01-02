@@ -27,8 +27,7 @@
 		<ol class="steps" aria-label="Tahap pesanan">
 			{#each ORDER_STEPS as label, i (label)}
 				<li
-					class:done={i < stage}
-					class:current={i === stage}
+					class={{ done: i < stage, current: i === stage }}
 					aria-current={i === stage ? 'step' : undefined}
 				>
 					<span class="marker">

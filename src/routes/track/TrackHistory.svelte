@@ -71,9 +71,13 @@
 						<span class="order-code font-mono">{order.id}</span>
 						<span class="order-total">{rupiah(order.payTotal ?? order.total)}</span>
 						<span
-							class="order-status"
-							class:ready={order.state === 'READY'}
-							class:active={!FINAL_ORDER_STATES.includes(order.state)}
+							class={[
+								'order-status',
+								{
+									ready: order.state === 'READY',
+									active: !FINAL_ORDER_STATES.includes(order.state)
+								}
+							]}
 						>
 							<span aria-hidden="true"></span>
 							{statusLabel(order.state)}

@@ -164,8 +164,7 @@ dengan fallback gambar statis. -->
 >
 	<canvas
 		bind:this={canvas}
-		class="absolute inset-0 h-full w-full"
-		class:invisible={mode !== 'live'}
+		class={['absolute inset-0 h-full w-full', { invisible: mode !== 'live' }]}
 	></canvas>
 	{#if mode !== 'live' && still}
 		{@render still()}

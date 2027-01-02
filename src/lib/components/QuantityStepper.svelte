@@ -24,7 +24,7 @@
 	}
 </script>
 
-<div class="stepper" class:empty={value === 0} role="group" aria-label={label}>
+<div class={['stepper', { empty: value === 0 }]} role="group" aria-label={label}>
 	{#if value > 0}
 		<button
 			type="button"

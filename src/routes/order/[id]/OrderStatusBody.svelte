@@ -110,8 +110,7 @@
 		{:else if stage === 1 || stage === 2}
 			<!-- DIBUAT: nomor antrean POS, sama dengan yang dilihat kasir -->
 			<div
-				class="queue-card"
-				class:pickup-pass={stage === 2}
+				class={['queue-card', { 'pickup-pass': stage === 2 }]}
 				style:--length={queueLabel?.length ?? 3}
 			>
 				{#if queueLabel}

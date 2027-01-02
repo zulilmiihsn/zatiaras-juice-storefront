@@ -69,8 +69,10 @@
 {/snippet}
 
 <article
-	class="legal-document zj-legal-document page-wash mx-auto max-w-6xl px-4 sm:px-6"
-	class:terms-document={kind === 'terms'}
+	class={[
+		'legal-document zj-legal-document page-wash mx-auto max-w-6xl px-4 sm:px-6',
+		{ 'terms-document': kind === 'terms' }
+	]}
 >
 	<header>
 		<h1 class="motion-heading font-editorial">
@@ -82,7 +84,7 @@
 
 	<div class="reading">
 		<aside class="motion-arrive">{@render indexLinks()}</aside>
-		<details class="mobile-index" class:sticky-index={active >= 0} bind:this={contents}>
+		<details class={['mobile-index', { 'sticky-index': active >= 0 }]} bind:this={contents}>
 			<summary
 				>Daftar isi
 				<svg

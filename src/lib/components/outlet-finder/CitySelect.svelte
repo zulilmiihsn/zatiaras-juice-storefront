@@ -32,7 +32,7 @@
 			<selectedcontent></selectedcontent>
 		</button>
 		{#each CITIES as item (item.id)}
-			{@const count = OUTLETS.filter((o) => o.cityId === item.id).length}
+			{const count = $derived(OUTLETS.filter((o) => o.cityId === item.id).length)}
 			<option value={item.id}>
 				<span class="opt-copy">
 					<span class="opt-name">{item.name}</span>

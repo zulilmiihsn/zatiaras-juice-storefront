@@ -15,7 +15,7 @@
 	{/if}
 </div>
 {#if notice && !notice.added}
-	<div class="menu-notice" class:above-basket={cartCount > 0} aria-hidden="true">
+	<div class={['menu-notice', { 'above-basket': cartCount > 0 }]} aria-hidden="true">
 		{notice.message}
 	</div>
 {/if}

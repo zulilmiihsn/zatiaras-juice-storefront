@@ -58,13 +58,13 @@
 <section class="process" aria-label="Cara kami membuat jus">
 	<div class="panorama">
 		<img
+			class={{ dragging: preview !== undefined }}
 			src="/home/img/bar-proses-edited.webp"
 			alt="Meja bar Zatiaras dengan buah segar, blender, dan jus yang dituang ke cup"
 			width="3840"
 			height="652"
 			style:object-position={position + '% center'}
 			draggable="false"
-			class:dragging={preview !== undefined}
 			onpointerdown={begin}
 			onpointermove={pan}
 			onpointerup={end}

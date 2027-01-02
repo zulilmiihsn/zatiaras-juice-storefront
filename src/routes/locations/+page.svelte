@@ -113,8 +113,8 @@
 
 		<div class="directory">
 			<p
+				class={{ 'sr-only': geoState === 'idle' || geoState === 'asking' || geoState === 'done' }}
 				role="status"
-				class:sr-only={geoState === 'idle' || geoState === 'asking' || geoState === 'done'}
 			>
 				{#if geoState === 'denied'}
 					Lokasi tidak terbaca. Pilih kota di atas.

@@ -55,7 +55,7 @@
 	<!-- CART ITEMS LIST -->
 	<div class="divide-y divide-line">
 		{#each cart.lines as line, i (lineKey(line))}
-			{@const flavour = flavourFor(line.menuItemId, line.name)}
+			{const flavour = $derived(flavourFor(line.menuItemId, line.name))}
 			<div
 				class="cart-line py-5"
 				style:--enter-delay={Math.min(i, 4) * 46 + 70 + 'ms'}

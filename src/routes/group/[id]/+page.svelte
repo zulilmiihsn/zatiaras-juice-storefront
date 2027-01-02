@@ -72,8 +72,8 @@
 			<a class="primary tap-scale" href="/group">Buat daftar baru <ArrowIcon class="size-5" /></a>
 		</section>
 	{:else}
-		{@const draft = isGroupDraft(g)}
-		{@const outletName = targetOutlet?.name ?? g.outletId}
+		{const draft = $derived(isGroupDraft(g))}
+		{const outletName = $derived(targetOutlet?.name ?? g.outletId)}
 		<div class="layout">
 			<GroupDetailOverview group={g} {draft} {outletName} {targetOutlet} {routeUrl} />
 			<GroupDetailTicket

@@ -110,7 +110,7 @@
 		<a href={`/${outlet.cityId}`}>{city}</a>
 	</nav>
 	<article class="place">
-		<h1 class="motion-heading font-editorial" class:long={outlet.name.length > 14}>
+		<h1 class={['motion-heading font-editorial', { long: outlet.name.length > 14 }]}>
 			<span
 				>{outlet.name.replace(/ (\d+)(?= \()/, '\u00a0$1')}<span aria-hidden="true">.</span></span
 			>

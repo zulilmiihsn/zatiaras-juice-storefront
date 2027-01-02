@@ -17,7 +17,7 @@
 	let { group, draft, outletName, targetOutlet, routeUrl }: Props = $props();
 </script>
 
-<section class="overview" class:progressed={!draft}>
+<section class={['overview', { progressed: !draft }]}>
 	<header>
 		<h1 class="motion-title font-editorial" aria-live="polite">
 			{#if draft}

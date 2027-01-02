@@ -21,8 +21,10 @@
 
 <!-- CTA BAWAH KONTEKSTUAL MOBILE -->
 <aside
-	class="mobile-cta pointer-events-none fixed right-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] left-0 z-30 px-4 md:hidden"
-	class:is-shown={shown}
+	class={[
+		'mobile-cta pointer-events-none fixed right-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] left-0 z-30 px-4 md:hidden',
+		{ 'is-shown': shown }
+	]}
 	aria-label="Aksi pesan mobile"
 	aria-hidden={!shown}
 	inert={!shown}

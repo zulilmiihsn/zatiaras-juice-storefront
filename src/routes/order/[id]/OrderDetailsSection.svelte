@@ -23,7 +23,7 @@
 	</header>
 	<ul>
 		{#each order.items as it, i (i)}
-			{@const options = receiptOptions(it)}
+			{const options = $derived(receiptOptions(it))}
 			<li>
 				<ProductThumb slug={it.menuItemId} name={it.name} class="size-14 rounded-2xl" />
 				<div>

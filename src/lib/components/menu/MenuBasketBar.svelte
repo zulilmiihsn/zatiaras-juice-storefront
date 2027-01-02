@@ -27,18 +27,17 @@
 <aside class="basket" aria-label="Ringkasan keranjang">
 	<a
 		href="/cart"
-		class="basket-link tap-scale"
-		class:confirming={notice?.added}
+		class={['basket-link tap-scale', { confirming: notice?.added }]}
 		aria-label={`Lihat keranjang, ${cart.count} item, ${outletName}${total ? ', ' + total : ''}`}
 	>
 		<div class="basket-art" aria-hidden="true">
 			{#each [backDrink, frontDrink] as drink, index (index)}
 				{#if drink}
-					{@const image = outletCatalog?.find(
-						(product) => product.id === drink.posProductId
-					)?.imageKey}
+					{const image = $derived(
+						outletCatalog?.find((product) => product.id === drink.posProductId)?.imageKey
+					)}
 					{#key index === 1 && notice?.added ? notice : drink.menuItemId}
-						<span class="basket-cup" class:front={index === 1} class:solo={!backDrink}>
+						<span class={['basket-cup', { front: index === 1, solo: !backDrink }]}>
 							<ProductThumb
 								compact
 								slug={drink.menuItemId}

@@ -22,7 +22,7 @@
 	const point = $derived(outletMapPoint(outlet));
 </script>
 
-<article class:active data-outlet={outlet.id} style:--row-delay={`${index * 42}ms`}>
+<article class={{ active }} data-outlet={outlet.id} style:--row-delay={`${index * 42}ms`}>
 	<h2>
 		<button
 			class="choose tap-scale"
@@ -81,8 +81,7 @@
 				<div class="secondary-actions">
 					{#if point}
 						<a
-							class="route tap-scale"
-							class:primary={!online}
+							class={['route tap-scale', { primary: !online }]}
 							href={directionsUrl(point)}
 							target="_blank"
 							rel="noopener noreferrer"

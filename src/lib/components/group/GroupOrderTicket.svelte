@@ -85,8 +85,7 @@
 				<!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard users can scroll long orders here.) -->
 				<ul
 					id="group-summary"
-					class="summary"
-					class:expanded
+					class={['summary', { expanded }]}
 					aria-label="Menu pilihan"
 					tabindex="0"
 				>
@@ -121,7 +120,7 @@
 				>
 					{summaryExpanded ? 'Ringkas' : 'Perluas'}
 					<svg
-						class:turned={summaryExpanded}
+						class={{ turned: summaryExpanded }}
 						width="16"
 						height="16"
 						viewBox="0 0 24 24"
