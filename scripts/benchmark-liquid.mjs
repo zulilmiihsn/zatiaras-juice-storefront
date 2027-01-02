@@ -1,6 +1,7 @@
 // Compare the same viewport and browser before/after a renderer change.
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
+import { resolveChromiumExecutable } from './lib/chromium.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 const label = process.argv[2] || 'current';
@@ -8,7 +9,7 @@ const label = process.argv[2] || 'current';
 const route = process.env.QA_PATH || '/qa/liquid';
 const mobile = process.argv.includes('--mobile');
 const browser = await chromium.launch({
-	executablePath: 'C:/Users/ASUS/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe',
+	executablePath: resolveChromiumExecutable(),
 	args: ['--enable-unsafe-swiftshader']
 });
 try {

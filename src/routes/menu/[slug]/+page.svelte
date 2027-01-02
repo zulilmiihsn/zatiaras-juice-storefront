@@ -185,8 +185,8 @@
 	<title>{item.name} | Zatiaras Juice</title>
 	<meta name="description" content={productDescription(item, data.branches)} />
 	<link rel="canonical" href={url} />
-	{@html ldProduct}
-	{@html buildProductBreadcrumbJsonLd(item.name, url)}
+	<!-- eslint-disable-next-line svelte/no-at-html-tags -->
+	{@html (ldProduct ?? '') + buildProductBreadcrumbJsonLd(item.name, url)}
 </svelte:head>
 
 <div class="product-page page-wash mx-auto max-w-6xl px-4 sm:px-6" style:--fruit={flavour.field}>

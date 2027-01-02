@@ -1,4 +1,5 @@
 import { chromium } from 'playwright-core';
+import { resolveChromiumExecutable } from './lib/chromium.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
@@ -9,7 +10,7 @@ const base = process.env.QA_BASE_URL ?? process.env.SHOTS_BASE ?? 'http://127.0.
 const output = `scratch/home-layout/${phase}`;
 mkdirSync(output, { recursive: true });
 const browser = await chromium.launch({
-	executablePath: 'C:/Users/ASUS/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe'
+	executablePath: resolveChromiumExecutable()
 });
 const results = [];
 const expectedSections = [

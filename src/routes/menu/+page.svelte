@@ -202,6 +202,7 @@
 	<title>{MENU_PAGE_TITLE}</title>
 	<meta name="description" content={MENU_PAGE_DESC} />
 	<link rel="canonical" href={canonical('/menu')} />
+	<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 	{@html ldCrumb}
 </svelte:head>
 

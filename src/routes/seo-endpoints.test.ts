@@ -14,6 +14,7 @@ describe('SEO endpoints', () => {
 		for (const outlet of OUTLETS) expect(urls).toContain(canonical(outletPath(outlet)));
 		const blocked = [...(await robots().text()).matchAll(/^Disallow: (.*)$/gm)].map(([, p]) => p);
 		expect(blocked).toContain('/checkout');
+		expect(blocked).toContain('/kiosk');
 		for (const url of urls) {
 			expect(url.startsWith(SITE_URL)).toBe(true);
 			expect(blocked.some((path) => new URL(url).pathname.startsWith(path))).toBe(false);

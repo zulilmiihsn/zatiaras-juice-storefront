@@ -14,7 +14,7 @@ import {
 } from '$lib/server/orders-db';
 import { checkCartStock, getLiveMenu, releaseStock, stockReservation } from '$lib/server/pos-menu';
 import { resolveMenu } from '$lib/server/pos-binding';
-import { hex, serverEnv, type ServerEnv } from '$lib/server/secrets';
+import { hex, serverEnv, visitorHmacSecret, type ServerEnv } from '$lib/server/secrets';
 import { gatewayConfig, simulationEnabled, startQris } from '$lib/server/qris';
 import { notifyPayment, notifyPos } from '$lib/server/order-events';
 import { MIN_GROUP_ORDER_TOTAL } from '$lib/group/limits';
@@ -202,7 +202,7 @@ export const POST: RequestHandler = async ({ request, platform, cookies }) => {
 	}
 	// Cloudflare selalu menimpa header ini, jadi pengunjung tidak bisa memalsukannya.
 	const ip = request.headers.get('cf-connecting-ip');
-	const secret = env.POS_API_TOKEN?.trim();
+	const secret = visitorHmacSecret(env);
 	if (
 		ip &&
 		secret &&

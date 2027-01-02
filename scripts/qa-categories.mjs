@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
+import { resolveChromiumExecutable } from './lib/chromium.mjs';
 
 const base = process.env.QA_BASE_URL ?? 'http://127.0.0.1:5199';
 mkdirSync('scratch/best-review', { recursive: true });
 const browser = await chromium.launch({
-	executablePath: 'C:/Users/ASUS/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe'
+	executablePath: resolveChromiumExecutable()
 });
 const names = ['JUS BUAH & SAYUR', 'MIX JUS', 'KOCOK', 'BABY', 'NON JUS'];
 

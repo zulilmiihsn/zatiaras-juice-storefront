@@ -2,14 +2,13 @@
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
+import { resolveChromiumExecutable } from './lib/chromium.mjs';
 
 const base = process.env.QA_BASE_URL ?? 'http://127.0.0.1:5173';
 const output = 'scratch/hero-feather-review';
 mkdirSync(output, { recursive: true });
 const browser = await chromium.launch({
-	executablePath:
-		process.env.CHROME_PATH ??
-		'C:/Users/ASUS/AppData/Local/ms-playwright/chromium-1234/chrome-win64/chrome.exe'
+	executablePath: resolveChromiumExecutable()
 });
 try {
 	for (const [name, width, height, reducedMotion, javaScriptEnabled] of [

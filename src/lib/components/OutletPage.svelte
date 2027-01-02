@@ -99,7 +99,9 @@
 	<meta property="og:description" content={description} />
 	<meta property="og:url" content={url} />
 	<link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin="anonymous" />
+	<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 	{@html ldBusiness}
+	<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 	{@html ldCrumb}
 </svelte:head>
 

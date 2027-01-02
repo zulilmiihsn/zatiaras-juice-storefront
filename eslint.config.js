@@ -50,10 +50,9 @@ export default defineConfig(
 	},
 	{
 		rules: {
-			// All {@html} usages are locally-generated JSON-LD structured data
-			// (Organization / JuiceBar / Product / BreadcrumbList). No user input
-			// ever reaches {@html}, so the XSS vector this rule guards is absent.
-			'svelte/no-at-html-tags': 'off',
+			// Require an explicit opt-out comment on each verified JSON-LD {@html} sink
+			// so unescaped user input cannot accidentally reach {@html}.
+			'svelte/no-at-html-tags': 'error',
 			// Absolute in-app hrefs/goto() with no `base` path configured.
 			// resolve() would add noise without benefit; revisit if a base path
 			// is ever introduced (see svelte.config / kit.paths).

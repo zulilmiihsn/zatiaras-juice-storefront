@@ -236,7 +236,9 @@ export function priceOrder(
 		const ice: Ice = it.ice ?? 'NORMAL';
 		if (!SIZES.includes(size) || !SWEETNESS.includes(sweet) || !ICE.includes(ice))
 			return fail('option_invalid');
-		if (size === 'JUMBO' && menu && !jumboEligible(menu.category)) return fail('option_invalid');
+		const isFood = isFoodCategory(live?.catalog?.find((p) => p.id === pos?.id)?.category);
+		if (size === 'JUMBO' && (isFood || (menu && !jumboEligible(menu.category))))
+			return fail('option_invalid');
 		if (size === 'JUMBO' && live && !pos?.jumboPrice) return fail('option_invalid');
 		const base = pos?.price ?? (menu && priceFor(menu, outlet.id));
 		if (!base) return fail('item_unknown');
@@ -272,9 +274,7 @@ export function priceOrder(
 			qty,
 			unitPrice: unit,
 			// Camilan tidak punya ukuran, manis, atau es.
-			...(isFoodCategory(live?.catalog?.find((p) => p.id === pos?.id)?.category)
-				? {}
-				: { size, sweet, ice })
+			...(isFood ? {} : { size, sweet, ice })
 		});
 	}
 	if (req.note != null && typeof req.note !== 'string') return fail('bad_request');

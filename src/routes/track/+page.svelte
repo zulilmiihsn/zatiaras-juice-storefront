@@ -27,6 +27,7 @@
 	let loadingHistory = $state(true);
 	let refreshing = $state(false);
 	let refreshIncomplete = $state(false);
+	let refreshMissing = $state(false);
 	let mine = $state<Order[]>([]);
 
 	onMount(() => {
@@ -39,10 +40,12 @@
 		if (!hasActiveOrders(mine) || refreshing) return;
 		refreshing = true;
 		refreshIncomplete = false;
+		refreshMissing = false;
 		const res = await refreshActiveOrders(mine);
 		if (res) {
 			mine = res.orders;
 			refreshIncomplete = res.incomplete;
+			refreshMissing = res.missing;
 		}
 		refreshing = false;
 	}
@@ -82,6 +85,7 @@
 	<title>{title}</title>
 	<meta name="description" content={desc} />
 	<link rel="canonical" href={canonical('/track')} />
+	<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 	{@html ldCrumb}
 </svelte:head>
 
@@ -105,6 +109,7 @@
 				{loadingHistory}
 				{refreshing}
 				{refreshIncomplete}
+				{refreshMissing}
 				onrefresh={refreshOrders}
 			/>
 			<div class="support-foot">

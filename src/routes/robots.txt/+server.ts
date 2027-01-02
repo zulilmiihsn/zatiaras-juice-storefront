@@ -11,6 +11,7 @@ export function GET(): Response {
 		'Disallow: /order/',
 		'Disallow: /track',
 		'Disallow: /group/',
+		'Disallow: /kiosk',
 		'Disallow: /qa',
 		'Disallow: /api/',
 		`Sitemap: ${SITE_URL}/sitemap.xml`,

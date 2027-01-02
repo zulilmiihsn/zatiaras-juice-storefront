@@ -12,34 +12,40 @@ export function hasActiveOrders(orders: Order[]): boolean {
 
 export async function refreshActiveOrders(
 	orders: Order[]
-): Promise<{ orders: Order[]; incomplete: boolean } | null> {
+): Promise<{ orders: Order[]; incomplete: boolean; missing: boolean } | null> {
 	const active = orders
 		.filter((o) => o.paymentMode && !FINAL_ORDER_STATES.includes(o.state))
 		.slice(0, 5);
 	if (active.length === 0) return null;
 
 	const results = await Promise.all(
-		active.map(async (o) => {
+		active.map(async (o): Promise<'ok' | 'missing' | 'error'> => {
 			try {
 				const res = await fetch('/api/orders/' + encodeURIComponent(o.id), {
 					cache: 'no-store',
 					signal: AbortSignal.timeout(8000)
 				});
-				if (!res.ok) return false;
+				if (res.status === 404) return 'missing';
+				if (!res.ok) return 'error';
 				const p = (await res.json()) as Pick<
 					Order,
 					'state' | 'queueNumber' | 'uniqueCode' | 'payTotal' | 'expiresAt'
 				>;
-				syncOrderState(o.id, p.state, p.queueNumber, p);
-				return true;
+				try {
+					syncOrderState(o.id, p.state, p.queueNumber, p);
+				} catch {
+					/* pertahankan tampilan meski localStorage dibatasi */
+				}
+				return 'ok';
 			} catch {
 				/* offline: pertahankan status lokal terakhir */
-				return false;
+				return 'error';
 			}
 		})
 	);
 	return {
 		orders: listOrders().slice().reverse(),
-		incomplete: results.includes(false)
+		incomplete: results.includes('error'),
+		missing: results.includes('missing')
 	};
 }

@@ -56,6 +56,23 @@ export function startHeroRenderer(shim: PageShim, restarts = 1): void {
 	let splash: HTMLCanvasElement | undefined;
 	let covered: (() => void) | undefined;
 	let busy = false;
+	const cleanups: Array<() => void> = [];
+	const listenWin = (
+		type: string,
+		fn: EventListenerOrEventListenerObject,
+		opts?: boolean | AddEventListenerOptions
+	) => {
+		window.addEventListener(type, fn, opts);
+		cleanups.push(() => window.removeEventListener(type, fn, opts));
+	};
+	const listenDoc = (
+		type: string,
+		fn: EventListenerOrEventListenerObject,
+		opts?: boolean | AddEventListenerOptions
+	) => {
+		document.addEventListener(type, fn, opts);
+		cleanups.push(() => document.removeEventListener(type, fn, opts));
+	};
 	const send = (type: string, data?: unknown, transfer?: Transferable[]) => {
 		if (!stopped) worker.postMessage({ type, data }, transfer ?? []);
 	};
@@ -67,6 +84,7 @@ export function startHeroRenderer(shim: PageShim, restarts = 1): void {
 	function stop() {
 		if (stopped || !cup) return;
 		stopped = true;
+		for (const fn of cleanups.splice(0).reverse()) fn();
 		worker.terminate();
 		splash?.remove();
 		delete state.cup3d;
@@ -118,9 +136,9 @@ export function startHeroRenderer(shim: PageShim, restarts = 1): void {
 				};
 				const observer = new ResizeObserver(resize);
 				observer.observe(hero);
-				shim.onDestroy(() => observer.disconnect());
-				shim.addEventListener('resize', resize);
-				shim.docAdd('visibilitychange', () => send('visibility', document.hidden));
+				cleanups.push(() => observer.disconnect());
+				listenWin('resize', resize);
+				listenDoc('visibilitychange', () => send('visibility', document.hidden));
 				break;
 			}
 			case 'ready': {
@@ -138,14 +156,14 @@ export function startHeroRenderer(shim: PageShim, restarts = 1): void {
 				state.syncHeroCup?.(true);
 				state.wakeCup?.();
 				let dragging = false;
-				shim.addEventListener('pointerdown', (e) => {
+				listenWin('pointerdown', (e) => {
 					const pe = e as PointerEvent;
 					const target = pe.target as Element | null;
 					if (!target || !hero.contains(target) || target.closest('a,button')) return;
 					dragging = true;
 					send('pointerdown', pe.clientX);
 				});
-				shim.addEventListener(
+				listenWin(
 					'pointermove',
 					(e) => {
 						if (dragging) send('pointermove', (e as PointerEvent).clientX);
@@ -156,8 +174,8 @@ export function startHeroRenderer(shim: PageShim, restarts = 1): void {
 					if (dragging) send('pointerup');
 					dragging = false;
 				};
-				shim.addEventListener('pointerup', release);
-				shim.addEventListener('pointercancel', release);
+				listenWin('pointerup', release);
+				listenWin('pointercancel', release);
 				if (state.reduce) break;
 				const bootSplash = () => {
 					if (stopped || splash) return;
@@ -178,15 +196,17 @@ export function startHeroRenderer(shim: PageShim, restarts = 1): void {
 				if (dots) {
 					dots.addEventListener('pointerenter', bootSplash, { once: true });
 					dots.addEventListener('pointerdown', bootSplash, { once: true });
-					shim.onDestroy(() => {
+					cleanups.push(() => {
 						dots.removeEventListener('pointerenter', bootSplash);
 						dots.removeEventListener('pointerdown', bootSplash);
 					});
 				}
-				shim.setTimeout(() => {
+				const splashTimer = window.setTimeout(() => {
+					if (stopped || shim.dead) return;
 					if (scrollY < 8 && !state.lenis?.isSmooth) bootSplash();
 					else if (!splash) send('clearStudio');
 				}, 3500);
+				cleanups.push(() => clearTimeout(splashTimer));
 				break;
 			}
 			case 'painted':

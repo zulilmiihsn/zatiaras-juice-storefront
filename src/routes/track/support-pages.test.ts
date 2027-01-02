@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'svelte/server';
 import type { Order } from '$lib/core/contracts';
 import { FEEDBACK_CATS, statusLabel } from '$lib/support';
@@ -7,7 +7,7 @@ import Feedback from '../feedback/+page.svelte';
 import Confirmation from '../feedback/FeedbackConfirmation.svelte';
 import TrackHistory from './TrackHistory.svelte';
 import TrackHero from './TrackHero.svelte';
-import { normalizeTrackCode } from './track-helpers';
+import { normalizeTrackCode, refreshActiveOrders } from './track-helpers';
 
 describe('Bantuan dan pelacakan', () => {
 	it('offers all topics, outlets connected to the POS and direct assistance', () => {
@@ -72,5 +72,41 @@ describe('Bantuan dan pelacakan', () => {
 		expect(render(TrackHistory, { props: { ...props, orders: [] } }).body).toContain(
 			'href="/menu"'
 		);
+		const missingBody = render(TrackHistory, {
+			props: { ...props, refreshMissing: true }
+		}).body;
+		expect(missingBody).toContain('60 hari');
+		expect(missingBody).not.toContain('Coba lagi');
+	});
+
+	it('distinguishes 404 expired orders from network failures in refreshActiveOrders', async () => {
+		const activeOrder: Order = {
+			id: 'ZT-OLD123',
+			outletId: 'juanda',
+			paymentMode: 'CASHIER',
+			pickupSlotId: 'test',
+			contact: { name: 'Ayu', whatsapp: '' },
+			state: 'AWAITING_CASHIER',
+			items: [],
+			total: 14000
+		};
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => new Response(null, { status: 404 }))
+		);
+		expect(await refreshActiveOrders([activeOrder])).toMatchObject({
+			incomplete: false,
+			missing: true
+		});
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => Promise.reject(new Error('offline')))
+		);
+		expect(await refreshActiveOrders([activeOrder])).toMatchObject({
+			incomplete: true,
+			missing: false
+		});
 	});
 });
+
+afterEach(() => vi.unstubAllGlobals());

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import type { OrderState } from '$lib/core/contracts';
 	import { FINAL_ORDER_STATES } from '$lib/core/order-machine';
 	import { statusLabel } from '$lib/support';
@@ -7,11 +7,13 @@
 
 	let { state: status }: { state: OrderState | undefined } = $props();
 	let context: AudioContext | undefined;
+	let audioSupported = $state(false);
 	let enabled = $state(false);
 	let muted = false;
 	let button = $state<HTMLButtonElement>();
 	function unlock(event: MouseEvent) {
-		if (!event.isTrusted || !button || button.contains(event.target as Node)) return;
+		if (!audioSupported || !event.isTrusted || !button || button.contains(event.target as Node))
+			return;
 		void enable(false);
 	}
 	let audioError = $state(false);
@@ -25,7 +27,13 @@
 	}
 
 	async function enable(preview: boolean) {
-		if (muted || context?.state === 'running') return;
+		if (
+			!audioSupported ||
+			muted ||
+			context?.state === 'running' ||
+			typeof AudioContext === 'undefined'
+		)
+			return;
 		try {
 			audioError = false;
 			const audio = (context ??= new AudioContext());
@@ -61,6 +69,10 @@
 		if (context?.state === 'running') ringOrderBell(context, next === 'READY');
 	});
 
+	onMount(() => {
+		audioSupported = typeof AudioContext !== 'undefined';
+	});
+
 	$effect(() => announcer.update(status));
 
 	onDestroy(() => {
@@ -91,7 +103,7 @@
 	</svg>
 {/snippet}
 
-{#if !status || !FINAL_ORDER_STATES.includes(status)}
+{#if audioSupported && (!status || !FINAL_ORDER_STATES.includes(status))}
 	<button
 		bind:this={button}
 		type="button"
