@@ -91,7 +91,7 @@
 	</svg>
 {/snippet}
 
-{#if typeof AudioContext !== 'undefined' && (!status || !FINAL_ORDER_STATES.includes(status))}
+{#if !status || !FINAL_ORDER_STATES.includes(status)}
 	<button
 		bind:this={button}
 		type="button"

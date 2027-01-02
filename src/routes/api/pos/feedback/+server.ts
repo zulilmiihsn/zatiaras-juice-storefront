@@ -13,7 +13,7 @@ export const GET: RequestHandler = async ({ request, url, platform }) => {
 	const outletId = url.searchParams.get('outlet') ?? '';
 	if (!isValidOutletId(outletId)) return json({ error: 'unknown_outlet' }, { status: 400 });
 	return json(
-		{ outletId, items: await listFeedback(env.DB, outletId, Date.now()) },
+		{ outletId, items: await listFeedback(env.DB, outletId) },
 		{ headers: { 'cache-control': 'no-store' } }
 	);
 };

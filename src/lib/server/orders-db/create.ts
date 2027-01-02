@@ -1,7 +1,7 @@
 import type { OrderItem, PaymentMode } from '$lib/core/contracts';
 import type { GroupPickup } from '$lib/core/order-pricing';
 import { makeOrderCode } from '$lib/core/order-code';
-import { expireStale, purgeOld } from './lifecycle';
+import { expireStale } from './lifecycle';
 import {
 	AWAITING_TTL_MS,
 	expiresAt,
@@ -76,9 +76,6 @@ export async function createOrder(
 		}
 		return { ok: false, error: 'rate_limited' };
 	}
-
-	// Masa simpan 60 hari (Kebijakan Privasi): setiap pesanan baru ikut membersihkan data lama.
-	await purgeOld(db, now);
 
 	// Bebaskan kode unik milik pesanan yang sudah lewat batas waktu sebelum memilih kode baru.
 	await expireStale(db, o.outletId, now);

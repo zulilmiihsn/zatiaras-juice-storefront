@@ -14,8 +14,10 @@ export async function expireStale(db: D1Database, outletId: string, now: number)
 		.run();
 }
 
-// Hapus pesanan dan riwayat statusnya yang lewat masa simpan 60 hari, serta catatan batas
-// pengunjung yang lewat 30 menit, di semua outlet.
+const FEEDBACK_RETAIN_MS = 90 * 24 * 60 * 60 * 1000;
+
+// Dijalankan cron harian di worker/order-events.ts, untuk semua outlet. Janji Kebijakan Privasi:
+// pesanan dan riwayat statusnya 60 hari, masukan pelanggan 90 hari. Batas pengunjung 30 menit.
 export async function purgeOld(db: D1Database, now: number): Promise<void> {
 	await db
 		.prepare('DELETE FROM order_events WHERE at < ?')
@@ -28,6 +30,10 @@ export async function purgeOld(db: D1Database, now: number): Promise<void> {
 	await db
 		.prepare('DELETE FROM order_visitors WHERE at <= ?')
 		.bind(now - AWAITING_TTL_MS)
+		.run();
+	await db
+		.prepare('DELETE FROM feedback WHERE created_at < ?')
+		.bind(now - FEEDBACK_RETAIN_MS)
 		.run();
 }
 

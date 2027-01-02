@@ -35,6 +35,7 @@ $config = @{
     name=$worker; account_id=$account; main='../worker/order-events.ts'
     durable_objects=@{ bindings=@(@{ name='ORDER_EVENTS'; class_name='OrderEvents' }) }
     migrations=@(@{ tag='order-events-v1'; new_sqlite_classes=@('OrderEvents') })
+    triggers=@{ crons=@('0 19 * * *') }
     compatibility_date='2026-09-15'; compatibility_flags=@('nodejs_als')
     assets=@{ binding='ASSETS'; directory='../.svelte-kit/cloudflare' }
     d1_databases=@(@{ binding='DB'; database_name=$database; database_id=$dbId; migrations_dir='../migrations' })

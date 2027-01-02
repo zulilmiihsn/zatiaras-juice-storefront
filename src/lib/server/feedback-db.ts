@@ -4,7 +4,6 @@ import { isOrderCode } from '$lib/core/order-code';
 import { getOutlet } from '$lib/core/outlets';
 import { FEEDBACK_CATS, FEEDBACK_NOTE_MAX } from '$lib/support';
 
-const RETAIN_MS = 90 * 24 * 60 * 60 * 1000;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 export interface FeedbackInput {
@@ -35,16 +34,8 @@ export function parseFeedback(raw: unknown): FeedbackInput | string {
 	return { id, outletId, category: topic.id, note: note.trim(), orderId: code, whatsapp: phone };
 }
 
-async function purgeFeedback(db: D1Database, now: number): Promise<void> {
-	await db
-		.prepare('DELETE FROM feedback WHERE created_at < ?')
-		.bind(now - RETAIN_MS)
-		.run();
-}
-
 /** Aman diulang: kiriman ulang dengan id yang sama tidak membuat masukan kedua. */
 export async function saveFeedback(db: D1Database, f: FeedbackInput, now: number): Promise<void> {
-	await purgeFeedback(db, now);
 	await db
 		.prepare(
 			`INSERT OR IGNORE INTO feedback (id, outlet_id, category, note, order_id, whatsapp, created_at)
@@ -59,8 +50,7 @@ export async function hasFeedback(db: D1Database, id: string): Promise<boolean> 
 }
 
 /** Yang belum selesai lebih dulu, lalu yang terbaru. */
-export async function listFeedback(db: D1Database, outletId: string, now: number) {
-	await purgeFeedback(db, now);
+export async function listFeedback(db: D1Database, outletId: string) {
 	// shortcut: 100 masukan per outlet, tambah halaman kalau outlet melewatinya dalam 90 hari.
 	const { results } = await db
 		.prepare(
