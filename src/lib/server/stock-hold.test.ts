@@ -186,11 +186,18 @@ describe('pesanan web terbuka memegang stok', () => {
 
 	it('tidak melepas stok bila hasil commit D1 tidak diketahui', async () => {
 		const batch = db.batch.bind(db);
-		vi.spyOn(db, 'batch').mockImplementationOnce(async (statements) => {
-			await batch(statements);
-			throw new Error('D1 response lost');
+		let lost = false;
+		vi.spyOn(db, 'batch').mockImplementation(async (statements) => {
+			const response = await batch(statements);
+			// Putuskan balasan tepat setelah pesanan tersimpan, bukan saat memproses kedaluwarsa.
+			if (!lost && (await db.prepare('SELECT id FROM orders').first())) {
+				lost = true;
+				throw new Error('D1 response lost');
+			}
+			return response;
 		});
 		const result = await order();
+		expect(lost).toBe(true);
 		expect(result.body.id).toBe(checks[0].reservation.orderId);
 		expect(releases).toHaveLength(0);
 	});

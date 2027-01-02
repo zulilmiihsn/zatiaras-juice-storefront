@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { d1, items, mk } from './d1-fixture';
 import {
 	createOrder,
+	findCheckout,
 	getPublicOrder,
 	listAwaiting,
 	listReconciliation,
@@ -17,6 +18,47 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe('orders-db (SQL sungguhan)', () => {
+	it.each(['CASHIER', 'KIOSK_QRIS', 'GROUP'] as const)(
+		'retry %s mengikuti batas kedaluwarsa tanpa membuat pesanan baru',
+		async (mode) => {
+			const db = d1();
+			const identity = { key: crypto.randomUUID(), fingerprint: 'first' };
+			const now = Date.now();
+			const group =
+				mode === 'GROUP' ? { whatsapp: '628123456789', pickupAt: now + 3600000 } : undefined;
+			const made = await createOrder(
+				db,
+				{
+					outletId: 'juanda',
+					name: 'Uji',
+					pickupNote: 'Ambil',
+					total: 22000,
+					items,
+					identity,
+					group,
+					paymentMode: mode === 'KIOSK_QRIS' ? mode : 'CASHIER'
+				},
+				now
+			);
+			if (!made.ok) throw new Error(made.error);
+			const cutoff = group ? group.pickupAt : now + 1800001;
+			expect(await findCheckout(db, identity, cutoff - 1)).toMatchObject({ state: made.state });
+			vi.setSystemTime(cutoff);
+			const retries = await Promise.all([findCheckout(db, identity), findCheckout(db, identity)]);
+			for (const result of retries) expect(result).toMatchObject({ id: made.id, state: 'EXPIRED' });
+			const expired = await db
+				.prepare(
+					"SELECT from_state, at FROM order_events WHERE order_id = ? AND to_state = 'EXPIRED'"
+				)
+				.bind(made.id)
+				.all();
+			expect(expired.results).toEqual([{ from_state: made.state, at: made.expiresAt }]);
+			expect(await db.prepare('SELECT id, state FROM orders').all()).toMatchObject({
+				results: [{ id: made.id, state: 'EXPIRED' }]
+			});
+		}
+	);
+
 	it('satu checkout paralel menghasilkan satu order dan satu event', async () => {
 		const db = d1();
 		const o = {
