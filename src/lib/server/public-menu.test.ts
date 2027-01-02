@@ -3,8 +3,13 @@ import { MENU } from '$lib/data/menu';
 import type { LiveMenu, PosCatalogItem } from '$lib/core/live-menu';
 
 const getLiveMenu = vi.hoisted(() => vi.fn());
-vi.mock('./pos-menu', async (original) => ({ ...(await original<object>()), getLiveMenu }));
-const { displayMenu, publicMenu } = await import('./public-menu');
+const clearMenuCache = vi.hoisted(() => vi.fn());
+vi.mock('./pos-menu', async (original) => ({
+	...(await original<object>()),
+	getLiveMenu,
+	clearMenuCache
+}));
+const { displayMenu, invalidateDisplayMenu, publicMenu } = await import('./public-menu');
 
 const [first, second] = MENU;
 const product: PosCatalogItem = {
@@ -27,20 +32,29 @@ const live = (): LiveMenu => ({
 	catalog: [product, extra]
 });
 
-function platform(cache: { match: unknown; put: unknown }) {
+function platform(
+	cache: { match?: unknown; put?: unknown; delete?: unknown },
+	opts: { url?: string; withCtx?: boolean } = {}
+) {
 	const waitUntil = vi.fn();
 	return {
 		waitUntil,
 		value: {
-			env: { POS_MENU_URL: 'https://pos.test.invalid' },
-			ctx: { waitUntil },
+			env:
+				opts.url === undefined
+					? { POS_MENU_URL: 'https://pos.test.invalid' }
+					: { POS_MENU_URL: opts.url },
+			...(opts.withCtx === false ? {} : { ctx: { waitUntil } }),
 			caches: { default: cache }
 		} as unknown as App.Platform
 	};
 }
 
 describe('public menu', () => {
-	beforeEach(() => getLiveMenu.mockReset().mockImplementation(async () => live()));
+	beforeEach(() => {
+		getLiveMenu.mockReset().mockImplementation(async () => live());
+		clearMenuCache.mockReset();
+	});
 	afterEach(() => vi.restoreAllMocks());
 
 	it('links POS products to website pages and hides items the POS does not sell', async () => {
@@ -93,5 +107,40 @@ describe('public menu', () => {
 		};
 		const { value } = platform({ match: fail, put: fail });
 		expect((await displayMenu(value, 'juanda'))?.items).toHaveLength(MENU.length);
+	});
+
+	it('normalizes trailing slashes or missing POS_MENU_URL and handles missing ctx on refresh', async () => {
+		const putSlash = vi.fn();
+		const withSlash = platform(
+			{ match: async () => undefined, put: putSlash },
+			{
+				url: 'https://pos.test.invalid/custom/'
+			}
+		);
+		await displayMenu(withSlash.value, 'juanda');
+		expect(putSlash.mock.calls[0][0]).toBe('https://pos.test.invalid/__web-display-menu/v1/juanda');
+
+		const putMissing = vi.fn();
+		const withoutUrl = platform({ match: async () => undefined, put: putMissing }, { url: '' });
+		await displayMenu(withoutUrl.value, 'juanda');
+		expect(putMissing.mock.calls[0][0]).toBe(
+			'https://menu-cache.internal/__web-display-menu/v1/juanda'
+		);
+
+		const menu = { items: [], catalog: [] };
+		const noCtx = platform(
+			{ match: async () => Response.json({ at: Date.now() - 10 * 60_000, menu }), put: vi.fn() },
+			{ withCtx: false }
+		);
+		expect(await displayMenu(noCtx.value, 'juanda')).toEqual(menu);
+		await vi.waitFor(() => expect(getLiveMenu).toHaveBeenCalledTimes(3));
+	});
+
+	it('invalidates both the Cache API entry and isolate menu cache for an outlet', async () => {
+		const del = vi.fn(async () => true);
+		const { value } = platform({ delete: del }, { url: 'https://pos.test.invalid/' });
+		await invalidateDisplayMenu(value, 'juanda');
+		expect(clearMenuCache).toHaveBeenCalledWith('juanda');
+		expect(del).toHaveBeenCalledWith('https://pos.test.invalid/__web-display-menu/v1/juanda');
 	});
 });

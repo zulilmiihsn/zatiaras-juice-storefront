@@ -62,4 +62,35 @@ describe('group', () => {
 		});
 		expect(b[0].id).not.toBe(b[1].id);
 	});
+
+	it('menyaring data localStorage yang rusak atau bukan array di listGroups', () => {
+		const valid = {
+			id: 'GR-AAA222',
+			outletId: 'juanda',
+			name: 'Ayu',
+			whatsapp: '081234567890',
+			schedule: 'Besok',
+			lines: [{ menuItemId: 'jus-alpukat', qty: 2 }],
+			state: 'REVIEWING'
+		};
+		const corrupted = [
+			valid,
+			null,
+			{ ...valid, id: '' },
+			{ ...valid, state: 'INVALID_STATE' },
+			{ ...valid, lines: [{ menuItemId: 'jus-alpukat', qty: 0 }] },
+			{ ...valid, lines: 'not-an-array' }
+		];
+		let raw = JSON.stringify(corrupted);
+		vi.stubGlobal('localStorage', {
+			getItem: () => raw
+		});
+		try {
+			expect(listGroups()).toEqual([valid]);
+			raw = '{"not":"an-array"}';
+			expect(listGroups()).toEqual([]);
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
 });

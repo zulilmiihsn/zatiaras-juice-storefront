@@ -137,6 +137,29 @@ describe('getLiveMenu', () => {
 		).toBeNull();
 	});
 
+	it('coalesces concurrent browsing fetches for the same outlet while bypassing forCheckout', async () => {
+		let release!: () => void;
+		const gate = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		const fetchImpl = vi.fn(async (input: string) => {
+			const outlet = new URL(input).searchParams.get('outlet')!;
+			if (outlet === 'juanda') await gate;
+			return ok(outlet);
+		});
+		const first = getLiveMenu(env, 'juanda', { fetchImpl, now: 1000 });
+		const second = getLiveMenu(env, 'juanda', { fetchImpl, now: 1001 });
+		const checkout = getLiveMenu(env, 'juanda', { fetchImpl, now: 1002, forCheckout: true });
+		const other = getLiveMenu(env, 'kutilang', { fetchImpl, now: 1000 });
+		release();
+		const [a, b, c, d] = await Promise.all([first, second, checkout, other]);
+		expect(a).toBe(b);
+		expect(c?.outletId).toBe('juanda');
+		expect(d?.outletId).toBe('kutilang');
+		// 1 shared browsing fetch for juanda + 1 uncoalesced checkout fetch + 1 fetch for kutilang.
+		expect(fetchImpl).toHaveBeenCalledTimes(3);
+	});
+
 	it('respons 401/tak valid tidak pernah dianggap menu', async () => {
 		expect(
 			await getLiveMenu(env, 'juanda', {

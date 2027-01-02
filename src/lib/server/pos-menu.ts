@@ -31,9 +31,16 @@ const MIN_TOKEN = 24;
 
 // Cache per-isolate. Cukup untuk menahan lonjakan kunjungan; isolate baru hanya mengambil ulang.
 const memory = new Map<string, { menu: LiveMenu; revision?: string }>();
+const inFlight = new Map<string, Promise<LiveMenu | null>>();
 
-export function clearMenuCache(): void {
-	memory.clear();
+export function clearMenuCache(outletId?: string): void {
+	if (!outletId) {
+		memory.clear();
+		inFlight.clear();
+		return;
+	}
+	memory.delete(outletId);
+	for (const key of inFlight.keys()) if (key.includes(`|${outletId}|`)) inFlight.delete(key);
 }
 
 export function posMenuConfig(env: MenuEnv | undefined): { base: string; token: string } | null {
@@ -163,30 +170,45 @@ export async function getLiveMenu(
 	const entry = opts.forCheckout ? undefined : memory.get(outletId);
 	const cached =
 		opts.revision === undefined || opts.revision === entry?.revision ? entry?.menu : undefined;
-	const freshFor = opts.refresh ? 10_000 : FRESH_MS;
-	if (cached && now - cached.fetchedAt < freshFor) return cached;
-	try {
-		const response = await (opts.fetchImpl ?? fetch)(
-			`${cfg.base}/api/public/menu?outlet=${encodeURIComponent(outletId)}`,
-			{
-				headers: { authorization: `Bearer ${cfg.token}`, accept: 'application/json' },
-				redirect: 'manual',
-				signal: AbortSignal.timeout(TIMEOUT_MS)
+	if (cached && now - cached.fetchedAt < (opts.refresh ? 10_000 : FRESH_MS)) return cached;
+	const load = async (): Promise<LiveMenu | null> => {
+		try {
+			const response = await (opts.fetchImpl ?? fetch)(
+				`${cfg.base}/api/public/menu?outlet=${encodeURIComponent(outletId)}`,
+				{
+					headers: { authorization: `Bearer ${cfg.token}`, accept: 'application/json' },
+					redirect: 'manual',
+					signal: AbortSignal.timeout(TIMEOUT_MS)
+				}
+			);
+			if (response.ok) {
+				const fresh = parse(outletId, await response.json().catch(() => null), now);
+				if (fresh) {
+					if ((memory.get(outletId)?.menu.fetchedAt ?? -1) <= now)
+						memory.set(outletId, { menu: fresh, revision: opts.revision });
+					return fresh;
+				}
 			}
-		);
-		if (response.ok) {
-			const fresh = parse(outletId, await response.json().catch(() => null), now);
-			if (fresh) {
-				if ((memory.get(outletId)?.menu.fetchedAt ?? -1) <= now)
-					memory.set(outletId, { menu: fresh, revision: opts.revision });
-				return fresh;
-			}
+			console.warn('[pos-menu] respons menu POS tidak dipakai', response.status);
+		} catch (error) {
+			console.warn('[pos-menu] gagal mengambil menu POS', error);
 		}
-		console.warn('[pos-menu] respons menu POS tidak dipakai', response.status);
-	} catch (error) {
-		console.warn('[pos-menu] gagal mengambil menu POS', error);
+		return null;
+	};
+	let fresh: LiveMenu | null;
+	if (opts.forCheckout) fresh = await load();
+	else {
+		const flightKey = `${cfg.base}|${outletId}|${opts.revision ?? ''}`;
+		let pending = inFlight.get(flightKey);
+		if (!pending) {
+			pending = load().finally(() => {
+				if (inFlight.get(flightKey) === pending) inFlight.delete(flightKey);
+			});
+			inFlight.set(flightKey, pending);
+		}
+		fresh = await pending;
 	}
-	return !opts.refresh && cached && now - cached.fetchedAt < STALE_MS ? cached : null;
+	return fresh ?? (!opts.refresh && cached && now - cached.fetchedAt < STALE_MS ? cached : null);
 }
 
 const stockLines = (items: OrderItem[]) =>

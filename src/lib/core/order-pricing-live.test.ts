@@ -30,8 +30,8 @@ const item = (over: Partial<PosMenuItem> = {}): PosMenuItem => ({
 });
 
 describe('priceOrder dengan menu hidup POS', () => {
-	it('tidak memberi ukuran, manis, atau es pada camilan', () => {
-		const product = item({ id: 'snack' });
+	it('tidak memberi ukuran, manis, atau es pada camilan dan menolak JUMBO pada camilan', () => {
+		const product = item({ id: 'snack', jumboPrice: 31000 });
 		const catalog = {
 			...live([product]),
 			byId: new Map([['snack', product]]),
@@ -39,8 +39,15 @@ describe('priceOrder dengan menu hidup POS', () => {
 		};
 		const line = { posProductId: 'snack', qty: 1, sweet: 'LESS' as const };
 		const priced = priceOrder({ ...req, items: [line] }, now, catalog);
-		expect(priced.ok && priced.items[0]).toMatchObject({ posProductId: 'snack' });
+		expect(priced.ok && priced.items[0]).toMatchObject({ posProductId: 'snack', unitPrice: 24000 });
 		expect(priced.ok && Object.keys(priced.items[0])).not.toContain('sweet');
+		expect(
+			priceOrder(
+				{ ...req, items: [{ posProductId: 'snack', qty: 1, size: 'JUMBO' }] },
+				now,
+				catalog
+			)
+		).toEqual({ ok: false, error: 'option_invalid' });
 	});
 
 	it('membatasi jumlah gabungan per produk POS pada checkout biasa dan grup', () => {

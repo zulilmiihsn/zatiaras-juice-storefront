@@ -93,7 +93,11 @@ export function readPendingGroup(): PendingGroup | null {
 }
 
 export function clearPendingGroupStorage(): void {
-	sessionStorage.removeItem(PENDING_GROUP_KEY);
+	try {
+		sessionStorage.removeItem(PENDING_GROUP_KEY);
+	} catch {
+		/* abaikan pembatasan penyimpanan browser */
+	}
 }
 
 export interface GroupFormFields {

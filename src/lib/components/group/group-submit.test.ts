@@ -7,7 +7,12 @@ import {
 	postPendingGroupOrder,
 	validateGroupDetails
 } from './group-submit';
-import { PENDING_GROUP_KEY, type GroupLine, type PendingGroup } from './group-types';
+import {
+	clearPendingGroupStorage,
+	PENDING_GROUP_KEY,
+	type GroupLine,
+	type PendingGroup
+} from './group-types';
 
 vi.mock('$app/environment', () => ({ browser: true }));
 
@@ -136,5 +141,14 @@ describe('group order submission', () => {
 			ok: false,
 			clearPending: false
 		});
+	});
+
+	it('ignores storage exceptions when clearing pending group storage', () => {
+		vi.stubGlobal('sessionStorage', {
+			removeItem() {
+				throw new DOMException('Blocked', 'SecurityError');
+			}
+		});
+		expect(() => clearPendingGroupStorage()).not.toThrow();
 	});
 });

@@ -51,11 +51,12 @@ export default async function startCup3d(shim: Shim, assets: HomeAssets): Promis
 		ZJ.wakeCup?.();
 	};
 	// iOS bisa mencabut context WebGL saat memori sempit. Tanpa ini cup hilang karena fotonya tetap tersembunyi.
-	canvas.addEventListener('webglcontextlost', () => {
+	const onContextLost = () => {
 		if (shim.dead) return;
 		if (shim.state) shim.onContextLost?.();
 		else showPhoto();
-	});
+	};
+	canvas.addEventListener('webglcontextlost', onContextLost);
 	const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 	renderer.setPixelRatio(Math.min(1.5, ZJ.pixelRatio ?? window.devicePixelRatio));
 	renderer.setClearColor(0x000000, 0);
@@ -246,11 +247,35 @@ export default async function startCup3d(shim: Shim, assets: HomeAssets): Promis
 	shim.onDestroy(() => {
 		try {
 			animator.cancel();
+			canvas.removeEventListener('webglcontextlost', onContextLost);
 			if ('style' in canvas) canvas.style.visibility = 'hidden';
 			delete ZJ.cup3d;
 			shim.root?.classList.remove('gl3d');
 			globalThis.setTimeout(() => {
 				try {
+					const geometries = new Set<THREE.BufferGeometry>();
+					const materials = new Set<THREE.Material>();
+					const collect = (root: THREE.Object3D) => {
+						root.traverse((obj) => {
+							if (!obj.isMesh) return;
+							const mesh = obj as THREE.Mesh;
+							if (mesh.geometry) geometries.add(mesh.geometry);
+							if (mesh.material) materials.add(mesh.material);
+						});
+					};
+					collect(scene);
+					collect(floor);
+					collect(shadow);
+					collect(toppings);
+					materials.add(juiceMat);
+					materials.add(redMat);
+					materials.add(logoMat);
+					for (const geo of geometries) geo.dispose();
+					for (const mat of materials) {
+						const map = (mat as { map?: THREE.Texture | null }).map;
+						if (map && map !== logoTex) map.dispose();
+						mat.dispose();
+					}
 					pulpNoiseTex.dispose();
 					dummyTex.dispose();
 					flavorAssets.dispose();

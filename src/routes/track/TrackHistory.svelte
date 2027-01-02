@@ -11,10 +11,18 @@
 		loadingHistory: boolean;
 		refreshing: boolean;
 		refreshIncomplete: boolean;
+		refreshMissing?: boolean;
 		onrefresh: () => void;
 	}
 
-	let { orders, loadingHistory, refreshing, refreshIncomplete, onrefresh }: Props = $props();
+	let {
+		orders,
+		loadingHistory,
+		refreshing,
+		refreshIncomplete,
+		refreshMissing = false,
+		onrefresh
+	}: Props = $props();
 </script>
 
 <!-- Pesanan yang dibuat di HP ini -->
@@ -53,10 +61,16 @@
 		</div>
 	{:else}
 		<p class="history-note">Tersimpan di perangkat ini.</p>
-		{#if refreshing || refreshIncomplete}
+		{#if refreshing || refreshIncomplete || refreshMissing}
 			<div class="history-notice">
 				<p role="status">
-					{refreshing ? 'Memperbarui status pesanan…' : 'Sebagian status belum bisa diperbarui.'}
+					{#if refreshing}
+						Memperbarui status pesanan…
+					{:else if refreshIncomplete}
+						Sebagian status belum bisa diperbarui.
+					{:else}
+						Sebagian pesanan tidak lagi tersimpan di server (riwayat server disimpan 60 hari).
+					{/if}
 				</p>
 				{#if refreshIncomplete}
 					<button type="button" class="text-link tap-scale" onclick={onrefresh}> Coba lagi </button>
