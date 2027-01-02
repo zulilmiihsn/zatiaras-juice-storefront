@@ -3,6 +3,7 @@ import { POST as send } from '../../routes/api/feedback/+server';
 import { GET as list } from '../../routes/api/pos/feedback/+server';
 import { POST as finish } from '../../routes/api/pos/feedback/[id]/done/+server';
 import { d1 } from './d1-fixture';
+import { purgeOld } from './orders-db';
 
 const TOKEN = 'fixture-token-for-local-integration';
 const setup = () => {
@@ -101,9 +102,9 @@ describe('masukan pelanggan', () => {
 		for (let i = 0; i < 5; i++) expect((await t.post(t.base())).status).toBe(201);
 		expect((await t.post(t.base())).status).toBe(429);
 		expect((await t.post(t.base(), '203.0.113.8')).status).toBe(201);
-		vi.setSystemTime(Date.parse('2027-03-31T03:00:00Z'));
+		await purgeOld(t.platform.env.DB, Date.parse('2027-03-31T03:00:00Z'));
 		expect(await t.read('juanda')).toHaveLength(6);
-		vi.setSystemTime(Date.parse('2027-04-02T03:00:00Z'));
+		await purgeOld(t.platform.env.DB, Date.parse('2027-04-02T03:00:00Z'));
 		expect(await t.read('juanda')).toEqual([]);
 	});
 });

@@ -82,7 +82,7 @@ export default {
 		if (!order) return new Response(null, { status: 404 });
 		return env.ORDER_EVENTS.getByName(match![1]).fetch(request);
 	},
-	// Janji hapus 60 hari di halaman Privasi tetap berlaku walau tidak ada pesanan baru.
+	// Satu-satunya tempat janji hapus data di halaman Privasi dijalankan.
 	async scheduled(event: ScheduledController, env: OrderEventsEnv): Promise<void> {
 		await purgeOld(env.DB, event.scheduledTime);
 	}

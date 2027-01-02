@@ -6,6 +6,7 @@ import {
 	listAwaiting,
 	listReconciliation,
 	moveState,
+	purgeOld,
 	staffCanMove
 } from './orders-db';
 
@@ -127,14 +128,15 @@ describe('orders-db (SQL sungguhan)', () => {
 		expect((await getPublicOrder(db, a, now))?.state).toBe('EXPIRED');
 	});
 
-	it('masa simpan 60 hari: pesanan baru menghapus data lama di semua outlet', async () => {
+	it('masa simpan 60 hari: pembersihan harian menghapus data lama di semua outlet', async () => {
 		const db = d1();
 		const now = 100 * 86400e3;
 		const old = ((await mk(db, now - 61 * 86400e3, 'merah-delima')) as { id: string }).id;
 		await moveState(db, old, 'merah-delima', 'CANCELLED', now - 61 * 86400e3);
 		const keep = ((await mk(db, now - 59 * 86400e3)) as { id: string }).id;
-		expect(await getPublicOrder(db, old, now)).not.toBeNull(); // belum ada pesanan baru, belum dibersihkan
-		await mk(db, now); // pesanan baru memicu pembersihan
+		await mk(db, now); // checkout tidak ikut membersihkan
+		expect(await getPublicOrder(db, old, now)).not.toBeNull();
+		await purgeOld(db, now);
 		expect(await getPublicOrder(db, old, now)).toBeNull();
 		expect(await getPublicOrder(db, keep, now)).not.toBeNull();
 		const left = await db
