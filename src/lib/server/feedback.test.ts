@@ -96,6 +96,19 @@ describe('masukan pelanggan', () => {
 		expect((await t.done(body.id, 'juanda', 'salah')).status).toBe(401);
 	});
 
+	it('menyembunyikan dan menolak perubahan setelah 90 hari meski cron belum berjalan', async () => {
+		const now = Date.parse('2027-01-01T03:00:00Z');
+		vi.useFakeTimers({ toFake: ['Date'], now });
+		const t = setup();
+		const feedback = t.base();
+		expect((await t.post(feedback)).status).toBe(201);
+		vi.setSystemTime(now + 90 * 86400e3);
+		expect(await t.read('juanda')).toHaveLength(1);
+		vi.setSystemTime(now + 90 * 86400e3 + 1);
+		expect(await t.read('juanda')).toEqual([]);
+		expect((await t.done(feedback.id, 'juanda')).status).toBe(404);
+	});
+
 	it('membatasi kiriman per pengunjung dan menghapus masukan setelah 90 hari', async () => {
 		vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2027-01-01T03:00:00Z') });
 		const t = setup();

@@ -23,23 +23,24 @@
 		stockFilterOn
 	}: Props = $props();
 
-	let categoryNav: HTMLElement;
+	let categoryNav: HTMLElement | undefined = $state();
 
 	// Jaga kategori aktif tetap terlihat saat datang dari link di homepage.
 	$effect(() => {
+		const row = categoryNav;
 		const slug = activeCategorySlug;
-		const frame = requestAnimationFrame(() => {
-			const selected = categoryNav.querySelector<HTMLElement>('[aria-current]');
-			if (!selected || !slug) {
-				categoryNav.scrollLeft = 0;
-				return;
-			}
-			const start = selected.offsetLeft;
-			const end = start + selected.offsetWidth;
-			if (start < categoryNav.scrollLeft || end > categoryNav.scrollLeft + categoryNav.clientWidth)
-				categoryNav.scrollLeft = (start + end - categoryNav.clientWidth) / 2;
-		});
-		return () => cancelAnimationFrame(frame);
+		const hasSelectedCategory = outletSections.some((section) => section.slug === slug);
+		if (!row) return;
+		if (!hasSelectedCategory) {
+			row.scrollLeft = 0;
+			return;
+		}
+		const selected = row.querySelector<HTMLElement>('[aria-current="page"]');
+		if (!selected) return;
+		const start = selected.offsetLeft;
+		const end = start + selected.offsetWidth;
+		if (start < row.scrollLeft || end > row.scrollLeft + row.clientWidth)
+			row.scrollLeft = (start + end - row.clientWidth) / 2;
 	});
 </script>
 

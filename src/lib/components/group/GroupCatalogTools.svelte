@@ -30,6 +30,21 @@
 
 	let toolsSentinel: HTMLDivElement | undefined = $state();
 	let toolsStuck = $state(false);
+	let categoryRow: HTMLDivElement | undefined = $state();
+
+	$effect(() => {
+		const row = categoryRow;
+		const slug = activeCategory;
+		const hasSelectedCategory = sections.some((section) => section.slug === slug);
+		if (!row) return;
+		if (!hasSelectedCategory) {
+			row.scrollLeft = 0;
+			return;
+		}
+		const selected = row.querySelector<HTMLButtonElement>('[aria-pressed="true"]');
+		if (selected)
+			row.scrollLeft = selected.offsetLeft - (row.clientWidth - selected.offsetWidth) / 2;
+	});
 
 	onMount(() => {
 		if (!toolsSentinel || !('IntersectionObserver' in window)) return;
@@ -89,16 +104,14 @@
 		{/if}
 	</div>
 	{#if sections.length > 1}
-		<div class="categories" role="group" aria-label="Filter kategori">
+		<div bind:this={categoryRow} class="categories" role="group" aria-label="Filter kategori">
 			{#each [{ slug: '', name: 'Semua' }, ...sections] as entry (entry.slug)}
 				<button
 					type="button"
 					class="tap-scale"
 					aria-label={entry.name}
 					aria-pressed={activeCategory === entry.slug}
-					onclick={({ currentTarget: tab }) => {
-						const row = tab.parentElement!;
-						row.scrollLeft = tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2;
+					onclick={() => {
 						activeCategory = entry.slug;
 						onfilter();
 					}}

@@ -1,7 +1,7 @@
 import type { OrderItem, PaymentMode } from '$lib/core/contracts';
 import type { GroupPickup } from '$lib/core/order-pricing';
 import { makeOrderCode } from '$lib/core/order-code';
-import { expireStale } from './lifecycle';
+import { expireStale, needsExpiryCheck } from './lifecycle';
 import {
 	AWAITING_TTL_MS,
 	expiresAt,
@@ -18,12 +18,16 @@ import { availableCode } from './unique-code';
 // Retry harus memulihkan quote dan jendela ambil yang asli meskipun harga POS sudah berubah.
 export async function findCheckout(
 	db: D1Database,
-	identity: CheckoutIdentity
+	identity: CheckoutIdentity,
+	now: number = Date.now()
 ): Promise<CreateResult | null> {
-	const row = await db
-		.prepare('SELECT * FROM orders WHERE checkout_key = ?')
-		.bind(identity.key)
-		.first<Row & { checkout_fingerprint: string; payment_mode: PaymentMode }>();
+	type CheckoutRow = Row & { checkout_fingerprint: string };
+	const lookup = db.prepare('SELECT * FROM orders WHERE checkout_key = ?').bind(identity.key);
+	let row = await lookup.first<CheckoutRow>();
+	if (row && row.checkout_fingerprint === identity.fingerprint && needsExpiryCheck(row, now)) {
+		await expireStale(db, row.outlet_id, now);
+		row = await lookup.first<CheckoutRow>();
+	}
 	if (!row) return null;
 	if (row.checkout_fingerprint !== identity.fingerprint) {
 		return { ok: false, error: 'idempotency_conflict' };
@@ -71,7 +75,7 @@ export async function createOrder(
 		.first<{ n: number }>();
 	if ((recent?.n ?? 0) >= MAX_PER_MINUTE) {
 		if (o.identity) {
-			const prior = await findCheckout(db, o.identity);
+			const prior = await findCheckout(db, o.identity, now);
 			if (prior) return prior;
 		}
 		return { ok: false, error: 'rate_limited' };
@@ -95,7 +99,7 @@ export async function createOrder(
 			const free = await availableCode(db, o.outletId, o.total);
 			if (free === null) {
 				if (o.identity) {
-					const prior = await findCheckout(db, o.identity);
+					const prior = await findCheckout(db, o.identity, now);
 					if (prior) return prior;
 				}
 				return { ok: false, error: 'busy' };
@@ -146,7 +150,7 @@ export async function createOrder(
 					.bind(id, o.outletId, o.identity?.key ?? null)
 			]);
 			if (!inserted.meta.changes) {
-				const replay = o.identity && (await findCheckout(db, o.identity));
+				const replay = o.identity && (await findCheckout(db, o.identity, now));
 				return replay || { ok: false, error: o.stockSeen === undefined ? 'busy' : 'stock_changed' };
 			}
 			return {
@@ -166,7 +170,7 @@ export async function createOrder(
 			};
 		} catch (error) {
 			if (o.identity) {
-				const prior = await findCheckout(db, o.identity);
+				const prior = await findCheckout(db, o.identity, now);
 				if (prior) return prior;
 			}
 			// kode pesanan atau kode unik bentrok (dua pelanggan bersamaan): ulangi dengan pilihan baru

@@ -1,5 +1,5 @@
 import type { OrderItem } from '$lib/core/contracts';
-import { CASHIER_PAYMENT, expireStale } from './lifecycle';
+import { CASHIER_PAYMENT, expireStale, needsExpiryCheck } from './lifecycle';
 import {
 	AWAITING_TTL_MS,
 	expiresAt,
@@ -18,10 +18,7 @@ export async function getPublicOrder(
 ): Promise<PublicOrder | null> {
 	let r = await db.prepare('SELECT * FROM orders WHERE id = ?').bind(id).first<Row>();
 	if (!r) return null;
-	if (
-		(r.state === 'AWAITING_CASHIER' && expiresAt(r) < now) ||
-		(r.state === 'PENDING_APPROVAL' && expiresAt(r) <= now)
-	) {
+	if (needsExpiryCheck(r, now)) {
 		await expireStale(db, r.outlet_id, now);
 		r = await db.prepare('SELECT * FROM orders WHERE id = ?').bind(id).first<Row>();
 		if (!r) return null;
