@@ -129,7 +129,11 @@ export const MENU: PublicMenuItem[] = [
 		category: 'mix-jus',
 		description: 'Stroberi yang sedikit asam dan pisang yang lembut dalam satu cup.',
 		price: 20000,
-		availability: OPEN
+		availability: OPEN,
+		posProductIds: {
+			'merah-delima': '8fa28bae-825e-460b-a6c5-edd7df233cf9',
+			kutilang: '8fa28bae-825e-460b-a6c5-edd7df233cf9'
+		}
 	},
 	{
 		slug: 'pisang-mix-milo',
