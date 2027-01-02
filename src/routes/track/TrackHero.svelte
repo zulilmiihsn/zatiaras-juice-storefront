@@ -43,8 +43,10 @@
 					stroke="currentColor"
 					stroke-width="2.4"
 					stroke-linecap="round"
-					stroke-linejoin="round"><path d="m3.5 8.2 3 3 6-6.2" /></svg
+					stroke-linejoin="round"
 				>
+					<path d="m3.5 8.2 3 3 6-6.2" />
+				</svg>
 				Siap dicek
 			</span>
 		{/if}
@@ -101,8 +103,10 @@
 					fill="none"
 					stroke="currentColor"
 					stroke-linecap="round"
-					stroke-width="2"><path d="m6 6 12 12M18 6 6 18" /></svg
+					stroke-width="2"
 				>
+					<path d="m6 6 12 12M18 6 6 18" />
+				</svg>
 			</button>
 		{/if}
 	</div>

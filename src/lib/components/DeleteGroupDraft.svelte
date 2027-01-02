@@ -39,9 +39,9 @@
 		<h2 id="delete-draft-title" class="font-editorial text-2xl font-bold">Hapus draf?</h2>
 		<p id="delete-draft-summary" class="mt-2 text-sm text-muted">
 			{#if draft}
-				<strong class="text-ink"
-					>{getOutlet(draft.outletId)?.name ?? draft.outletId} · {totalCups(draft.lines)} item</strong
-				><br />
+				<strong class="text-ink">
+					{getOutlet(draft.outletId)?.name ?? draft.outletId} · {totalCups(draft.lines)} item
+				</strong><br />
 				{draft.schedule} · {draft.id}
 			{/if}
 		</p>
@@ -54,13 +54,17 @@
 			<button
 				type="button"
 				class="tap-scale min-h-11 flex-1 rounded-full border border-line bg-white font-bold"
-				onclick={() => dialog.close()}>Batal</button
+				onclick={() => dialog.close()}
 			>
+				Batal
+			</button>
 			<button
 				type="button"
 				class="tap-scale min-h-11 flex-1 rounded-full bg-brand text-[1.1875rem] font-extrabold text-white hover:bg-brand-hover"
-				onclick={remove}>Hapus</button
+				onclick={remove}
 			>
+				Hapus
+			</button>
 		</div>
 	</div>
 </dialog>

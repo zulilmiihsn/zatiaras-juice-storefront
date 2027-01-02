@@ -210,8 +210,10 @@
 </svelte:head>
 
 <div
-	class="checkout page-wash mx-auto max-w-6xl px-4 sm:px-6"
-	class:has-payment-dock={!cart.empty && checkoutAvailable}
+	class={[
+		'checkout page-wash mx-auto max-w-6xl px-4 sm:px-6',
+		{ 'has-payment-dock': !cart.empty && checkoutAvailable }
+	]}
 >
 	<!-- Isi keranjang hanya ada di browser, jadi server tidak boleh menyebutnya kosong. -->
 	{#if !browser}
@@ -228,7 +230,7 @@
 		<a class="back tap-scale" href="/cart">
 			<ArrowIcon class="size-4 rotate-180" /> Kembali ke keranjang
 		</a>
-		<div class="checkout-grid" class:single-col={!checkoutAvailable}>
+		<div class={['checkout-grid', { 'single-col': !checkoutAvailable }]}>
 			<section class="pickup" aria-labelledby="checkout-title">
 				<header class="pickup-heading">
 					<div>

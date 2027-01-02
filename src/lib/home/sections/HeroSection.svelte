@@ -12,16 +12,18 @@
 	<div class="hero-copy">
 		<h1 id="judul">
 			<span class="vh">Zatiaras Juice: </span><span class="ln a"><span>Buahnya</span></span><span
-				class="ln b"><span>Berasa</span></span
+				class="ln b"
 			>
+				<span>Berasa</span>
+			</span>
 		</h1>
 		<p class="sub">Diblender saat dipesan, jadi segarnya masih terasa. Manisnya sesuai selera.</p>
 		<div class="acts">
-			<a class="btn btn-ink" id="hero-order" href="/menu"
-				><span>Pesan Sekarang</span><span class="arr" aria-hidden="true"
-					><ArrowIcon class="arr-svg" /></span
-				></a
-			><a class="btn btn-cream" href="/locations">Pilih Outlet</a>
+			<a class="btn btn-ink" id="hero-order" href="/menu">
+				<span>Pesan Sekarang</span><span class="arr" aria-hidden="true">
+					<ArrowIcon class="arr-svg" />
+				</span>
+			</a><a class="btn btn-cream" href="/locations">Pilih Outlet</a>
 		</div>
 		<p class="tag"><b id="hero-tagline">{hero[0].n}</b></p>
 	</div>
@@ -44,10 +46,10 @@
 				aria-current={i === 0 ? 'true' : 'false'}
 			></button>{/each}
 	</div>
-	<svg class="flow back" viewBox="0 0 1440 140" preserveAspectRatio="none" aria-hidden="true"
-		><path d="M0,96 C210,20 430,150 720,84 C1000,20 1210,128 1440,44 L1440,141 L0,141Z" /></svg
-	>
-	<svg class="flow" viewBox="0 0 1440 140" preserveAspectRatio="none" aria-hidden="true"
-		><path d="M0,96 C210,20 430,150 720,84 C1000,20 1210,128 1440,44 L1440,141 L0,141Z" /></svg
-	>
+	<svg class="flow back" viewBox="0 0 1440 140" preserveAspectRatio="none" aria-hidden="true">
+		<path d="M0,96 C210,20 430,150 720,84 C1000,20 1210,128 1440,44 L1440,141 L0,141Z" />
+	</svg>
+	<svg class="flow" viewBox="0 0 1440 140" preserveAspectRatio="none" aria-hidden="true">
+		<path d="M0,96 C210,20 430,150 720,84 C1000,20 1210,128 1440,44 L1440,141 L0,141Z" />
+	</svg>
 </section>

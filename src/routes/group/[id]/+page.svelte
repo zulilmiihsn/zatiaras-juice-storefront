@@ -57,8 +57,9 @@
 	}}
 />
 <div class="group-detail page-wash group-wash mx-auto max-w-6xl px-4 sm:px-6">
-	<a href="/group" class="back tap-scale"><ArrowIcon class="size-4 rotate-180" /> Pesan rame-rame</a
-	>
+	<a href="/group" class="back tap-scale">
+		<ArrowIcon class="size-4 rotate-180" /> Pesan rame-rame
+	</a>
 
 	{#if !loaded}
 		<div class="layout motion-safe:animate-pulse" role="status" aria-label="Memuat pesanan">
@@ -72,8 +73,8 @@
 			<a class="primary tap-scale" href="/group">Buat daftar baru <ArrowIcon class="size-5" /></a>
 		</section>
 	{:else}
-		{@const draft = isGroupDraft(g)}
-		{@const outletName = targetOutlet?.name ?? g.outletId}
+		{const draft = $derived(isGroupDraft(g))}
+		{const outletName = $derived(targetOutlet?.name ?? g.outletId)}
 		<div class="layout">
 			<GroupDetailOverview group={g} {draft} {outletName} {targetOutlet} {routeUrl} />
 			<GroupDetailTicket

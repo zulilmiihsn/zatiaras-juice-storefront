@@ -97,8 +97,8 @@
 	{:else}
 		<ul class="drinks">
 			{#each visibleMenu as m (m.id)}
-				{@const n = qty[m.id] ?? 0}
-				<li class="group" class:chosen={n > 0}>
+				{const n = $derived(qty[m.id] ?? 0)}
+				<li class={['group', { chosen: n > 0 }]}>
 					<ProductThumb
 						catalog
 						slug={m.id}
@@ -126,13 +126,14 @@
 				<li class="empty">
 					{#if totalMenuCount}
 						<p role="status">Menu tidak ditemukan.</p>
-						<button type="button" class="tap-scale" onclick={onresetsearch}>Lihat semua menu</button
-						>
+						<button type="button" class="tap-scale" onclick={onresetsearch}>
+							Lihat semua menu
+						</button>
 					{:else}
 						<p role="status">Belum ada menu yang tersedia di outlet ini.</p>
-						<button type="button" class="tap-scale" onclick={onpickoutlet} disabled={pending}
-							>Ganti outlet</button
-						>
+						<button type="button" class="tap-scale" onclick={onpickoutlet} disabled={pending}>
+							Ganti outlet
+						</button>
 					{/if}
 				</li>
 			{/each}

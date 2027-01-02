@@ -27,8 +27,7 @@
 		<ol class="steps" aria-label="Tahap pesanan">
 			{#each ORDER_STEPS as label, i (label)}
 				<li
-					class:done={i < stage}
-					class:current={i === stage}
+					class={{ done: i < stage, current: i === stage }}
 					aria-current={i === stage ? 'step' : undefined}
 				>
 					<span class="marker">
@@ -55,15 +54,15 @@
 								<path d="M7.5 12h9" />
 							</svg>
 						{:else if i === 1}
-							<svg viewBox="0 0 24 24" aria-hidden="true"
-								><path
+							<svg viewBox="0 0 24 24" aria-hidden="true">
+								<path
 									d="M6 7h12l-1.7 14H7.7L6 7ZM4 7h16M6 7l1-3h10l1 3M12 4V2m-5 10c4-3 6 3 10 0"
-								/></svg
-							>
+								/>
+							</svg>
 						{:else}
-							<svg viewBox="0 0 24 24" aria-hidden="true"
-								><path d="M5 8h14l1 13H4L5 8Zm4 2V6a3 3 0 0 1 6 0v4m-6 5 2 2 4-4" /></svg
-							>
+							<svg viewBox="0 0 24 24" aria-hidden="true">
+								<path d="M5 8h14l1 13H4L5 8Zm4 2V6a3 3 0 0 1 6 0v4m-6 5 2 2 4-4" />
+							</svg>
 						{/if}
 					</span>
 					{label}

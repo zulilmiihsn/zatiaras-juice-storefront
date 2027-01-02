@@ -108,8 +108,10 @@
 </svelte:head>
 
 <div
-	class="cart-page page-wash overflow-x-clip pt-4 pb-8 sm:pt-7 sm:pb-12"
-	class:has-checkout-dock={!cart.empty}
+	class={[
+		'cart-page page-wash overflow-x-clip pt-4 pb-8 sm:pt-7 sm:pb-12',
+		{ 'has-checkout-dock': !cart.empty }
+	]}
 >
 	<div class="mx-auto max-w-6xl px-4 sm:px-6">
 		<!-- HEADER -->

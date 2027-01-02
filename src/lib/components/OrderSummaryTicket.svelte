@@ -27,9 +27,7 @@
 >
 	{@render children()}
 	<div
-		class="ticket-footer"
-		class:pay={variant === 'checkout'}
-		class:receipt-action={variant === 'cart'}
+		class={['ticket-footer', { pay: variant === 'checkout', 'receipt-action': variant === 'cart' }]}
 	>
 		{@render footer()}
 	</div>

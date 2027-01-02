@@ -20,7 +20,7 @@
 	const hasAddress = $derived(outlet.verified && !outlet.address.startsWith('VERIFY'));
 </script>
 
-<article class="card" class:chosen={selected} class:offline={!online} data-outlet={outlet.id}>
+<article class={['card', { chosen: selected, offline: !online }]} data-outlet={outlet.id}>
 	<label class="card-choice">
 		<input
 			class="sr-only"
@@ -41,8 +41,10 @@
 					stroke-width="1.9"
 					stroke-linecap="round"
 					stroke-linejoin="round"
-					aria-hidden="true"><circle cx="10" cy="10" r="7.5" /><path d="M10 6v4.2l2.6 1.5" /></svg
+					aria-hidden="true"
 				>
+					<circle cx="10" cy="10" r="7.5" /><path d="M10 6v4.2l2.6 1.5" />
+				</svg>
 				<span>{formatOutletHours(outlet.hours)}</span>
 			</span>
 			{#if hasAddress}
@@ -55,11 +57,11 @@
 	</label>
 	<div class="actions">
 		{#if online}
-			<a class="action order-link" href={`/menu?outlet=${outlet.id}`}
-				><span>Pesan Sekarang</span><span class="arr" aria-hidden="true"
-					><ArrowIcon class="arr-svg" /></span
-				></a
-			>
+			<a class="action order-link" href={`/menu?outlet=${outlet.id}`}>
+				<span>Pesan Sekarang</span><span class="arr" aria-hidden="true">
+					<ArrowIcon class="arr-svg" />
+				</span>
+			</a>
 		{/if}
 		<div class="text-actions">
 			{#if point}
@@ -69,18 +71,23 @@
 					target="_blank"
 					rel="noopener noreferrer"
 					aria-label={`Petunjuk arah ke ${outlet.name}`}
-					><span class="label-long">Petunjuk arah</span><span class="label-short">Rute</span><span
-						class="arr-ne"
-						aria-hidden="true"><ArrowIcon direction="up-right" class="arr-svg-sm" /></span
-					></a
 				>
+					<span class="label-long">Petunjuk arah</span><span class="label-short">Rute</span><span
+						class="arr-ne"
+						aria-hidden="true"
+					>
+						<ArrowIcon direction="up-right" class="arr-svg-sm" />
+					</span>
+				</a>
 			{/if}
-			<a class="text-action" href={outletPath(outlet)} aria-label={`Lihat outlet ${outlet.name}`}
-				><span class="label-long">Lihat outlet</span><span class="label-short">Detail</span><span
+			<a class="text-action" href={outletPath(outlet)} aria-label={`Lihat outlet ${outlet.name}`}>
+				<span class="label-long">Lihat outlet</span><span class="label-short">Detail</span><span
 					class="arr"
-					aria-hidden="true"><ArrowIcon class="arr-svg-sm" /></span
-				></a
-			>
+					aria-hidden="true"
+				>
+					<ArrowIcon class="arr-svg-sm" />
+				</span>
+			</a>
 		</div>
 	</div>
 </article>

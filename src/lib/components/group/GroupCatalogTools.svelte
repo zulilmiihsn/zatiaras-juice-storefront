@@ -45,8 +45,8 @@
 </script>
 
 <div bind:this={toolsSentinel} class="tools-sentinel" aria-hidden="true"></div>
-<div class="tools group-catalog-tools" class:is-stuck={toolsStuck}>
-	<div class="search-row" class:no-outlet={!outletId}>
+<div class={['tools group-catalog-tools', { 'is-stuck': toolsStuck }]}>
+	<div class={['search-row', { 'no-outlet': !outletId }]}>
 		<h2 id="grp-menu" class="font-editorial font-bold">Pilih menu</h2>
 		<div class="outlet" id="group-outlet">
 			{#if outlet && locked}

@@ -69,9 +69,9 @@
 						{nDone} <span class="text-neutral-400">/ {total}</span>
 					</p>
 				</div>
-				<span class="rounded-full bg-brand-soft px-3 py-1.5 text-sm font-bold text-brand"
-					>{pct}%</span
-				>
+				<span class="rounded-full bg-brand-soft px-3 py-1.5 text-sm font-bold text-brand">
+					{pct}%
+				</span>
 			</div>
 			<div
 				class="mt-4 h-2.5 overflow-hidden rounded-full bg-neutral-100"
@@ -113,7 +113,7 @@
 										onchange={() => toggle(gate.id)}
 										class="mt-0.5 h-5 w-5 shrink-0 accent-brand"
 									/>
-									<span class:line-through={done[gate.id]} class:opacity-55={done[gate.id]}>
+									<span class={{ 'line-through': done[gate.id], 'opacity-55': done[gate.id] }}>
 										{gate.label}
 									</span>
 								</label>

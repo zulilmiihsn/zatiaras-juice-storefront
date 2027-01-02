@@ -44,9 +44,9 @@
 	{/if}
 {:else if !cashierWait && qrFailed}
 	<p class="instruction" role="alert">Gambar QRIS gagal dimuat.</p>
-	<button class="link tap-scale" type="button" onclick={() => (failedImage = undefined)}
-		>Muat ulang QRIS</button
-	>
+	<button class="link tap-scale" type="button" onclick={() => (failedImage = undefined)}>
+		Muat ulang QRIS
+	</button>
 {:else if !cashierWait && order.state === 'PENDING_PAYMENT'}
 	<p class="instruction">Menunggu QRIS dari penyedia pembayaran.</p>
 {:else if !cashierWait}
@@ -54,10 +54,10 @@
 {/if}
 {#if deadline}
 	<div class="deadline">
-		<span
-			>{cashierWait ? 'Batas konfirmasi' : 'Batas bayar'}
-			<strong>{deadline} WITA</strong></span
-		>
+		<span>
+			{cashierWait ? 'Batas konfirmasi' : 'Batas bayar'}
+			<strong>{deadline} WITA</strong>
+		</span>
 		<span class="timer" role="timer" aria-label="Sisa waktu">
 			<svg
 				width="16"
@@ -67,8 +67,10 @@
 				stroke="currentColor"
 				stroke-width="2"
 				stroke-linecap="round"
-				aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg
+				aria-hidden="true"
 			>
+				<circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" />
+			</svg>
 			{timeLeft}
 		</span>
 	</div>

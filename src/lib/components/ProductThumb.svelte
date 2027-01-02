@@ -35,12 +35,7 @@
 </script>
 
 <div
-	class="thumb {className}"
-	class:dim
-	class:compact
-	class:catalog
-	class:showcase
-	class:placeholder={!photo}
+	class={['thumb', className, { dim, compact, catalog, showcase, placeholder: !photo }]}
 	style:--field={flavour.field}
 	style:--tone={flavour.tone}
 >

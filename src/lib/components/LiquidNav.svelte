@@ -70,13 +70,12 @@
 <button
 	bind:this={trigger}
 	type="button"
-	class="trigger"
-	class:waiting
-	class:standalone
+	class={[
+		'trigger',
+		{ waiting, standalone, solid: amount === 1, dark: amount > 0.38 && ink < 0.53 }
+	]}
 	style:--reveal={desktop.current ? ease(0.45, 0.92, amount) : 1}
-	class:solid={amount === 1}
 	style:--fruit={fruit}
-	class:dark={amount > 0.38 && ink < 0.53}
 	style:--edge={1 - ease(0.12, 0.64, amount)}
 	data-dot={merged || undefined}
 	aria-label={merged && !standalone && cartBadge !== '0'
@@ -112,9 +111,9 @@
 		<path d="M4.5 19.1C11.8 14.8 16.9 22.2 23.5 18" />
 	</svg>
 	{#if merged && !standalone && cartBadge !== '0'}
-		<span class="count"
-			>{#key cartBadge}<span class="motion-pop inline-block">{cartBadge}</span>{/key}</span
-		>
+		<span class="count">
+			{#key cartBadge}<span class="motion-pop inline-block">{cartBadge}</span>{/key}
+		</span>
 	{/if}
 </button>
 

@@ -57,8 +57,9 @@
 			{#if sameOutlet}
 				Harga atau ketersediaan di {toOutlet?.name ?? toOutletId} berubah. Periksa perubahan sebelum melanjutkan.
 			{:else}
-				Keranjangmu dibuat untuk <strong class="text-ink">{fromOutlet?.name ?? fromOutletId}</strong
-				>. Harga atau ketersediaan bisa berbeda di
+				Keranjangmu dibuat untuk <strong class="text-ink">
+					{fromOutlet?.name ?? fromOutletId}
+				</strong>. Harga atau ketersediaan bisa berbeda di
 				<strong class="text-ink">{toOutlet?.name ?? toOutletId}</strong>.
 			{/if}
 		</p>
@@ -87,7 +88,7 @@
 		{:else}
 			<ul class="mt-4 space-y-2 text-sm">
 				{#each preview.unchanged as line (lineKey(line))}
-					{@const opts = optionSummary(line)}
+					{const opts = $derived(optionSummary(line))}
 					<li
 						class="flex items-center justify-between gap-3 rounded-xl border border-ink/[0.08] bg-white px-3.5 py-2.5"
 					>
@@ -100,7 +101,7 @@
 					</li>
 				{/each}
 				{#each preview.priceChanged as line (lineKey(line))}
-					{@const opts = optionSummary(line)}
+					{const opts = $derived(optionSummary(line))}
 					<li class="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5">
 						<p class="font-bold text-ink">{line.name} × {line.qty}</p>
 						{#if opts}<p class="text-xs text-muted">{opts}</p>{/if}
@@ -111,7 +112,7 @@
 					</li>
 				{/each}
 				{#each preview.removed as line (lineKey(line))}
-					{@const opts = optionSummary(line)}
+					{const opts = $derived(optionSummary(line))}
 					<li
 						class="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5"
 					>

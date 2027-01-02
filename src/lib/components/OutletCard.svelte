@@ -53,9 +53,9 @@
 				</button>
 			{/if}
 			<h2 class="font-editorial">
-				<a href={outletPath(outlet)} aria-label={`Detail ${outlet.name}`}
-					>{outlet.name}<ArrowIcon class="ml-1.5 inline-block size-4 shrink-0 align-[0.04em]" /></a
-				>
+				<a href={outletPath(outlet)} aria-label={`Detail ${outlet.name}`}>
+					{outlet.name}<ArrowIcon class="ml-1.5 inline-block size-4 shrink-0 align-[0.04em]" />
+				</a>
 			</h2>
 			<p class="hours">{hours}</p>
 			<p class="address">{address}</p>
@@ -70,8 +70,10 @@
 					<a
 						class="order tap-scale"
 						href={'/menu?outlet=' + encodeURIComponent(outlet.id)}
-						aria-label={`Pesan Sekarang di ${outlet.name}`}>Pesan Sekarang</a
+						aria-label={`Pesan Sekarang di ${outlet.name}`}
 					>
+						Pesan Sekarang
+					</a>
 				{/if}
 				{#if point}
 					<a

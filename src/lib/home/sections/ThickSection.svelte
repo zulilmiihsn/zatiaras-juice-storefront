@@ -11,11 +11,11 @@
 				outlet Zatiaras
 			</p>
 			<div data-rise style="--d:180ms">
-				<a class="btn btn-magenta" href="/menu/jus-alpukat"
-					><span>Pesan Jus Alpukat</span><span class="arr" aria-hidden="true"
-						><ArrowIcon class="arr-svg" /></span
-					></a
-				>
+				<a class="btn btn-magenta" href="/menu/jus-alpukat">
+					<span>Pesan Jus Alpukat</span><span class="arr" aria-hidden="true">
+						<ArrowIcon class="arr-svg" />
+					</span>
+				</a>
 			</div>
 		</div>
 		<div class="thick-stage" aria-hidden="true">

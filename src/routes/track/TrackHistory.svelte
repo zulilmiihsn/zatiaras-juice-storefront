@@ -30,8 +30,10 @@
 				stroke="currentColor"
 				stroke-width="1.9"
 				stroke-linecap="round"
-				stroke-linejoin="round"><path d="M3 10a9 9 0 1 1 2 8M3 5v5h5m4-3v5l3 2" /></svg
+				stroke-linejoin="round"
 			>
+				<path d="M3 10a9 9 0 1 1 2 8M3 5v5h5m4-3v5l3 2" />
+			</svg>
 			Riwayat pesanan
 		</h2>
 		{#if orders.length}<span class="history-count">{orders.length}</span>{/if}
@@ -65,15 +67,19 @@
 			{#each orders as order, i (order.id)}
 				<li class="motion-arrive" style:--enter-delay={Math.min(i, 4) * 35 + 'ms'}>
 					<a class="history-order tap-scale" href={'/order/' + encodeURIComponent(order.id)}>
-						<span class="order-outlet"
-							>Outlet {getOutlet(order.outletId)?.name ?? order.outletId}</span
-						>
+						<span class="order-outlet">
+							Outlet {getOutlet(order.outletId)?.name ?? order.outletId}
+						</span>
 						<span class="order-code font-mono">{order.id}</span>
 						<span class="order-total">{rupiah(order.payTotal ?? order.total)}</span>
 						<span
-							class="order-status"
-							class:ready={order.state === 'READY'}
-							class:active={!FINAL_ORDER_STATES.includes(order.state)}
+							class={[
+								'order-status',
+								{
+									ready: order.state === 'READY',
+									active: !FINAL_ORDER_STATES.includes(order.state)
+								}
+							]}
 						>
 							<span aria-hidden="true"></span>
 							{statusLabel(order.state)}

@@ -41,14 +41,14 @@
 		<span class="min-w-0 flex-1">
 			<span class="block text-base leading-snug font-extrabold tracking-tight">{outlet.name}</span>
 			{#if outlet.hours && !outlet.hours.startsWith('VERIFY')}
-				<span class="mt-1 block text-[13px] leading-snug text-muted tabular-nums"
-					>{formatOutletHours(outlet.hours)}</span
-				>
+				<span class="mt-1 block text-[13px] leading-snug text-muted tabular-nums">
+					{formatOutletHours(outlet.hours)}
+				</span>
 			{/if}
 			{#if !canAcceptWebOrders(outlet)}
-				<span class="mt-1 block text-xs font-semibold text-brand-dark"
-					>Pesan langsung di outlet</span
-				>
+				<span class="mt-1 block text-xs font-semibold text-brand-dark">
+					Pesan langsung di outlet
+				</span>
 			{/if}
 		</span>
 		{#if selected}
@@ -64,8 +64,10 @@
 					stroke-width="2.8"
 					stroke-linecap="round"
 					stroke-linejoin="round"
-					aria-hidden="true"><path d="m4 10 4 4 8-8" /></svg
+					aria-hidden="true"
 				>
+					<path d="m4 10 4 4 8-8" />
+				</svg>
 				<span class="sr-only">Dipilih</span>
 			</span>
 		{:else}
@@ -79,8 +81,10 @@
 				stroke-width="2.1"
 				stroke-linecap="round"
 				stroke-linejoin="round"
-				aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg
+				aria-hidden="true"
 			>
+				<path d="m9 6 6 6-6 6" />
+			</svg>
 		{/if}
 	</button>
 </li>

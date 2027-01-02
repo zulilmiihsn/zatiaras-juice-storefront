@@ -18,7 +18,7 @@
 	<legend>Tambahan <span>per item</span></legend>
 	<div class="extra-list">
 		{#each offers as offer (offer.id)}
-			{@const selected = addOns.some((extra) => extra.id === offer.id)}
+			{const selected = $derived(addOns.some((extra) => extra.id === offer.id))}
 			<button
 				type="button"
 				class="extra"

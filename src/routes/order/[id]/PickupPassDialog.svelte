@@ -54,7 +54,7 @@
 		</div>
 
 		<div class="pass-stub">
-			<div class="pass-meta" class:single={!queueLabel || !pickupName}>
+			<div class={['pass-meta', { single: !queueLabel || !pickupName }]}>
 				{#if queueLabel && pickupName}
 					<div class="pass-field">
 						<span>Atas nama</span>
@@ -66,9 +66,9 @@
 					<p class="pass-id">{orderId}</p>
 				</div>
 			</div>
-			<button type="button" class="pass-close tap-scale" onclick={() => dialog?.close()}
-				>Kembali</button
-			>
+			<button type="button" class="pass-close tap-scale" onclick={() => dialog?.close()}>
+				Kembali
+			</button>
 		</div>
 	</div>
 </dialog>

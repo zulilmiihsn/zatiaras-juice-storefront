@@ -154,8 +154,10 @@
 			menampilkan peta. Baca <a
 				href="https://openfreemap.org/privacy/"
 				target="_blank"
-				rel="noopener noreferrer">kebijakan privasi OpenFreeMap</a
-			>. Jika kamu membuka petunjuk arah, lokasi outlet diteruskan ke Google Maps.
+				rel="noopener noreferrer"
+			>
+				kebijakan privasi OpenFreeMap
+			</a>. Jika kamu membuka petunjuk arah, lokasi outlet diteruskan ke Google Maps.
 		</p>
 		<p>
 			Jika kamu belum pernah memilih outlet, website memakai perkiraan kota dari alamat IP untuk

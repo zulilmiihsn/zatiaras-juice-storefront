@@ -41,19 +41,22 @@
 						<a
 							href="/menu"
 							class="error-btn error-secondary tap-scale inline-flex min-h-12 items-center justify-center gap-[0.6rem] rounded-full border font-extrabold"
-							>Lihat Menu</a
 						>
+							Lihat Menu
+						</a>
 					{:else}
 						<a
 							href="/menu"
 							class="error-btn error-primary tap-scale inline-flex min-h-12 items-center justify-center gap-[0.6rem] rounded-full border font-extrabold"
-							>Lihat Menu <ArrowIcon /></a
 						>
+							Lihat Menu <ArrowIcon />
+						</a>
 						<a
 							href="/"
 							class="error-btn error-secondary tap-scale inline-flex min-h-12 items-center justify-center gap-[0.6rem] rounded-full border font-extrabold"
-							>Ke Beranda</a
 						>
+							Ke Beranda
+						</a>
 					{/if}
 				</div>
 				<a
@@ -102,9 +105,9 @@
 				height="480"
 				fetchpriority="high"
 			/>
-			<span class="poster-note absolute rounded-full border border-ink bg-cream font-extrabold"
-				>{notFound ? 'SALAH BELOK!' : 'COBA LAGI, YA!'}</span
-			>
+			<span class="poster-note absolute rounded-full border border-ink bg-cream font-extrabold">
+				{notFound ? 'SALAH BELOK!' : 'COBA LAGI, YA!'}
+			</span>
 		</div>
 	</div>
 </section>

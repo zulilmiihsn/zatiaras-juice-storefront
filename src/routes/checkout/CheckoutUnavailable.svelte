@@ -31,8 +31,10 @@
 				<button
 					type="button"
 					class="primary tap-scale"
-					onclick={() => liveMenu.ensure(outletId, true)}>Periksa ulang menu</button
+					onclick={() => liveMenu.ensure(outletId, true)}
 				>
+					Periksa ulang menu
+				</button>
 			{:else if gateReason === 'outlet_closed'}
 				<a href="/cart" class="primary tap-scale">
 					Pilih outlet di keranjang <ArrowIcon class="size-4 shrink-0" />

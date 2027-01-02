@@ -18,7 +18,7 @@
 
 {#if photos}
 	<figure class="outlet-photos">
-		<div class="photo-grid" data-outlet-photo={outlet.id} class:pair={photos.length === 2}>
+		<div class={['photo-grid', { pair: photos.length === 2 }]} data-outlet-photo={outlet.id}>
 			{#each photos as photo (photo.file)}
 				<img src={'/images/city-outlets/' + photo.file} alt={photo.alt} decoding="async" />
 			{/each}

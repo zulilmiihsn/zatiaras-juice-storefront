@@ -45,9 +45,9 @@
 			<span>{draft ? 'Kode draf' : 'Kode pesanan'}</span><strong>{group.id}</strong>
 		</div>
 		{#if draft}
-			<a class="primary tap-scale" href={`/group?draft=${encodeURIComponent(group.id)}`}
-				>Lanjutkan pesanan <ArrowIcon class="size-5" /></a
-			>
+			<a class="primary tap-scale" href={`/group?draft=${encodeURIComponent(group.id)}`}>
+				Lanjutkan pesanan <ArrowIcon class="size-5" />
+			</a>
 		{/if}
 		<button type="button" onclick={oncopy} class="secondary tap-scale">
 			<svg
@@ -68,21 +68,23 @@
 					/>
 				{/if}
 			</svg>
-			<span aria-live="polite"
-				>{copyState === 'copied' ? 'Daftar tersalin' : 'Salin daftar pesanan'}</span
-			>
+			<span aria-live="polite">
+				{copyState === 'copied' ? 'Daftar tersalin' : 'Salin daftar pesanan'}
+			</span>
 		</button>
 		{#if draft}
 			<button
 				type="button"
 				class="tap-scale mx-auto block min-h-11 rounded-full px-4 text-sm font-bold text-muted hover:text-brand-dark"
 				aria-haspopup="dialog"
-				onclick={ondelete}>Hapus draf</button
+				onclick={ondelete}
 			>
+				Hapus draf
+			</button>
 		{/if}
 		{#if copyState === 'manual'}
-			<label class="manual"
-				>Pilih teks untuk menyalin
+			<label class="manual">
+				Pilih teks untuk menyalin
 				<textarea
 					readonly
 					rows="5"

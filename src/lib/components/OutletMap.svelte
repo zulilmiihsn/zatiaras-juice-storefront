@@ -236,8 +236,7 @@
 
 <div
 	bind:this={stageEl}
-	class="outlet-map zj-outlet-map"
-	class:overview={onoverview && !selectedOutletId}
+	class={['outlet-map zj-outlet-map', { overview: onoverview && !selectedOutletId }]}
 	data-map-state={status}
 	data-map-mode={tilted ? '3d' : '2d'}
 	data-map-visible={mapVisible}

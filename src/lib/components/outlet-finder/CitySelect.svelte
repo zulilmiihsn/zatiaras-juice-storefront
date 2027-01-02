@@ -20,19 +20,16 @@
 			stroke-width="2"
 			stroke-linecap="round"
 			stroke-linejoin="round"
-			><path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z" /><circle
-				cx="12"
-				cy="10"
-				r="2.5"
-			/></svg
 		>
+			<path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" />
+		</svg>
 	</span>
 	<select id="finder-city" value={cityId} onchange={(event) => onchoose(event.currentTarget.value)}>
 		<button type="button" class="select-trigger">
 			<selectedcontent></selectedcontent>
 		</button>
 		{#each CITIES as item (item.id)}
-			{@const count = OUTLETS.filter((o) => o.cityId === item.id).length}
+			{const count = $derived(OUTLETS.filter((o) => o.cityId === item.id).length)}
 			<option value={item.id}>
 				<span class="opt-copy">
 					<span class="opt-name">{item.name}</span>
@@ -50,7 +47,9 @@
 			stroke="currentColor"
 			stroke-width="2.1"
 			stroke-linecap="round"
-			stroke-linejoin="round"><path d="m5.5 7.5 4.5 5 4.5-5" /></svg
+			stroke-linejoin="round"
 		>
+			<path d="m5.5 7.5 4.5 5 4.5-5" />
+		</svg>
 	</span>
 </div>

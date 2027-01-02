@@ -52,7 +52,7 @@
 			class="categories relative flex min-w-0 [scrollbar-width:none] overflow-x-auto [&::-webkit-scrollbar]:hidden"
 		>
 			{#each [{ slug: '', name: 'Semua' }, ...outletSections] as entry (entry.slug)}
-				{@const on = (activeCategorySlug ?? '') === entry.slug}
+				{const on = $derived((activeCategorySlug ?? '') === entry.slug)}
 				<a
 					href={buildMenuHref(activeOutlet, entry.slug)}
 					aria-label={entry.name}

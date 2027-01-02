@@ -46,11 +46,18 @@
 		</header>
 		<!-- ITEMS LIST -->
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex (Pengguna keyboard perlu fokus dan men-scroll daftar item.) -->
-		<div class="receipt-items" class:expanded role="region" aria-label="Daftar menu" tabindex="0">
+		<div
+			class={['receipt-items', { expanded }]}
+			role="region"
+			aria-label="Daftar menu"
+			tabindex="0"
+		>
 			<ul id="checkout-items">
 				{#each visibleLines as line, i (lineKey(line))}
-					{@const imageKey = catalog?.find((product) => product.id === line.posProductId)?.imageKey}
-					{@const options = receiptOptions(line)}
+					{const imageKey = $derived(
+						catalog?.find((product) => product.id === line.posProductId)?.imageKey
+					)}
+					{const options = $derived(receiptOptions(line))}
 					<li class="item" style:--line-delay={Math.min(i, 3) * 50 + 'ms'}>
 						<ProductThumb
 							slug={line.menuItemId}
@@ -91,17 +98,19 @@
 					stroke-width="2"
 					stroke-linecap="round"
 					stroke-linejoin="round"
-					aria-hidden="true"><path d="m5 8 5 5 5-5" /></svg
+					aria-hidden="true"
 				>
+					<path d="m5 8 5 5 5-5" />
+				</svg>
 			</button>
 		{/if}
 		{#snippet footer()}
 			<!-- PRICE BREAKDOWN -->
 			<div class="total">
 				<span>Total</span>
-				{#key cart.subtotal}<strong class="motion-pop font-editorial"
-						>{rupiah(cart.subtotal)}</strong
-					>{/key}
+				{#key cart.subtotal}<strong class="motion-pop font-editorial">
+						{rupiah(cart.subtotal)}
+					</strong>{/key}
 			</div>
 			<!-- VALIDATION ERRORS -->
 			{#if sendError}

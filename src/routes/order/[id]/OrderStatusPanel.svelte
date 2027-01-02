@@ -38,7 +38,7 @@
 
 <div class="order-panel">
 	<OrderSummaryTicket variant="status" label="Status pesanan">
-		<div class="status-summary" class:queue-ticket={stage === 1 || stage === 2}>
+		<div class={['status-summary', { 'queue-ticket': stage === 1 || stage === 2 }]}>
 			<div class="location">
 				<PinIcon class="size-5" />
 				<strong>{outletName}{outlet?.city ? `, ${outlet.city}` : ''}</strong>
@@ -85,7 +85,7 @@
 		{/snippet}
 	</OrderSummaryTicket>
 
-	<p role="status" class:sr-only={copyStatus !== 'failed'} class="copy-feedback">
+	<p role="status" class={['copy-feedback', { 'sr-only': copyStatus !== 'failed' }]}>
 		{#if copyStatus === 'failed'}Pilih teks dan salin secara manual.{:else if copyStatus === 'code'}Kode
 			tersalin{:else if copyStatus === 'amount'}Nominal tersalin{/if}
 	</p>

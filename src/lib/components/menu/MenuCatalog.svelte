@@ -56,25 +56,26 @@
 		{#each sections as section (section.slug)}
 			<section class="collection" aria-labelledby={`kat-${section.slug}`}>
 				<h2
-					class="font-editorial font-extrabold"
-					class:sr-only={hasCategoryFilter}
+					class={['font-editorial font-extrabold', { 'sr-only': hasCategoryFilter }]}
 					id={`kat-${section.slug}`}
 				>
 					{section.name}
 				</h2>
 				<ul class="products">
 					{#each section.items as row, i (row.key)}
-						{@const item = row.website}
-						{@const pos = row.pos}
-						{@const status = item
-							? liveMenu.availabilityFor(item, activeOutlet)
-							: pos?.available
-								? 'AVAILABLE'
-								: 'SOLD_OUT'}
-						{@const badge = getMenuStatusBadge(liveMenu.verified(activeOutlet), status)}
-						{@const isSoldOut = liveMenu.verified(activeOutlet) && status === 'SOLD_OUT'}
-						{@const price = item ? liveMenu.priceFor(item, activeOutlet) : pos?.price}
-						{@const inCartQty = qtyBySlug[item?.slug ?? posLineId(row.key)] ?? 0}
+						{const item = $derived(row.website)}
+						{const pos = $derived(row.pos)}
+						{const status = $derived(
+							item
+								? liveMenu.availabilityFor(item, activeOutlet)
+								: pos?.available
+									? 'AVAILABLE'
+									: 'SOLD_OUT'
+						)}
+						{const badge = $derived(getMenuStatusBadge(liveMenu.verified(activeOutlet), status))}
+						{const isSoldOut = $derived(liveMenu.verified(activeOutlet) && status === 'SOLD_OUT')}
+						{const price = $derived(item ? liveMenu.priceFor(item, activeOutlet) : pos?.price)}
+						{const inCartQty = $derived(qtyBySlug[item?.slug ?? posLineId(row.key)] ?? 0)}
 						<li style:--i={Math.min(i, 5)}>
 							<article class="product group">
 								<div class="art" data-drink={item?.slug}>
@@ -88,9 +89,9 @@
 									/>
 									{#if inCartQty > 0}
 										{#key inCartQty}
-											<span class="quantity motion-pop" aria-label={`${inCartQty} di keranjang`}
-												>{inCartQty}×</span
-											>
+											<span class="quantity motion-pop" aria-label={`${inCartQty} di keranjang`}>
+												{inCartQty}×
+											</span>
 										{/key}
 									{/if}
 								</div>
@@ -113,8 +114,9 @@
 									{#if badge}
 										<span
 											class="mt-1 inline-block rounded-full border px-2 py-0.5 text-xs font-bold {badge.class}"
-											>{badge.label}</span
 										>
+											{badge.label}
+										</span>
 									{/if}
 								</div>
 								{#if canOrderHere && !isSoldOut}
@@ -158,8 +160,10 @@
 				<a
 					class="tap-scale mt-5 inline-flex min-h-11 items-center rounded-full bg-brand px-5 text-[1.1875rem] font-bold text-white"
 					href={buildMenuHref(activeOutlet)}
-					onclick={onresetfilters}>Lihat semua menu</a
+					onclick={onresetfilters}
 				>
+					Lihat semua menu
+				</a>
 			</div>
 		{/each}
 	{/if}

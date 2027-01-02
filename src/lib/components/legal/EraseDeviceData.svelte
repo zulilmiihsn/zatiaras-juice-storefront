@@ -20,14 +20,18 @@
 			<button
 				type="button"
 				class="tap-scale min-h-11 rounded-full border border-line px-5 font-bold text-ink"
-				onclick={() => (confirming = false)}>Batal</button
+				onclick={() => (confirming = false)}
 			>
+				Batal
+			</button>
 			<button
 				type="button"
 				class="tap-scale min-h-11 rounded-full bg-brand px-5 font-extrabold text-white hover:bg-brand-hover"
 				aria-describedby="erase-warning"
-				onclick={erase}>Ya, hapus</button
+				onclick={erase}
 			>
+				Ya, hapus
+			</button>
 		</div>
 	{:else}
 		<button
@@ -36,8 +40,10 @@
 			onclick={() => {
 				result = undefined;
 				confirming = true;
-			}}>Hapus data dari browser ini</button
+			}}
 		>
+			Hapus data dari browser ini
+		</button>
 	{/if}
 	<p role="status" class="mt-2">
 		{#if result === 'done'}

@@ -32,7 +32,7 @@
 >
 	<div class="history-content">
 		<h2 id="drafts-title" class="font-editorial font-bold">Draf saya</h2>
-		<p role="status" class:text-center={!savedDrafts.length}>
+		<p class={{ 'text-center': !savedDrafts.length }} role="status">
 			{!savedDrafts.length
 				? 'Belum ada draf tersimpan.'
 				: draftStatus || 'Draf tersimpan di browser ini.'}
@@ -41,9 +41,9 @@
 			<div class="draft-row">
 				<a href={`/group/${draft.id}`} class="tap-scale">
 					<span class="min-w-0">
-						<b class="block wrap-anywhere"
-							>{getOutlet(draft.outletId)?.name ?? draft.outletId} · {totalCups(draft.lines)} item</b
-						>
+						<b class="block wrap-anywhere">
+							{getOutlet(draft.outletId)?.name ?? draft.outletId} · {totalCups(draft.lines)} item
+						</b>
 						<span class="block text-sm wrap-anywhere text-muted">{draft.schedule}</span>
 						<span class="block text-xs font-semibold text-muted">{draft.id}</span>
 					</span>
@@ -73,9 +73,9 @@
 				</button>
 			</div>
 		{/each}
-		<button type="button" class="close-history tap-scale" onclick={() => historyDialog.close()}
-			>Kembali</button
-		>
+		<button type="button" class="close-history tap-scale" onclick={() => historyDialog.close()}>
+			Kembali
+		</button>
 	</div>
 </dialog>
 
