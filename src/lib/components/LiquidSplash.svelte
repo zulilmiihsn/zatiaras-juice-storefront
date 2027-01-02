@@ -3,6 +3,7 @@ dengan fallback gambar statis. -->
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
 	import { smooth } from '$lib/liquid/splash-camera';
+	import { startLiveSplash } from '$lib/liquid/splash-controller';
 
 	let {
 		progress = 0,
@@ -79,14 +80,7 @@ dengan fallback gambar statis. -->
 
 		const bootLive = async () => {
 			if (disposed || cleanupLive) return;
-			// Mesin cairan hanya diunduh saat gelombang mendekati layar, bukan di setiap halaman.
-			const engine = await import('$lib/liquid/splash-controller').catch(() => null);
-			if (disposed) return;
-			if (!engine) {
-				mode = 'still';
-				return;
-			}
-			const cleanup = await engine.startLiveSplash(el, {
+			const cleanup = await startLiveSplash(el, {
 				coarse,
 				motion,
 				reduced,
