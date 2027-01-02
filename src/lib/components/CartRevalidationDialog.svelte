@@ -57,8 +57,9 @@
 			{#if sameOutlet}
 				Harga atau ketersediaan di {toOutlet?.name ?? toOutletId} berubah. Periksa perubahan sebelum melanjutkan.
 			{:else}
-				Keranjangmu dibuat untuk <strong class="text-ink">{fromOutlet?.name ?? fromOutletId}</strong
-				>. Harga atau ketersediaan bisa berbeda di
+				Keranjangmu dibuat untuk <strong class="text-ink">
+					{fromOutlet?.name ?? fromOutletId}
+				</strong>. Harga atau ketersediaan bisa berbeda di
 				<strong class="text-ink">{toOutlet?.name ?? toOutletId}</strong>.
 			{/if}
 		</p>

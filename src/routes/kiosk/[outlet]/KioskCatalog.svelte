@@ -64,11 +64,11 @@
 								imageSrc={posImagePath(card.pos.imageKey)}
 								class="h-full w-full rounded-2xl"
 							/>
-							<span class="drink-info"
-								><strong class="font-editorial">{card.name}</strong><span
-									>{rupiah(card.pos.price)}</span
-								></span
-							>
+							<span class="drink-info">
+								<strong class="font-editorial">{card.name}</strong><span>
+									{rupiah(card.pos.price)}
+								</span>
+							</span>
 							<span class="plus" aria-hidden="true">+</span>
 						</button>
 					{/if}

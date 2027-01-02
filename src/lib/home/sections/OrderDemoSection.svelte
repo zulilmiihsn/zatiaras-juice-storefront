@@ -21,16 +21,18 @@
 				<ol class="how" id="how">
 					<li class="on" data-step="1" data-rise>
 						<button type="button" class="how-btn" aria-current="step">
-							<span class="ic" aria-hidden="true"
-								><svg
+							<span class="ic" aria-hidden="true">
+								<svg
 									viewBox="0 0 24 24"
 									fill="none"
 									stroke="#fff"
 									stroke-width="2.2"
 									stroke-linecap="round"
-									stroke-linejoin="round"><path d="M4 7h16M4 12h10M4 17h7" /></svg
-								></span
-							>
+									stroke-linejoin="round"
+								>
+									<path d="M4 7h16M4 12h10M4 17h7" />
+								</svg>
+							</span>
 							<span class="how-text">
 								<span class="how-short" aria-hidden="true">Pilih</span>
 								<strong>Pilih menu, atur manis dan esnya</strong>
@@ -40,19 +42,20 @@
 					</li>
 					<li data-step="2" data-rise style="--d:80ms">
 						<button type="button" class="how-btn">
-							<span class="ic" aria-hidden="true"
-								><svg
+							<span class="ic" aria-hidden="true">
+								<svg
 									viewBox="0 0 24 24"
 									fill="none"
 									stroke="#fff"
 									stroke-width="2.2"
 									stroke-linecap="round"
 									stroke-linejoin="round"
-									><path
+								>
+									<path
 										d="M4 9V6.5A2.5 2.5 0 0 1 6.5 4H9M15 4h2.5A2.5 2.5 0 0 1 20 6.5V9M20 15v2.5a2.5 2.5 0 0 1-2.5 2.5H15M9 20H6.5A2.5 2.5 0 0 1 4 17.5V15M7.5 12h9"
-									/></svg
-								></span
-							>
+									/>
+								</svg>
+							</span>
 							<span class="how-text">
 								<span class="how-short" aria-hidden="true">QRIS</span>
 								<strong>Bayar lewat QRIS</strong>
@@ -62,16 +65,18 @@
 					</li>
 					<li data-step="3" data-rise style="--d:160ms">
 						<button type="button" class="how-btn">
-							<span class="ic" aria-hidden="true"
-								><svg
+							<span class="ic" aria-hidden="true">
+								<svg
 									viewBox="0 0 24 24"
 									fill="none"
 									stroke="#fff"
 									stroke-width="2.2"
 									stroke-linecap="round"
-									stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg
-								></span
-							>
+									stroke-linejoin="round"
+								>
+									<path d="M5 12.5l4.5 4.5L19 7.5" />
+								</svg>
+							</span>
 							<span class="how-text">
 								<span class="how-short" aria-hidden="true">Ambil</span>
 								<strong>Ambil di outlet</strong>
@@ -84,11 +89,11 @@
 					Pilih outlet, ukuran, manis, es, dan jumlahnya
 				</p>
 				<div class="order-foot" data-rise>
-					<a class="btn btn-magenta" href="/menu"
-						><span>Mulai pesan</span><span class="arr" aria-hidden="true"
-							><ArrowIcon class="arr-svg" /></span
-						></a
-					>
+					<a class="btn btn-magenta" href="/menu">
+						<span>Mulai pesan</span><span class="arr" aria-hidden="true">
+							<ArrowIcon class="arr-svg" />
+						</span>
+					</a>
 				</div>
 			</div>
 			<div

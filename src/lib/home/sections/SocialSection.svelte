@@ -22,10 +22,11 @@
 					href="https://instagram.com/zatiaras_juice"
 					target="_blank"
 					rel="noopener"
-					><span>Ikuti @zatiaras_juice</span><span class="arr" aria-hidden="true"
-						><ArrowIcon class="arr-svg" /></span
-					></a
 				>
+					<span>Ikuti @zatiaras_juice</span><span class="arr" aria-hidden="true">
+						<ArrowIcon class="arr-svg" />
+					</span>
+				</a>
 			</div>
 		</div>
 		<ul class="reels" role="list">
@@ -44,10 +45,10 @@
 						decoding="async"
 						width="540"
 						height="585"
-					/><span class="play" aria-hidden="true"></span><span class="cap"
-						>Dari etalase ke blender</span
-					></a
-				>
+					/><span class="play" aria-hidden="true"></span><span class="cap">
+						Dari etalase ke blender
+					</span>
+				</a>
 			</li>
 			<li data-rise style="--d:160ms">
 				<a
@@ -64,10 +65,10 @@
 						decoding="async"
 						width="540"
 						height="720"
-					/><span class="play" aria-hidden="true"></span><span class="cap"
-						>Potongan alpukat, diblender saat dipesan</span
-					></a
-				>
+					/><span class="play" aria-hidden="true"></span><span class="cap">
+						Potongan alpukat, diblender saat dipesan
+					</span>
+				</a>
 			</li>
 			<li data-rise style="--d:240ms">
 				<a
@@ -85,9 +86,8 @@
 						decoding="async"
 						width="543"
 						height="900"
-					/><span class="play" aria-hidden="true"></span><span class="cap">Kentalnya beneran</span
-					></a
-				>
+					/><span class="play" aria-hidden="true"></span><span class="cap">Kentalnya beneran</span>
+				</a>
 			</li>
 		</ul>
 	</div>

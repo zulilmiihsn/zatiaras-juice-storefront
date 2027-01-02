@@ -57,9 +57,9 @@
 				{/key}
 				<span class="basket-meta">Sudah masuk</span>
 			{:else}
-				<span class="basket-title"
-					><span class="max-[410px]:hidden">Lihat&nbsp;</span>keranjang</span
-				>
+				<span class="basket-title">
+					<span class="max-[410px]:hidden">Lihat&nbsp;</span>keranjang
+				</span>
 				<span class="basket-meta truncate">{cart.count} item · {outletName}</span>
 			{/if}
 		</div>

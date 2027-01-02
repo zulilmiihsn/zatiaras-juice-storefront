@@ -103,8 +103,10 @@
 								<button
 									type="button"
 									aria-label={`Hapus ${line.name}`}
-									onclick={() => onremoveitem(line.menuItemId)}>Hapus</button
+									onclick={() => onremoveitem(line.menuItemId)}
 								>
+									Hapus
+								</button>
 							{:else}
 								<b>{line.qty} item</b>
 							{/if}
@@ -129,8 +131,10 @@
 						stroke-width="2"
 						stroke-linecap="round"
 						stroke-linejoin="round"
-						aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg
+						aria-hidden="true"
 					>
+						<path d="m6 9 6 6 6-6" />
+					</svg>
 				</button>
 			{:else}
 				<p class="ticket-empty">Menu pilihanmu akan muncul di sini.</p>
@@ -188,9 +192,9 @@
 			{#snippet footer()}
 				<div class="total">
 					<span>Total</span>
-					{#key amount}<strong class="motion-pop font-editorial"
-							>{amount === null ? '—' : rupiah(amount)}</strong
-						>{/key}
+					{#key amount}<strong class="motion-pop font-editorial">
+							{amount === null ? '—' : rupiah(amount)}
+						</strong>{/key}
 				</div>
 				{#if !pending && checkoutIssue}
 					<p id="group-checkout-issue" class="minimum-note" role="status">{checkoutIssue}</p>
@@ -232,8 +236,10 @@
 							type="button"
 							class="draft tap-scale"
 							disabled={!cups || sending}
-							onclick={onsavedraft}>Simpan draf</button
+							onclick={onsavedraft}
 						>
+							Simpan draf
+						</button>
 					</div>
 				{/if}
 			{/snippet}

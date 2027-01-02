@@ -58,8 +58,9 @@
 				<a
 					href={`/${city.id}`}
 					class="inline-flex min-h-8 items-center text-[0.95rem] font-bold underline-offset-4 hover:underline focus-visible:outline-white sm:min-h-9 sm:text-base"
-					>{city.name}</a
 				>
+					{city.name}
+				</a>
 				<ul>
 					{#each OUTLETS.filter((outlet) => outlet.cityId === city.id) as outlet (outlet.id)}
 						<li>
@@ -74,12 +75,13 @@
 									stroke="currentColor"
 									stroke-width="2"
 									aria-hidden="true"
-									><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle
+								>
+									<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle
 										cx="12"
 										cy="10"
 										r="3"
-									/></svg
-								>
+									/>
+								</svg>
 								{outlet.name}
 							</a>
 						</li>
@@ -91,10 +93,11 @@
 	<a
 		href="/locations"
 		class="group mt-2 inline-flex min-h-8 items-center gap-1.5 text-[0.8125rem] font-semibold underline-offset-4 hover:underline focus-visible:outline-white sm:min-h-9 sm:text-sm"
-		><span>Semua Outlet</span><ArrowIcon
-			class="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 sm:h-4 sm:w-4"
-		/></a
 	>
+		<span>Semua Outlet</span><ArrowIcon
+			class="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 sm:h-4 sm:w-4"
+		/>
+	</a>
 </nav>
 
 <!-- Navigation & Services -->
@@ -113,7 +116,8 @@
 				<a
 					class="inline-flex min-h-8 items-center gap-1.5 text-[0.8125rem] text-white/95 underline-offset-4 hover:underline focus-visible:outline-white sm:min-h-9 sm:gap-2 sm:text-sm sm:text-white"
 					href={link.href}
-					><svg
+				>
+					<svg
 						class="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4"
 						viewBox="0 0 24 24"
 						fill="none"
@@ -122,17 +126,20 @@
 						stroke-linecap="round"
 						stroke-linejoin="round"
 						aria-hidden="true"
-						>{#each link.paths as d (d)}<path {d} />{/each}</svg
-					>{link.label}</a
-				>
+					>
+						{#each link.paths as d (d)}<path {d} />{/each}
+					</svg>{link.label}
+				</a>
 			</li>
 			{#if link.label === 'Menu Lengkap'}
 				{#each MENU_GUIDES as guide (guide.slug)}
 					<li>
 						<a
 							class="inline-flex min-h-8 items-center text-[0.8125rem] text-white underline-offset-4 hover:underline sm:text-sm"
-							href={guidePath(guide)}>{guide.name}</a
+							href={guidePath(guide)}
 						>
+							{guide.name}
+						</a>
 					</li>
 				{/each}
 			{/if}

@@ -106,8 +106,10 @@
 					type="button"
 					aria-pressed={c.id === cityId}
 					class="tap-scale"
-					onclick={() => chooseCity(c.id)}>{c.name}</button
+					onclick={() => chooseCity(c.id)}
 				>
+					{c.name}
+				</button>
 			{/each}
 		</div>
 
@@ -137,9 +139,10 @@
 					{/each}
 				</div>
 			{/key}
-			<a class="city-link tap-scale" href={'/' + cityId}
-				>Tentang {city?.name} <ArrowIcon class="size-3.5" /></a
-			>
+			<a class="city-link tap-scale" href={'/' + cityId}>
+				Tentang {city?.name}
+				<ArrowIcon class="size-3.5" />
+			</a>
 		</div>
 
 		<figure
@@ -189,17 +192,18 @@
 		<ul class="mt-6 divide-y divide-line">
 			{#each OUTLETS as outlet (outlet.id)}
 				<li>
-					<a class="block py-4 font-bold" href={outletPath(outlet)}>{outlet.city} · {outlet.name}</a
-					>
+					<a class="block py-4 font-bold" href={outletPath(outlet)}>
+						{outlet.city} · {outlet.name}
+					</a>
 				</li>
 			{/each}
 		</ul>
 	</noscript>
 
 	<a class="group-cta tap-scale" data-group-banner href="/group">
-		<span class="font-editorial font-bold"
-			>Pesan<br class="group-break" /> <span class="whitespace-nowrap">rame-rame?</span></span
-		>
+		<span class="font-editorial font-bold">
+			Pesan<br class="group-break" /> <span class="whitespace-nowrap">rame-rame?</span>
+		</span>
 		<img src="/home/img/cup-mangga.webp" alt="" loading="lazy" />
 		<img src="/home/img/cup-stroberi.webp" alt="" loading="lazy" />
 		<ArrowIcon class="banner-arrow ml-auto size-6" />

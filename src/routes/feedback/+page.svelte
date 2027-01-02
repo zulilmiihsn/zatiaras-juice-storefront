@@ -76,8 +76,10 @@
 		stroke-width="2"
 		stroke-linecap="round"
 		stroke-linejoin="round"
-		aria-hidden="true"><path d="m5 8 5 5 5-5" /></svg
+		aria-hidden="true"
 	>
+		<path d="m5 8 5 5 5-5" />
+	</svg>
 {/snippet}
 
 <svelte:head>
@@ -135,10 +137,11 @@
 							stroke-linecap="round"
 							stroke-linejoin="round"
 							aria-hidden="true"
-							><path
-								d="M8 19H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3h-5l-5 3v-3ZM7 9h10M7 13h6"
-							/></svg
 						>
+							<path
+								d="M8 19H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3h-5l-5 3v-3ZM7 9h10M7 13h6"
+							/>
+						</svg>
 						Tulis masukan
 					</h2>
 					<label class="feedback-field">
@@ -180,8 +183,9 @@
 							oninput={() => (error = '')}></textarea>
 					</div>
 					<div class="feedback-field">
-						<label for="fb-order-id" class="field-label">Kode pesanan <span>(opsional)</span></label
-						>
+						<label for="fb-order-id" class="field-label">
+							Kode pesanan <span>(opsional)</span>
+						</label>
 						<input
 							id="fb-order-id"
 							bind:value={orderId}
@@ -194,9 +198,9 @@
 						/>
 					</div>
 					<div class="feedback-field">
-						<label for="fb-whatsapp" class="field-label"
-							>WhatsApp <span>(kalau ingin dibalas)</span></label
-						>
+						<label for="fb-whatsapp" class="field-label">
+							WhatsApp <span>(kalau ingin dibalas)</span>
+						</label>
 						<input
 							id="fb-whatsapp"
 							bind:value={whatsapp}

@@ -29,8 +29,9 @@
 							type="button"
 							data-f={f.k}
 							aria-pressed={i === 0 ? 'true' : 'false'}
-							><span class="dot" aria-hidden="true"></span>{F[f.k].n}</button
 						>
+							<span class="dot" aria-hidden="true"></span>{F[f.k].n}
+						</button>
 					</li>
 				{/each}
 			</ol>
@@ -52,11 +53,11 @@
 			<p class="claim swap" id="f-claim"></p>
 			<p class="fact-note swap" id="f-note">{F.alpukat.t}</p>
 			<div class="fact-acts">
-				<a class="btn btn-magenta" href="/menu/jus-alpukat" id="f-cta"
-					><span>Lihat detail menu</span><span class="arr" aria-hidden="true"
-						><ArrowIcon class="arr-svg" /></span
-					></a
-				>
+				<a class="btn btn-magenta" href="/menu/jus-alpukat" id="f-cta">
+					<span>Lihat detail menu</span><span class="arr" aria-hidden="true">
+						<ArrowIcon class="arr-svg" />
+					</span>
+				</a>
 			</div>
 		</div>
 	</div>

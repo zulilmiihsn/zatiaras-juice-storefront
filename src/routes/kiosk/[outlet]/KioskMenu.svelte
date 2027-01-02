@@ -117,9 +117,9 @@
 <div class="bar">
 	<strong>{outlet.name}, {outlet.city}</strong>
 	{#if tablet}
-		<button type="button" disabled={locked} onclick={() => location.replace(idleUrl)}
-			>Mulai ulang</button
-		>
+		<button type="button" disabled={locked} onclick={() => location.replace(idleUrl)}>
+			Mulai ulang
+		</button>
 	{/if}
 </div>
 
@@ -180,9 +180,9 @@
 	<dialog bind:this={idlePrompt} aria-labelledby="idle-title" aria-describedby="idle-description">
 		<h2 id="idle-title" class="font-editorial">Masih memilih?</h2>
 		<p id="idle-description">Sebentar lagi layar akan kembali ke awal dan pilihanmu dihapus.</p>
-		<button class="primary tap-scale" type="button" onclick={() => idlePrompt?.close()}
-			>Lanjut memilih</button
-		>
+		<button class="primary tap-scale" type="button" onclick={() => idlePrompt?.close()}>
+			Lanjut memilih
+		</button>
 	</dialog>
 {/if}
 

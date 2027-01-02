@@ -217,8 +217,10 @@
 			{#if view.badge && !view.isSoldOut}
 				<span
 					class="absolute top-4 left-4 rounded-full border px-3 py-1 text-sm font-bold {view.badge
-						.class}">{view.badge.label}</span
+						.class}"
 				>
+					{view.badge.label}
+				</span>
 			{/if}
 		</div>
 		<div class="details">
@@ -226,9 +228,9 @@
 				<h1 class="motion-title font-editorial font-extrabold text-ink">{view.displayName}</h1>
 				{#if MENU_VERIFIED && view.verified}
 					<p class="price font-extrabold text-brand tabular-nums">
-						{#key view.unitPrice}<span class="motion-pop inline-block"
-								>{rupiah(view.unitPrice)}</span
-							>{/key}
+						{#key view.unitPrice}<span class="motion-pop inline-block">
+								{rupiah(view.unitPrice)}
+							</span>{/key}
 					</p>
 				{/if}
 			</div>

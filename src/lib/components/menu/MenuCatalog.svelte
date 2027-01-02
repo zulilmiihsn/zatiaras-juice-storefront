@@ -89,9 +89,9 @@
 									/>
 									{#if inCartQty > 0}
 										{#key inCartQty}
-											<span class="quantity motion-pop" aria-label={`${inCartQty} di keranjang`}
-												>{inCartQty}×</span
-											>
+											<span class="quantity motion-pop" aria-label={`${inCartQty} di keranjang`}>
+												{inCartQty}×
+											</span>
 										{/key}
 									{/if}
 								</div>
@@ -114,8 +114,9 @@
 									{#if badge}
 										<span
 											class="mt-1 inline-block rounded-full border px-2 py-0.5 text-xs font-bold {badge.class}"
-											>{badge.label}</span
 										>
+											{badge.label}
+										</span>
 									{/if}
 								</div>
 								{#if canOrderHere && !isSoldOut}
@@ -159,8 +160,10 @@
 				<a
 					class="tap-scale mt-5 inline-flex min-h-11 items-center rounded-full bg-brand px-5 text-[1.1875rem] font-bold text-white"
 					href={buildMenuHref(activeOutlet)}
-					onclick={onresetfilters}>Lihat semua menu</a
+					onclick={onresetfilters}
 				>
+					Lihat semua menu
+				</a>
 			</div>
 		{/each}
 	{/if}

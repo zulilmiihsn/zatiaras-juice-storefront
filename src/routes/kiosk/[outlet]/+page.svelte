@@ -76,8 +76,9 @@
 						type="button"
 						class="tap-scale"
 						onclick={() => location.replace(idleUrl + '&start=1')}
-						>Mulai pesan <ArrowIcon class="size-5" /></button
 					>
+						Mulai pesan <ArrowIcon class="size-5" />
+					</button>
 				{:else if data.view === 'receipt'}
 					{#if data.order.queueLabel}
 						<h1 class="font-editorial">Nomor <span>antrean</span></h1>
@@ -96,24 +97,25 @@
 							Foto kode ini dan tunjukkan bersama bukti bayar. Kasir akan memberi nomor antrean.
 						</p>
 					{/if}
-					<button type="button" class="tap-scale" onclick={() => location.replace(idleUrl)}
-						>Selesai</button
-					>
+					<button type="button" class="tap-scale" onclick={() => location.replace(idleUrl)}>
+						Selesai
+					</button>
 					<small>Layar kembali ke awal dalam maksimal satu menit.</small>
 				{:else if data.view === 'expired'}
 					<h1 class="font-editorial">Sesi <span>berakhir</span></h1>
 					{#if data.tablet}
-						<button type="button" class="tap-scale" onclick={() => location.replace(idleUrl)}
-							>Kembali ke awal</button
-						>
+						<button type="button" class="tap-scale" onclick={() => location.replace(idleUrl)}>
+							Kembali ke awal
+						</button>
 					{:else}
 						<p>Pindai lagi QR pemesanan di outlet untuk memulai sesi baru.</p>
 					{/if}
 				{:else if data.view === 'closed'}
 					<h1 class="font-editorial">Outlet <span>tutup</span></h1>
 					<p>{formatOutletHours(data.outlet.hours)}</p>
-					<button type="button" class="tap-scale" onclick={() => location.reload()}>Cek lagi</button
-					>
+					<button type="button" class="tap-scale" onclick={() => location.reload()}>
+						Cek lagi
+					</button>
 				{:else}
 					<h1 class="font-editorial">Pesan di <span>kasir</span></h1>
 					<p>Pemesanan mandiri belum tersedia di outlet ini.</p>

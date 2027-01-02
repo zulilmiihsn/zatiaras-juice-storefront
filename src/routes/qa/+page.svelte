@@ -69,9 +69,9 @@
 						{nDone} <span class="text-neutral-400">/ {total}</span>
 					</p>
 				</div>
-				<span class="rounded-full bg-brand-soft px-3 py-1.5 text-sm font-bold text-brand"
-					>{pct}%</span
-				>
+				<span class="rounded-full bg-brand-soft px-3 py-1.5 text-sm font-bold text-brand">
+					{pct}%
+				</span>
 			</div>
 			<div
 				class="mt-4 h-2.5 overflow-hidden rounded-full bg-neutral-100"

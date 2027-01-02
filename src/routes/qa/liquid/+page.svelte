@@ -66,8 +66,9 @@
 		<a
 			href="/menu"
 			class="mt-8 inline-flex min-h-12 items-center rounded-full bg-[#FFF8EC] px-6 font-semibold text-ink transition-transform duration-200 ease-out active:scale-[0.98]"
-			>Lihat menu</a
 		>
+			Lihat menu
+		</a>
 	</div>
 </section>
 

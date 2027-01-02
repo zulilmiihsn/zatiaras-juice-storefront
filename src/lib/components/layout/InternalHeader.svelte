@@ -34,8 +34,10 @@
 					aria-current={pathname.startsWith('/qa') ? 'page' : undefined}
 					class={pathname.startsWith('/qa')
 						? 'whitespace-nowrap text-brand'
-						: 'whitespace-nowrap hover:text-brand'}>QA</a
+						: 'whitespace-nowrap hover:text-brand'}
 				>
+					QA
+				</a>
 			</nav>
 		</div>
 	</header>
@@ -56,8 +58,9 @@
 			<a
 				href="/locations"
 				class="rounded-full border border-black/10 bg-white px-4 py-2 text-xs font-bold hover:border-brand/40"
-				>Bantuan</a
 			>
+				Bantuan
+			</a>
 		</div>
 	</header>
 {/if}

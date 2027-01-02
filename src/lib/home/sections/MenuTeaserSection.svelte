@@ -15,11 +15,11 @@
 				{#each CATEGORIES as c (c.slug)}<li>{c.name}</li>{/each}
 			</ul>
 			<div data-rise style="--d:180ms">
-				<a class="btn btn-ink" href="/menu"
-					><span>Lihat semua menu</span><span class="arr" aria-hidden="true"
-						><ArrowIcon class="arr-svg" /></span
-					></a
-				>
+				<a class="btn btn-ink" href="/menu">
+					<span>Lihat semua menu</span><span class="arr" aria-hidden="true">
+						<ArrowIcon class="arr-svg" />
+					</span>
+				</a>
 			</div>
 		</div>
 		<div class="teaser-stage" aria-hidden="true">

@@ -52,19 +52,19 @@
 			<ul>
 				{#each CITIES as city (city.id)}
 					<li class="motion-scroll">
-						<a href={'/' + city.id} class="tap-scale"
-							><strong>{city.name}</strong><span
-								>{getOutletsByCity(city.id)
+						<a href={'/' + city.id} class="tap-scale">
+							<strong>{city.name}</strong><span>
+								{getOutletsByCity(city.id)
 									.map((o) => o.name)
-									.join(' · ')}</span
-							><ArrowIcon direction="up-right" class="size-5" /></a
-						>
+									.join(' · ')}
+							</span><ArrowIcon direction="up-right" class="size-5" />
+						</a>
 					</li>
 				{/each}
 			</ul>
-			<a href="/locations" class="primary tap-scale"
-				>Lihat semua outlet <ArrowIcon class="size-5" /></a
-			>
+			<a href="/locations" class="primary tap-scale">
+				Lihat semua outlet <ArrowIcon class="size-5" />
+			</a>
 		</div>
 		<div class="art"><JuiceStillLife lead="mangga" /></div>
 	</section>

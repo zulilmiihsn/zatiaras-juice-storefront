@@ -42,8 +42,10 @@
 						stroke="currentColor"
 						stroke-width="2.3"
 						stroke-linecap="round"
-						stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7" /></svg
+						stroke-linejoin="round"
 					>
+						<path d="M20 12H4m7-7-7 7 7 7" />
+					</svg>
 					Menu
 				</span>
 				<span class="bar-outlet">
@@ -53,12 +55,13 @@
 						fill="none"
 						stroke="currentColor"
 						stroke-width="2.1"
-						><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z" /><circle
+					>
+						<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z" /><circle
 							cx="12"
 							cy="10"
 							r="2.5"
-						/></svg
-					>
+						/>
+					</svg>
 					<b>Juanda, Samarinda</b>
 					<svg
 						class="bar-chev"
@@ -67,8 +70,10 @@
 						stroke="currentColor"
 						stroke-width="2.2"
 						stroke-linecap="round"
-						stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg
+						stroke-linejoin="round"
 					>
+						<path d="m6 9 6 6 6-6" />
+					</svg>
 				</span>
 			</div>
 			<div class="shot">
@@ -85,17 +90,19 @@
 				<div>
 					<div class="lbl">Tingkat manis</div>
 					<div class="segs cols-3">
-						<span class="seg">Normal</span><span class="seg on">Kurang manis</span><span class="seg"
-							>Tanpa gula</span
+						<span class="seg">Normal</span><span class="seg on">Kurang manis</span><span
+							class="seg"
 						>
+							Tanpa gula
+						</span>
 					</div>
 				</div>
 				<div>
 					<div class="lbl">Es</div>
 					<div class="segs cols-3">
-						<span class="seg">Normal</span><span class="seg on">Sedikit es</span><span class="seg"
-							>Tanpa es</span
-						>
+						<span class="seg">Normal</span><span class="seg on">Sedikit es</span><span class="seg">
+							Tanpa es
+						</span>
 					</div>
 				</div>
 			</div>
@@ -110,29 +117,27 @@
 			<ol class="osteps">
 				<li class="current">
 					<span class="omark">
-						<svg viewBox="0 0 24 24"
-							><path
+						<svg viewBox="0 0 24 24">
+							<path
 								d="M4 9V6.5A2.5 2.5 0 0 1 6.5 4H9M15 4h2.5A2.5 2.5 0 0 1 20 6.5V9M20 15v2.5a2.5 2.5 0 0 1-2.5 2.5H15M9 20H6.5A2.5 2.5 0 0 1 4 17.5V15M7.5 12h9"
-							/></svg
-						>
+							/>
+						</svg>
 					</span>
 					<span>Bayar</span>
 				</li>
 				<li>
 					<span class="omark">
-						<svg viewBox="0 0 24 24"
-							><path
-								d="M6 7h12l-1.7 14H7.7L6 7ZM4 7h16M6 7l1-3h10l1 3M12 4V2m-5 10c4-3 6 3 10 0"
-							/></svg
-						>
+						<svg viewBox="0 0 24 24">
+							<path d="M6 7h12l-1.7 14H7.7L6 7ZM4 7h16M6 7l1-3h10l1 3M12 4V2m-5 10c4-3 6 3 10 0" />
+						</svg>
 					</span>
 					<span>Dibuat</span>
 				</li>
 				<li>
 					<span class="omark">
-						<svg viewBox="0 0 24 24"
-							><path d="M5 8h14l1 13H4L5 8Zm4 2V6a3 3 0 0 1 6 0v4m-6 5 2 2 4-4" /></svg
-						>
+						<svg viewBox="0 0 24 24">
+							<path d="M5 8h14l1 13H4L5 8Zm4 2V6a3 3 0 0 1 6 0v4m-6 5 2 2 4-4" />
+						</svg>
 					</span>
 					<span>Siap diambil</span>
 				</li>
@@ -142,13 +147,13 @@
 			</div>
 			<div class="oticket">
 				<div class="oticket-loc">
-					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-						><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z" /><circle
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+						<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z" /><circle
 							cx="12"
 							cy="10"
 							r="2.5"
-						/></svg
-					>
+						/>
+					</svg>
 					<strong>Juanda, Samarinda</strong>
 				</div>
 				<div class="oticket-body">
@@ -199,9 +204,9 @@
 				</li>
 				<li class="current">
 					<span class="omark">
-						<svg viewBox="0 0 24 24"
-							><path d="M5 8h14l1 13H4L5 8Zm4 2V6a3 3 0 0 1 6 0v4m-6 5 2 2 4-4" /></svg
-						>
+						<svg viewBox="0 0 24 24">
+							<path d="M5 8h14l1 13H4L5 8Zm4 2V6a3 3 0 0 1 6 0v4m-6 5 2 2 4-4" />
+						</svg>
 					</span>
 					<span>Siap diambil</span>
 				</li>
@@ -211,13 +216,13 @@
 			</div>
 			<div class="oticket">
 				<div class="oticket-loc">
-					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-						><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z" /><circle
+					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+						<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z" /><circle
 							cx="12"
 							cy="10"
 							r="2.5"
-						/></svg
-					>
+						/>
+					</svg>
 					<strong>Juanda, Samarinda</strong>
 					<span class="oticket-act">Rute &#8599;</span>
 				</div>
@@ -230,8 +235,10 @@
 							fill="none"
 							stroke="currentColor"
 							stroke-width="2.25"
-							stroke-linecap="round"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5" /></svg
+							stroke-linecap="round"
 						>
+							<path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5" />
+						</svg>
 						<span>Tunjukkan ke kasir</span>
 					</div>
 				</div>

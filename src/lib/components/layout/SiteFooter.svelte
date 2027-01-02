@@ -148,9 +148,9 @@
 				<p>© {new Date().getFullYear()} Zatiaras Juice. Semua hak dilindungi.</p>
 				<nav class="flex flex-wrap gap-x-4 gap-y-2" aria-label="Kebijakan website">
 					<a href="/privacy" class="underline underline-offset-4 hover:text-white">Privasi</a>
-					<a href="/terms" class="underline underline-offset-4 hover:text-white"
-						>Syarat & Ketentuan</a
-					>
+					<a href="/terms" class="underline underline-offset-4 hover:text-white">
+						Syarat & Ketentuan
+					</a>
 				</nav>
 				<p>Pickup-first · Tanpa Wajib Akun · Samarinda · Berau · Balikpapan</p>
 			</div>

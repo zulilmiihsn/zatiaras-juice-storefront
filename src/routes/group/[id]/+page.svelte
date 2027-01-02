@@ -57,8 +57,9 @@
 	}}
 />
 <div class="group-detail page-wash group-wash mx-auto max-w-6xl px-4 sm:px-6">
-	<a href="/group" class="back tap-scale"><ArrowIcon class="size-4 rotate-180" /> Pesan rame-rame</a
-	>
+	<a href="/group" class="back tap-scale">
+		<ArrowIcon class="size-4 rotate-180" /> Pesan rame-rame
+	</a>
 
 	{#if !loaded}
 		<div class="layout motion-safe:animate-pulse" role="status" aria-label="Memuat pesanan">

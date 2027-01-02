@@ -111,9 +111,9 @@
 		<path d="M4.5 19.1C11.8 14.8 16.9 22.2 23.5 18" />
 	</svg>
 	{#if merged && !standalone && cartBadge !== '0'}
-		<span class="count"
-			>{#key cartBadge}<span class="motion-pop inline-block">{cartBadge}</span>{/key}</span
-		>
+		<span class="count">
+			{#key cartBadge}<span class="motion-pop inline-block">{cartBadge}</span>{/key}
+		</span>
 	{/if}
 </button>
 

@@ -109,8 +109,8 @@
 	</section>
 	<p class="updated">Terakhir diperbarui 16 Desember 2026</p>
 	<nav class="related" aria-label="Tautan terkait">
-		<a href="/privacy">Kebijakan Privasi</a><a href="/feedback">Feedback</a><a href="/"
-			>Kembali ke Beranda</a
-		>
+		<a href="/privacy">Kebijakan Privasi</a><a href="/feedback">Feedback</a><a href="/">
+			Kembali ke Beranda
+		</a>
 	</nav>
 </LegalLayout>

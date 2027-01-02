@@ -98,17 +98,19 @@
 					stroke-width="2"
 					stroke-linecap="round"
 					stroke-linejoin="round"
-					aria-hidden="true"><path d="m5 8 5 5 5-5" /></svg
+					aria-hidden="true"
 				>
+					<path d="m5 8 5 5 5-5" />
+				</svg>
 			</button>
 		{/if}
 		{#snippet footer()}
 			<!-- PRICE BREAKDOWN -->
 			<div class="total">
 				<span>Total</span>
-				{#key cart.subtotal}<strong class="motion-pop font-editorial"
-						>{rupiah(cart.subtotal)}</strong
-					>{/key}
+				{#key cart.subtotal}<strong class="motion-pop font-editorial">
+						{rupiah(cart.subtotal)}
+					</strong>{/key}
 			</div>
 			<!-- VALIDATION ERRORS -->
 			{#if sendError}

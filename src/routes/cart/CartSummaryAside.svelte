@@ -33,8 +33,9 @@
 	<OrderSummaryTicket variant="cart">
 		<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 md:justify-between">
 			<h2 class="font-editorial text-xl font-extrabold">Total</h2>
-			{#key cart.count}<span class="receipt-count motion-pop tabular-nums">{cart.count} item</span
-				>{/key}
+			{#key cart.count}<span class="receipt-count motion-pop tabular-nums">
+					{cart.count} item
+				</span>{/key}
 		</div>
 
 		<p
@@ -59,13 +60,15 @@
 				<button
 					type="button"
 					class="cart-primary tap-scale w-full"
-					onclick={() => liveMenu.ensure(cart.outletId, true)}>Coba lagi</button
+					onclick={() => liveMenu.ensure(cart.outletId, true)}
 				>
+					Coba lagi
+				</button>
 			{:else if needsConfirmation && cartOutlet}
 				<p role="status" class="receipt-notice">Harga atau stok berubah.</p>
-				<button type="button" class="cart-primary tap-scale w-full" onclick={onreviewchanges}
-					>Tinjau perubahan</button
-				>
+				<button type="button" class="cart-primary tap-scale w-full" onclick={onreviewchanges}>
+					Tinjau perubahan
+				</button>
 			{:else if gate.open}
 				<a href="/checkout" class="cart-primary tap-scale w-full gap-2">
 					Lanjut checkout <ArrowIcon class="size-4 shrink-0" />

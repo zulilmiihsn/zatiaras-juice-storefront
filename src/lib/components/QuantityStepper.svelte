@@ -47,9 +47,9 @@
 				}}
 			/>
 		{:else}
-			<output aria-live="polite"
-				>{#key value}<span class="motion-pop">{value}</span>{/key}</output
-			>
+			<output aria-live="polite">
+				{#key value}<span class="motion-pop">{value}</span>{/key}
+			</output>
 		{/if}
 	{/if}
 	<button

@@ -32,9 +32,15 @@
 	</div>
 {:else if status === 'error'}
 	<div class="map-error" role="status">
-		<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"
-			><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6ZM9 3v15m6-12v15" /></svg
+		<svg
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			stroke-width="1.5"
+			aria-hidden="true"
 		>
+			<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6ZM9 3v15m6-12v15" />
+		</svg>
 		<strong>Peta belum bisa dimuat</strong>
 		<p>
 			{errorKind === 'webgl'
@@ -58,8 +64,9 @@
 				stroke="currentColor"
 				stroke-width="1.6"
 				aria-hidden="true"
-				><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5" /><circle cx="12" cy="12" r="3" /></svg
 			>
+				<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5" /><circle cx="12" cy="12" r="3" />
+			</svg>
 		</button>
 		<button
 			class="map-dim"

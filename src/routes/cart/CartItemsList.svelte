@@ -45,9 +45,9 @@
 		</span>
 		<span class="min-w-0 flex-1">
 			<span class="block text-xs font-semibold text-muted">Ambil di outlet</span>
-			<span class="block text-sm leading-tight font-bold text-ink sm:text-base"
-				>{cartOutletName}{cartOutlet?.city ? `, ${cartOutlet.city}` : ''}</span
-			>
+			<span class="block text-sm leading-tight font-bold text-ink sm:text-base">
+				{cartOutletName}{cartOutlet?.city ? `, ${cartOutlet.city}` : ''}
+			</span>
 		</span>
 		<ArrowIcon class="size-4 shrink-0 text-brand" />
 	</button>
@@ -124,8 +124,8 @@
 							{#key line.qty * line.price}<span
 									class="motion-pop inline-block text-sm font-extrabold text-ink tabular-nums sm:text-base"
 								>
-									{rupiah(line.price * line.qty)}</span
-								>{/key}
+									{rupiah(line.price * line.qty)}
+								</span>{/key}
 						</div>
 					{/if}
 				</div>

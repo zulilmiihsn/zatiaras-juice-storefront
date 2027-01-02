@@ -62,8 +62,10 @@
 				aria-current={i === active ? 'location' : undefined}
 				onclick={() => {
 					if (contents) contents.open = false;
-				}}>{label}</a
+				}}
 			>
+				{label}
+			</a>
 		{/each}
 	</nav>
 {/snippet}
@@ -85,8 +87,8 @@
 	<div class="reading">
 		<aside class="motion-arrive">{@render indexLinks()}</aside>
 		<details class={['mobile-index', { 'sticky-index': active >= 0 }]} bind:this={contents}>
-			<summary
-				>Daftar isi
+			<summary>
+				Daftar isi
 				<svg
 					width="18"
 					height="18"
@@ -96,8 +98,10 @@
 					stroke-linecap="round"
 					stroke-linejoin="round"
 					fill="none"
-					aria-hidden="true"><path d="m5 9 7 7 7-7" /></svg
+					aria-hidden="true"
 				>
+					<path d="m5 9 7 7 7-7" />
+				</svg>
 			</summary>
 			{@render indexLinks()}
 		</details>

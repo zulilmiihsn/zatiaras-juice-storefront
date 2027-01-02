@@ -95,15 +95,16 @@
 							? 'font-semibold text-brand-dark'
 							: 'text-ink hover:text-brand-dark'}"
 					href={link.href}
-					>{link.label}<span
+				>
+					{link.label}<span
 						class="absolute inset-x-0 -bottom-0.5 h-0.5 origin-left rounded-full transition-transform duration-200 motion-reduce:transition-none {overHero
 							? 'scale-x-0 bg-white group-hover:scale-x-100'
 							: link.active
 								? 'scale-x-100 bg-brand'
 								: 'scale-x-0 bg-brand group-hover:scale-x-100'}"
 						aria-hidden="true"
-					></span></a
-				>
+					></span>
+				</a>
 			{/each}
 		</nav>
 

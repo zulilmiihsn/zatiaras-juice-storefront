@@ -53,8 +53,10 @@
 					{#if branch}
 						<a
 							class="tap-scale inline-flex min-h-11 items-center underline underline-offset-4"
-							href={`${guidePath(guide)}#${branch.id}`}>{guide.name}</a
+							href={`${guidePath(guide)}#${branch.id}`}
 						>
+							{guide.name}
+						</a>
 					{/if}
 				{/each}
 				<a class="tap-scale inline-flex min-h-11 items-center" href="/menu">Semua menu</a>

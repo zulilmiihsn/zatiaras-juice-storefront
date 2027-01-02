@@ -58,8 +58,10 @@
 					stroke-width="2"
 					stroke-linecap="round"
 					stroke-linejoin="round"
-					aria-hidden="true"><path d="m4.5 7 5.5 5.5L15.5 7" /></svg
+					aria-hidden="true"
 				>
+					<path d="m4.5 7 5.5 5.5L15.5 7" />
+				</svg>
 			{/if}
 		</button>
 	</h2>
@@ -89,9 +91,13 @@
 							Rute <ArrowIcon direction="up-right" class="size-4" />
 						</a>
 					{/if}
-					<a class="detail tap-scale" aria-label={'Detail ' + outlet.name} href={outletPath(outlet)}
-						>Detail</a
+					<a
+						class="detail tap-scale"
+						aria-label={'Detail ' + outlet.name}
+						href={outletPath(outlet)}
 					>
+						Detail
+					</a>
 				</div>
 			</div>
 		</div>

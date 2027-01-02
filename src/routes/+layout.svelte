@@ -168,8 +168,9 @@
 	<a
 		href="#konten"
 		class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[60] focus:rounded-full focus:bg-ink focus:px-5 focus:py-2.5 focus:text-sm focus:font-bold focus:text-white"
-		>Lewati ke konten</a
 	>
+		Lewati ke konten
+	</a>
 
 	{#if flags.isInternal || flags.isKiosk || flags.minimal}
 		<InternalHeader

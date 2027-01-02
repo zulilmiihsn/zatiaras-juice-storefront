@@ -66,9 +66,9 @@
 					<p class="pass-id">{orderId}</p>
 				</div>
 			</div>
-			<button type="button" class="pass-close tap-scale" onclick={() => dialog?.close()}
-				>Kembali</button
-			>
+			<button type="button" class="pass-close tap-scale" onclick={() => dialog?.close()}>
+				Kembali
+			</button>
 		</div>
 	</div>
 </dialog>

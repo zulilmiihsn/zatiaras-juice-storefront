@@ -47,9 +47,9 @@
 								<span><strong>{row.name}</strong>, {row.city}</span>
 								<span class="amount tabular-nums">
 									{#if row.available}
-										{rupiah(row.price)}{#if row.jumboPrice}<small
-												>Jumbo {rupiah(row.jumboPrice)}</small
-											>{/if}
+										{rupiah(row.price)}{#if row.jumboPrice}<small>
+												Jumbo {rupiah(row.jumboPrice)}
+											</small>{/if}
 									{:else}
 										Habis
 									{/if}

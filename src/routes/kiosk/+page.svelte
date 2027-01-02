@@ -19,8 +19,10 @@
 			<button
 				type="button"
 				class="tap-scale rounded-full bg-brand px-6 py-3 font-bold text-white"
-				onclick={() => window.print()}>Cetak QR</button
+				onclick={() => window.print()}
 			>
+				Cetak QR
+			</button>
 		{/if}
 	</div>
 	{#if !data.enabled}
@@ -41,12 +43,12 @@
 					<img class="qr" src={outlet.qr} alt={`QR pemesanan ${outlet.name}`} />
 					<strong>Bayar di kasir</strong>
 					<div class="tools mt-6 grid gap-3">
-						<a class="phone tap-scale" data-sveltekit-reload href={outlet.link}
-							>Buka menu pelanggan</a
-						>
-						<a class="tablet tap-scale" data-sveltekit-reload href={outlet.link + '?tablet=1'}
-							>Mode tablet kasir</a
-						>
+						<a class="phone tap-scale" data-sveltekit-reload href={outlet.link}>
+							Buka menu pelanggan
+						</a>
+						<a class="tablet tap-scale" data-sveltekit-reload href={outlet.link + '?tablet=1'}>
+							Mode tablet kasir
+						</a>
 					</div>
 				</section>
 			{/each}

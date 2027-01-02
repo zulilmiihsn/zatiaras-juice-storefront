@@ -82,9 +82,9 @@
 				{#if kiosk}
 					<p>Pindai lagi QR di outlet untuk memesan di sini.</p>
 				{:else}
-					<a class="primary tap-scale" href={reorderUrl}
-						>Pilih menu lagi <ArrowIcon class="size-5" /></a
-					>
+					<a class="primary tap-scale" href={reorderUrl}>
+						Pilih menu lagi <ArrowIcon class="size-5" />
+					</a>
 				{/if}
 				<div class="paid-help">
 					<h3>Sudah bayar?</h3>
@@ -170,9 +170,9 @@
 				<p>Jika sudah membayar, tunjukkan bukti pembayaran ke kasir untuk pengembalian dana.</p>
 			{/if}
 			{#if help}
-				<a href={help} target="_blank" rel="noopener noreferrer" class="primary tap-scale"
-					>Hubungi outlet</a
-				>
+				<a href={help} target="_blank" rel="noopener noreferrer" class="primary tap-scale">
+					Hubungi outlet
+				</a>
 			{/if}
 			{#if order.state === 'CANCELLED'}
 				<a href="/menu" class="link tap-scale">Pesan lagi <ArrowIcon class="size-4" /></a>
