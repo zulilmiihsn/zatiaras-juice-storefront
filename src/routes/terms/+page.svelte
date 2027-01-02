@@ -26,6 +26,7 @@
 	<title>{title}</title>
 	<meta name="description" content={description} />
 	<link rel="canonical" href={canonical('/terms')} />
+	<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 	{@html ldCrumb}
 </svelte:head>
 

@@ -104,6 +104,7 @@
 <svelte:head>
 	<title>{title}</title>
 	<link rel="canonical" href={canonical('/cart')} />
+	<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 	{@html ldCrumb}
 </svelte:head>
 

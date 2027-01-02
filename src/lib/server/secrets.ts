@@ -30,6 +30,13 @@ export function safeEqual(a: string, b: string): boolean {
 	return diff === 0;
 }
 
+export function visitorHmacSecret(env: ServerEnv | undefined): string | undefined {
+	const dedicated = env?.VISITOR_HMAC_SECRET?.trim();
+	if (dedicated && dedicated.length >= 24) return dedicated;
+	const fallback = env?.POS_API_TOKEN?.trim();
+	return fallback || undefined;
+}
+
 export interface ServerEnv {
 	DB?: D1Database;
 	STAGING_QRIS_SIM?: string;
@@ -42,4 +49,5 @@ export interface ServerEnv {
 	POS_ANDROID_WEB_INTAKE_KEY?: string; // secret opt-in untuk intake Samarinda staging
 	POS_MENU_URL?: string; // alamat HTTPS ZatiarasPOS untuk menu hidup
 	KIOSK_SESSION_SECRET?: string;
+	VISITOR_HMAC_SECRET?: string;
 }

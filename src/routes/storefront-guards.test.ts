@@ -26,6 +26,18 @@ describe('batas akses storefront', () => {
 			);
 		}
 		expect(response.headers.get('cache-control')).toBe('no-store');
+
+		const withNonce = await handle({
+			event: {} as Parameters<typeof handle>[0]['event'],
+			resolve: async () =>
+				new Response('ok', {
+					headers: { 'Content-Security-Policy': "script-src 'self' 'nonce-abc123'" }
+				})
+		});
+		expect(withNonce.headers.get('content-security-policy')).toContain(
+			"script-src 'self' 'nonce-abc123'"
+		);
+		expect(withNonce.headers.get('content-security-policy')).toContain("object-src 'none'");
 	});
 
 	it('membatasi halaman QA ke komputer lokal', () => {

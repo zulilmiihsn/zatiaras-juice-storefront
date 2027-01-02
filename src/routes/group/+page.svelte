@@ -184,6 +184,7 @@
 		content="Pesan jus Zatiaras untuk rapat, syukuran, atau acara kantor di Samarinda, Berau, Balikpapan. Susun daftar minuman dan konfirmasi ke outlet."
 	/>
 	<link rel="canonical" href={canonical('/group')} />
+	<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 	{@html ldCrumb}
 </svelte:head>
 

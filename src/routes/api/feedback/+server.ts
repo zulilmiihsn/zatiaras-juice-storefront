@@ -3,14 +3,14 @@ import type { RequestHandler } from './$types';
 import { hasFeedback, parseFeedback, saveFeedback } from '$lib/server/feedback-db';
 import { notifyPos } from '$lib/server/order-events';
 import { admitVisitor } from '$lib/server/orders-db';
-import { serverEnv } from '$lib/server/secrets';
+import { serverEnv, visitorHmacSecret } from '$lib/server/secrets';
 
 const MAX_BODY_BYTES = 8192;
 
 // Masukan pelanggan dari halaman Bantuan. Pemilik outlet membacanya lewat POS.
 export const POST: RequestHandler = async ({ request, platform }) => {
 	const env = serverEnv(platform);
-	const secret = env?.POS_API_TOKEN?.trim();
+	const secret = visitorHmacSecret(env);
 	if (!env?.DB || !secret) return json({ error: 'feedback_unavailable' }, { status: 503 });
 	if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY_BYTES)
 		return json({ error: 'bad_request' }, { status: 413 });

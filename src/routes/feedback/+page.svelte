@@ -86,6 +86,7 @@
 	<title>Bantuan & Masukan | Zatiaras Juice</title>
 	<meta name="description" content={desc} />
 	<link rel="canonical" href={canonical('/feedback')} />
+	<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 	{@html ldCrumb}
 </svelte:head>
 

@@ -97,8 +97,11 @@
 	<meta property="og:title" content={title} />
 	<meta property="og:description" content={desc} />
 	<meta property="og:url" content={canonical('/')} />
+	<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 	{@html ldOrg}
+	<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 	{@html ldWebsite}
+	<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 	{@html ldFaq}
 </svelte:head>
 
