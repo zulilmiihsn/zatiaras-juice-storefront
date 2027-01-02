@@ -91,6 +91,7 @@
 	outline-offset: 1px;
 }
 .group-catalog-tools .categories {
+	position: relative;
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
