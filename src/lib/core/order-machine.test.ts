@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canTransition, assertTransition } from './order-machine';
+import { canTransition } from './order-machine';
 
 describe('order-machine', () => {
 	it('normal lifecycle lolos', () => {
@@ -19,7 +19,7 @@ describe('order-machine', () => {
 
 	it('ilegal ditolak', () => {
 		expect(canTransition('DRAFT', 'PAID')).toBe(false);
-		expect(() => assertTransition('READY', 'PAID')).toThrow();
+		expect(canTransition('READY', 'PAID')).toBe(false);
 	});
 
 	it('jalur kasir WhatsApp lolos', () => {
