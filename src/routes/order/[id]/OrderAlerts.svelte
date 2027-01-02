@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import type { OrderState } from '$lib/core/contracts';
 	import { FINAL_ORDER_STATES } from '$lib/core/order-machine';
 	import { statusLabel } from '$lib/support';
@@ -69,7 +69,7 @@
 		if (context?.state === 'running') ringOrderBell(context, next === 'READY');
 	});
 
-	$effect(() => {
+	onMount(() => {
 		audioSupported = typeof AudioContext !== 'undefined';
 	});
 
