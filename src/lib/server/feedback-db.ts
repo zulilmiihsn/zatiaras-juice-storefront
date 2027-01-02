@@ -1,3 +1,4 @@
+import { FEEDBACK_RETAIN_MS } from './orders-db/lifecycle';
 import type { SupportCategory } from '$lib/core/contracts';
 import { orderWhatsapp } from '$lib/core/format';
 import { isOrderCode } from '$lib/core/order-code';
@@ -55,9 +56,9 @@ export async function listFeedback(db: D1Database, outletId: string) {
 	const { results } = await db
 		.prepare(
 			`SELECT id, category, note, order_id, whatsapp, created_at, done_at FROM feedback
-			 WHERE outlet_id = ? ORDER BY done_at IS NOT NULL, created_at DESC LIMIT 100`
+			 WHERE outlet_id = ? AND created_at >= ? ORDER BY done_at IS NOT NULL, created_at DESC LIMIT 100`
 		)
-		.bind(outletId)
+		.bind(outletId, Date.now() - FEEDBACK_RETAIN_MS)
 		.all<{
 			id: string;
 			category: string;
@@ -86,8 +87,10 @@ export async function finishFeedback(
 	now: number
 ): Promise<boolean> {
 	const result = await db
-		.prepare('UPDATE feedback SET done_at = COALESCE(done_at, ?) WHERE id = ? AND outlet_id = ?')
-		.bind(now, id, outletId)
+		.prepare(
+			'UPDATE feedback SET done_at = COALESCE(done_at, ?) WHERE id = ? AND outlet_id = ? AND created_at >= ?'
+		)
+		.bind(now, id, outletId, now - FEEDBACK_RETAIN_MS)
 		.run();
 	return result.meta.changes > 0;
 }
